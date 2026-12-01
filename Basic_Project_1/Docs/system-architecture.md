@@ -1,0 +1,141 @@
+# 시스템 설계 (system-architecture.md)
+
+> 근거: Claude Docs 「인벤토리 퍼즐 × 자동전투 — 시스템 기획서 (프로토타입)」(rev 41)를 시스템 단위로 재구성한 설계안이다. 기획서와 어긋나면 기획서가 우선이다.
+> 프로토타입 목표: **배치 → 유닛 생성·시너지 → 허수아비 공격 → 드랍 → 회수(인벤토리 배치) → 다시 전투** 한 바퀴 검증.
+> 규약: ActionSystem 미사용, 순수 로직은 접미사 없이 `Logic/` 폴더로 구분. 코드 규칙은 [convention.md](convention.md), 폴더는 [Folder.md](Folder.md).
+
+---
+
+## 1. 계층 구조
+
+의존은 위 → 아래로만 흐른다. 아래 계층은 위를 모른다(순환 금지).
+
+| 계층 | 내용 | 규칙 |
+|---|---|---|
+| Presentation | `~UI`: Canvas 하위 시각 요소 / `~View`: 월드의 게임 오브젝트 시각 요소 | 표시·입력만. 계산 금지 |
+| Orchestration | `~System` (Singleton MonoBehaviour) | 상태 보유, 흐름 조율, 이벤트 발행 |
+| Logic | 순수 C# 클래스 | MonoBehaviour 무의존, 단위 테스트 대상 |
+| Data | ScriptableObject | 정의만. 런타임 변경 금지 |
+
+`~UI` / `~View` 판별: **Canvas 안이면 `~UI`, 아니면 `~View`.**
+
+## 2. 구성 요소
+
+### 2-1. Data (SO)
+| SO | 역할 |
+|---|---|
+| `UnitClassSO` | 직업 기본 스탯(공격력·체력·방어력·공속·사거리·이속), 색·스프라이트 |
+| `AttackModeSO` | 공격 방식(Single/Pierce/Sweep/Area/MultiHit)과 파라미터 |
+| `ItemDataSO` → `WeaponItemSO` / `RelicItemSO` / `SupportItemSO` | 모양, 희귀도 / 무기: 직업·방향별 공격 방식·방향 고정 / 유물: 표식 / 지원: 버프 |
+| `EnemyDataSO`, `DropTableSO`, `WaveDataSO` | 허수아비, 드랍 테이블, 웨이브 구성 |
+| `BingoRuleSO`, `GameBalanceSO` | 빙고 단계 효과, 전역 수치(격자 크기·대기 7칸·인원 상한 4·천장 15·웨이브 대기) |
+
+### 2-2. Logic (순수 클래스, `Logic/`)
+| 클래스 | 역할 |
+|---|---|
+| `ItemShape` | 회전·정규화, 표식 좌표 회전 |
+| `GridModel` | 8×8 셀 상태, `CanPlace/Place/Remove/Replace`, **스냅샷 복제** |
+| `PlacedItem` | 아이템 SO + 위치 + 회전 + 고유 `InstanceId` |
+| `AutoPlacer` | 빈칸에만 배치(회전 0→270°, 왼쪽 아래부터 행 우선) |
+| `SynergyResolver` | 격자 → 무기별 `SynergyResult`(인원, 최종 스탯, 효과 목록(출처·스탯·값)) |
+| `BingoEvaluator` | 18줄 판정, 완성 줄 수 → 전체 버프 |
+| `DamageCalculator` | `max(5, 공격력×배율 − 방어력)` |
+| `DropRoller` | 4단계 굴림 + 천장·종류 보정·연속 방지 (난수 주입) |
+
+### 2-3. Orchestration (`~System`)
+| System | 역할 / 소유 상태 | 부속 |
+|---|---|---|
+| `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·버리기·획득 처리. 변경 시 `SynergyResolver` 실행 후 `OnLayoutChanged` 발행 | `AcquisitionQueue`, `TrayModel` |
+| `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신) | `SquadReconciler` |
+| `BattleSystem` | 웨이브 상태 머신 `SPAWN → ENGAGE → CLEAR → COLLECT → NEXT` | `WaveSpawner`, `TargetingService`, `EnemyDeathHandler` |
+| `LootSystem` | 적 사망 시 드랍 굴림 보관, 웨이브 종료 시 획득 큐로 전달 | `DropRoller`, 천장 카운터 |
+| `WindowSystem` | 창 계층, 부속 패널 상태 복원, 일시정지(`timeScale`) | `PauseController` |
+| `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
+| `HighlightSystem` | 격자·전투·부대 패널 3자 강조 동기화(`InstanceId` 기반) | — |
+| `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위), 토스트 | — |
+
+### 2-4. Presentation
+- **`~UI`**: `BattleWindowUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
+- **`~View`**: `UnitView`, `EnemyView`, `ArrowView` 등 투사체 View, `DropView`
+
+## 3. 참조 관계
+
+```
+DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridModel / TrayModel
+                              │ OnLayoutChanged(Grid + SynergyResult + Bingo)
+        ┌─────────────────────┼─────────────────┬──────────────┐
+        ▼                     ▼                 ▼              ▼
+   SquadSystem          SquadPanelUI     HighlightSystem   PopupSystem
+        │
+   UnitView ◀── BattleSystem ──▶ EnemyView
+                    │ OnEnemyKilled / OnWaveCleared
+                    ▼
+               LootSystem ──획득 큐──▶ InventorySystem (AutoPlacer → 실패 시 Tray)
+WindowSystem ──Pause──▶ BattleSystem
+```
+
+규칙
+1. `SynergyResolver`가 유일한 계산 출처다. 미리보기·팝업·부대 패널·전투 스탯이 모두 같은 `SynergyResult`를 읽는다(팝업 숫자 = 전투 숫자).
+2. `GridModel`은 `InventorySystem`만 변경한다. 나머지는 이벤트와 읽기 전용 스냅샷만 쓴다.
+3. 드래그 미리보기는 격자 복제본에 `SynergyResolver`를 돌려 계산한다. 실제 격자는 드롭 확정 때만 바뀐다.
+4. 격자와 유닛은 `PlacedItem.InstanceId` ↔ `UnitView.SourceWeaponId`로 서로 강조한다.
+5. 인원·스탯은 `PlacedItem`에 저장하지 않고 `SynergyResult`로만 보관한다(파생값 중복 방지).
+6. SO의 `dps`는 읽기 전용 표시값이다. 버프가 적용된 런타임 스탯은 별도 `UnitStats` 구조체에 둔다.
+
+## 4. 통신 규칙 (`.Instance` 직접 호출 vs `Action` 이벤트)
+
+기준: **요청**("~해줘", 결과를 받아야 함)은 위 → 아래 방향 `.Instance` 직접 호출, **알림**("~됐다", 발행자는 구독자를 모름)은 C# `Action` 이벤트. 구독은 `OnEnable`, 해제는 `OnDisable`에 대칭.
+
+### 4-1. 직접 호출 (위 → 아래 요청)
+| 호출자 | 대상 | 호출 내용 | 이유 |
+|---|---|---|---|
+| `DragDropSystem` | `InventorySystem.Instance` | `TryPlace / TryReplace / Discard / MoveToTray` | 성공·실패·교체 결과를 반환값으로 받아야 함 |
+| `LootSystem` | `InventorySystem.Instance` | `Enqueue(items)` | 웨이브 종료 시 획득 큐 전달 요청 |
+| `WindowSystem` | `BattleSystem.Instance` | `SetPaused(bool)` | 일시정지 명령 |
+| `InventorySystem` | Logic (`SynergyResolver` 등) | 계산 함수 호출 | Logic은 아래 계층 |
+| 모든 System | `GameBalanceSO` | 읽기 전용 수치 조회 | 데이터 조회 |
+| System | `~UI` / `~View` | `Show / Refresh / Highlight` | 표시 갱신 요청 |
+
+### 4-2. 이벤트 (아래 → 위 알림)
+| 발행자 | 이벤트 | 구독자 → 반응 |
+|---|---|---|
+| `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신 / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 변경 유닛 0.5초 발광 / `PopupSystem` → 열린 팝업 갱신 |
+| `InventorySystem` | `OnItemAcquired / OnTrayChanged / OnItemDiscarded` | `ToastSystem`, `TrayPanelUI`, 인벤토리 버튼 배지 |
+| `BattleSystem` | `OnEnemyKilled(enemy)` | `LootSystem` → 드랍 굴림 / `StatsOverlayUI` → 처치 시간 기록 |
+| `BattleSystem` | `OnWaveCleared` | `LootSystem` → 회수 연출 시작, 획득 큐 전달 |
+| `BattleSystem` | `OnUnitDamaged(damage)` | `StatsOverlayUI` → 총 피해량 누적 / 피해 숫자 View |
+| `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 강조 해제 / `DragDropSystem` → 드래그 취소 |
+| `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 |
+| `HighlightSystem` | `OnHoverTargetChanged(instanceId)` | `GridUI`, `UnitView`, `SquadPanelUI` → 동시 강조 |
+
+### 4-3. 금지·주의
+- 아래 계층 → 위 계층 직접 호출 금지 (예: `InventorySystem` → `SquadSystem.Instance.Refresh()`). 이벤트 구독으로 대체한다.
+- `BattleSystem` → `LootSystem`은 **이벤트(`OnEnemyKilled`)로 통일**한다. 직접 호출로 굴림을 요청하지 않는다.
+- `~UI`가 `GridModel`을 직접 수정하지 않는다. 입력은 System에 요청으로만 전달한다.
+- 이벤트 선언은 `public event Action<...> OnXxx;`, 외부에서 `Invoke` 금지. 이벤트 종류마다 발행자는 한 곳.
+- 구독자끼리 실행 순서에 의존하지 않는다. 순서가 중요하면 한 System이 순서대로 호출한다.
+- `Awake`에서 다른 System의 `.Instance`를 쓰지 않는다(`Start`/`OnEnable` 이후).
+- 드래그 중에는 `OnLayoutChanged`를 매 프레임 발행하지 않는다. 미리보기는 `DragDropSystem`이 복제 격자로 계산하고, 실제 이벤트는 드롭 확정 때만 발행한다.
+
+## 5. 전체 흐름
+
+1. **배치 루프(플레이어)**: 집기 → 복제 격자로 `CanPlace`(초록/빨강) → 놓기 판정(배치/교체/대기/휴지통/원위치) → `InventorySystem` 반영 → `SynergyResolver` → `OnLayoutChanged` → 유닛·패널·강조 갱신
+2. **전투 루프(자동)**: 허수아비 스폰 → 가장 가까운 적 타깃팅·이동·공격(`DamageCalculator`) → 적 사망(`OnEnemyKilled`) → 드랍 굴림 보관 → 전멸(`OnWaveCleared`)
+3. **회수 루프**: 드랍 회수 연출 → 획득 큐(희귀도순) → `AutoPlacer` → 실패 시 대기 슬롯(가득 차면 버림+토스트) → 1초 후 다음 웨이브
+4. **일시정지**: 인벤토리 창이 열리면 `timeScale=0`. UI 애니메이션은 unscaled time. 일시정지 중에도 레이아웃 재계산과 유닛 수 반영은 동작한다.
+5. **검증 지표**: 웨이브 총 피해량·처치 시간 오버레이로 배치 변경 전후를 비교한다.
+
+## 6. 결정 필요·기획서 보완점
+
+| # | 항목 | 상태 |
+|---|---|---|
+| 1 | 인원 상한 4와 1인당 스탯 분배 여부 (기획서 11.2) — `SynergyResolver` 출력 형태가 달라짐 | (결정 필요) |
+| 2 | `SynergyResult`에 `damageMultiplier` 필드 필요 (7.1 인원 계산과 8.4 배율→방어력 순서 연결) | (반영 필요) |
+| 3 | 교체 판정을 `CanPlace`와 분리한 `CanReplace`로 함수화 (밀려난 아이템이 대기 슬롯 가득 찬 경우 빨강) | (반영 필요) |
+| 4 | `GridModel` 복제(스냅샷) 기능 — 기획서에 명시 없음 | (반영 필요) |
+| 5 | 기획서 4장 도입 문단이 중복되어 있음 | 기획서 정리 대상 |
+| 6 | 그 외 기획서 11.2 미결 사항(잠긴 칸, 유닛 비율 2:1, 표식 중복 합산, 교체 드롭 허용, 대기 7칸, 일시정지 유지, 빙고 "전투 시간") | (결정 필요) |
+
+## 7. 구현 순서
+
+기능(F) 단위로 하나씩 계획 → 개발한다. 기능 목록, 선행 관계, 권장 순서, 진행 절차는 [task-list.md](task-list.md) 참고.

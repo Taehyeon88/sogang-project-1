@@ -1,0 +1,48 @@
+# 개발 작업 목록 (task-list.md)
+
+> 전체를 한 번에 만들지 않는다. **기능(F) 하나를 골라 → 그 기능만 계획 → 개발 → 검증 → 다음 기능** 순으로 진행한다.
+> 구조·참조 관계는 [system-architecture.md](system-architecture.md), 챕터 명세는 [feature-spec.md](feature-spec.md).
+> 상태: (미착수) / (계획 중) / (개발 중) / (완료)
+
+## 기능 백로그
+
+| F | 기능 | 포함 | 선행 | 챕터 | 완료 기준 | 상태 |
+|---|---|---|---|---|---|---|
+| F00 | 기반 | `Singleton<T>`, Enums, `GameBalanceSO`, asmdef(Logic/Tests) | — | — | 컴파일 에러 0 | (미착수) |
+| F01 | 격자 모델 | `ItemShape`, `GridModel`(`CanPlace/CanReplace/Place/Remove`, 스냅샷), `PlacedItem` | F00 | 01 | EditMode 테스트(회전 정규화, 경계, 잠김, 교체, 복제) | (미착수) |
+| F02 | 아이템·직업 데이터 | `ItemDataSO` 계열, `UnitClassSO`, `AttackModeSO`, 테스트용 에셋 | F00 | 11 | SO 에셋 생성 가능, 필드 확인 | (미착수) |
+| F03 | 시너지 계산 | `SynergyResolver`, `SynergyResult`(효과 목록 포함), 인원 공식·상한·0명 | F01, F02 | 05 | 기획서 예시 재현 테스트(활 +2→3명, 톱 합0→1명, 12×1.25=15) | (미착수) |
+| F04 | 빙고 | `BingoEvaluator`, `BingoRuleSO`, 시너지 합류 | F03 | 06 | 18줄 판정·줄 수별 버프 테스트 | (미착수) |
+| F05 | 격자 화면 | `GridUI`, 아이템 표시, 잠긴 칸 | F01, F02 | 02(일부) | 씬에서 격자와 아이템 확인 | (미착수) |
+| F06 | 드래그 앤 드롭 | `DragDropSystem`, `PlacementPreviewUI`, `InventorySystem`(배치·교체·`OnLayoutChanged`), 회전·취소 | F03, F05 | 02 | 초록/빨강 미리보기, 놓기 확정, 인원 변화량 표시 | (미착수) |
+| F07 | 전투 최소판 | `DamageCalculator`, `UnitView`, `EnemyView`, `BattleSystem`(허수아비 고정 3개, 타깃팅·이동·단일 공격) | F02 | 08 | 유닛이 허수아비를 쓰러뜨림, 총 피해량 Console 로그 | (미착수) |
+| F08 | 부대 연동 | `SquadSystem`, `SquadReconciler`(스폰·제거·스탯 갱신) | F06, F07 | 07 | 배치 변경 시 유닛 수 즉시 변경 | (미착수) |
+| F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (미착수) |
+| F10 | 획득·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, 휴지통, `ToastSystem` | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 대기, 가득 차면 버림 | (미착수) |
+| F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 상태 머신 완성 | F08, F10 | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (미착수) |
+| F12 | 팝업·강조 | `PopupSystem`, `HighlightSystem` | F08 | 10 | 효과 출처 줄 표시, 격자↔유닛↔패널 동시 강조 | (미착수) |
+| F13 | 검증 지표 | `StatsOverlayUI`(웨이브 총 피해량·처치 시간) | F07 | 08 | 배치 전후 비교 가능 | (미착수) |
+| F14 | 확장 | 공격 방식 5종·방향별 방식, 자동 배치 점수제 | F11 | 05, 08 | 필요 시 | (미착수) |
+
+## 권장 진행 순서
+
+`F00 → F01 → F02 → F03 → F05 → F06 → F07 → F08 → F04 → F13 → F09 → F10 → F11 → F12 → F14`
+
+- F01~F03: Unity 없이 테스트되는 Logic을 먼저 확정하면 이후 UI·전투는 `SynergyResult`만 읽는다.
+- F06 뒤에 바로 F07/F08: "배치가 전투력을 바꾼다"는 핵심 가설을 획득·드랍 없이 일찍 검증한다(테스트용 시작 아이템 고정 지급).
+- F04(빙고)와 F13(지표)은 핵심 루프를 건드리지 않아 중간에 끼워 넣어도 된다.
+- F09/F10을 분리: 창 UI 복잡도와 획득 규칙 복잡도를 따로 검증한다.
+- F11에서 루프가 닫힌다.
+
+## 기능 하나를 진행하는 절차
+
+1. 대상 F 선택(사용자가 지정)
+2. 해당 feature-spec 챕터 파일 작성: 규칙, 수치, 예외, 미결 사항 확정
+3. 구현 계획 제시(만들 클래스·파일 위치·이벤트) → 사용자 승인
+4. Claude: 코드·SO 스크립트·테스트 작성, Console 에러 0 확인
+5. 사용자: 씬·프리팹·인스펙터·SO 에셋 작업(Claude는 클릭 순서 안내 후 멈춤)
+6. 완료 기준 검증 → 이 표와 feature-spec 상태 갱신 → 다음 F
+
+## 먼저 결정해야 할 사항
+
+- **F03 전에**: 인원 상한 4, 1인당 스탯 분배 여부(기획서 11.2 미결). 미정이면 "상한 4, 분배 없음"으로 시작하고 `GameBalanceSO` 값으로 교체 가능하게 둔다.
