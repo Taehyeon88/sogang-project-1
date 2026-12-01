@@ -6,7 +6,7 @@
 
 | # | 문서 | 내용 | 담당 시스템 | 기획서 | 기능(F) | 상태 |
 |---|------|------|------|------|------|------|
-| 01 | 01_grid_model.md | 격자·아이템 모양·회전·방향 고정 플래그(십자형 대응), `CanPlace/CanReplace`, 스냅샷 복제 | `GridModel`, `ItemShape`, `PlacedItem` | 3장 | F01 | (결정 필요) |
+| 01 | [01_grid_model.md](feature-spec/01_grid_model.md) | 격자·아이템 모양·회전·방향 고정 플래그(십자형 대응), `CanPlace/CanReplace`, 스냅샷 복제 | `GridModel`, `ItemShape`, `PlacedItem` | 3장 | F01 | (구현됨) |
 | 02 | 02_drag_drop.md | 집기·놓기·회전·취소, 미리보기 색(초록/빨강/주황 외곽선), 드래그 중 정보 표시 | `DragDropSystem`, `PlacementPreviewUI` | 5장 | F05, F06 | (결정 필요) |
 | 03 | 03_windows_pause.md | 창 계층(전투→인벤토리→부속 패널), 패널 상태 복원, 일시정지 | `WindowSystem` | 1.1, 4.3, 4.5 | F09 | (결정 필요) |
 | 04 | 04_acquire_tray.md | 획득 큐, 자동 배치, 대기 슬롯 7칸+휴지통, 버리기 | `InventorySystem`, `AutoPlacer` | 4장 | F10 | (결정 필요) |
