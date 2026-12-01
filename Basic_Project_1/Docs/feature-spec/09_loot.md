@@ -36,8 +36,8 @@
 - 통신: `BattleSystem`이 `OnEnemyKilled`·`OnWaveCleared`·`OnWaveStarted`의 단일 발행자이고 `LootSystem`이 구독한다. `LootSystem`은 `InventorySystem.Acquire`를 직접 호출하고(아래 방향 요청), 회수가 끝나면 `OnCollectFinished`를 발행해 `BattleSystem`이 `NEXT`로 넘어간다(두 시스템은 직렬화 참조를 서로 갖지만 호출은 이벤트로만 오간다). 구독은 `OnEnable`/`OnDisable` 대칭.
 
 ## 데이터 에셋 (`Assets/Datas/`, 임시 밸런스)
-- `Items/`: 기존 4종(검·활 일반, 양육 유물·기수 고급)에 단검(고급), 장검·장궁(희귀), 성검(전설), 불씨(일반)·집중(희귀)·풍요(전설) 유물, 북(일반)·문장(희귀)·황금 깃발(전설) 지원을 더해 **종류×희귀도 12조합**을 모두 채웠다. 직업은 기존 검사·궁수를 재사용한다.
-- `Drops/`: `DropNormal`, `DropElite`, `DropBoss`(풀은 13→14개, 세 테이블이 같은 풀).
+- `Items/`: 기존 4종(검·활 일반, 양육 유물·기수 고급)에 단검(고급), 장검·장궁(희귀), 성검(전설), 불씨(일반)·집중(희귀)·풍요(전설) 유물, 북(일반)·문장(희귀)·황금 깃발(전설) 지원을 더해 **종류×희귀도 12조합**을 모두 채웠다. 단검·장검·성검은 기존 검사, 장궁은 궁수를 재사용한다. 이후 사용자가 일반 무기 톱·쌍도끼·창을 추가했고, 각자 전용 직업(톱잡이·광전사·창병)을 가진다([11_data_so.md](11_data_so.md)).
+- `Drops/`: `DropNormal`, `DropElite`, `DropBoss`(풀은 13→14개에서 신규 무기 3종을 더해 17개, 세 테이블이 같은 풀). 일반 무기는 검·활·톱·쌍도끼·창 5종이다.
 - `Enemies/`: `Scarecrow`(일반, 체력 200), `ScarecrowElite`(정예, 체력 400, 더 큼), `ScarecrowBoss`(보스, 체력 800, 가장 큼). 방어력은 모두 8.
 - `Waves/`: `TestWave` = 일반·일반·정예(현재 씬), `BossWave` = 보스 1(수동 교체용). 웨이브는 하나를 반복하며 순서 시스템은 없다.
 

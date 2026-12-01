@@ -48,7 +48,7 @@ public class DataSoTests
     [Test]
     public void 무기는_직업과_방향별_공격_방식을_참조한다()
     {
-        foreach (string path in new[] { "Items/Sword.asset", "Items/Bow.asset" })
+        foreach (string path in new[] { "Items/Sword.asset", "Items/Bow.asset", "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset" })
         {
             WeaponItemSO weapon = Load<WeaponItemSO>(path);
             Assert.IsNotNull(weapon.UnitClass, path);
@@ -62,7 +62,8 @@ public class DataSoTests
     {
         foreach (string path in new[]
         {
-            "Items/Sword.asset", "Items/Bow.asset", "Items/RelicNurture.asset", "Items/SupportBanner.asset"
+            "Items/Sword.asset", "Items/Bow.asset", "Items/RelicNurture.asset", "Items/SupportBanner.asset",
+            "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset"
         })
         {
             ItemDataSO item = Load<ItemDataSO>(path);
@@ -74,25 +75,116 @@ public class DataSoTests
     [Test]
     public void 아이템_모양_크기가_기획서_계획과_같다()
     {
-        Assert.AreEqual(new Vector2Int(1, 3), new ItemShape(Load<ItemDataSO>("Items/Sword.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(2, 2), new ItemShape(Load<ItemDataSO>("Items/Bow.asset").ShapeCells).GetSize(0));
+        //아이템 모양은 사용자가 에디터에서 바꿨다: 검 7칸 十자, 활 7칸 C자, 기수 6칸, 창 1×5, 쌍도끼 십자 5칸, 톱 계단 6칸
+        Assert.AreEqual(new Vector2Int(3, 5), new ItemShape(Load<ItemDataSO>("Items/Sword.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 5), new ItemShape(Load<ItemDataSO>("Items/Bow.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(1, 2), new ItemShape(Load<ItemDataSO>("Items/RelicNurture.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(1, 1), new ItemShape(Load<ItemDataSO>("Items/SupportBanner.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 4), new ItemShape(Load<ItemDataSO>("Items/SupportBanner.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(1, 5), new ItemShape(Load<ItemDataSO>("Items/Spear.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(3, 3), new ItemShape(Load<ItemDataSO>("Items/DualAxes.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(4, 3), new ItemShape(Load<ItemDataSO>("Items/Saw.asset").ShapeCells).GetSize(0));
     }
 
     [Test]
-    public void 유물은_표식_세_개이고_값은_플러스_마이너스_1이다()
+    public void 양육은_표식_여섯_개이고_모두_플러스_1이다()
     {
         RelicItemSO relic = Load<RelicItemSO>("Items/RelicNurture.asset");
 
-        Assert.AreEqual(3, relic.Markers.Count);
+        Assert.AreEqual(6, relic.Markers.Count);
         int sum = 0;
         foreach (RelicMarker marker in relic.Markers)
         {
-            Assert.IsTrue(marker.Value == 1 || marker.Value == -1);
+            Assert.AreEqual(1, marker.Value);
             sum += marker.Value;
         }
-        Assert.AreEqual(1, sum);
+        Assert.AreEqual(6, sum);
+    }
+
+    //신규 무기·직업 (톱·쌍도끼·창)
+    [Test]
+    public void 신규_무기_세_종은_일반_등급_무기이고_각자_다른_직업을_가진다()
+    {
+        WeaponItemSO spear = Load<WeaponItemSO>("Items/Spear.asset");
+        WeaponItemSO axes = Load<WeaponItemSO>("Items/DualAxes.asset");
+        WeaponItemSO saw = Load<WeaponItemSO>("Items/Saw.asset");
+        UnitClassSO swordsman = Load<UnitClassSO>("Units/Swordsman.asset");
+
+        foreach (WeaponItemSO weapon in new[] { spear, axes, saw })
+        {
+            Assert.AreEqual(RarityType.COMMON, weapon.Rarity, weapon.name);
+            Assert.IsNotNull(weapon.UnitClass, weapon.name);
+            Assert.AreNotSame(swordsman, weapon.UnitClass, weapon.name);
+        }
+        Assert.AreNotSame(spear.UnitClass, axes.UnitClass);
+        Assert.AreNotSame(spear.UnitClass, saw.UnitClass);
+        Assert.AreNotSame(axes.UnitClass, saw.UnitClass);
+    }
+
+    [Test]
+    public void 신규_직업은_제안한_임시_스탯을_가진다()
+    {
+        AssertClass(Load<UnitClassSO>("Units/Spearman.asset"), "창병", 14f, 100f, 6f, 0.9f, 3.0f, 2.8f);
+        AssertClass(Load<UnitClassSO>("Units/Berserker.asset"), "광전사", 18f, 110f, 4f, 1.3f, 1.2f, 3.2f);
+        AssertClass(Load<UnitClassSO>("Units/Sawyer.asset"), "톱잡이", 8f, 130f, 7f, 2.0f, 1.0f, 2.8f);
+    }
+
+    private static void AssertClass(UnitClassSO unit, string name, float attack, float hp, float defense,
+        float attackSpeed, float range, float move)
+    {
+        Assert.AreEqual(name, unit.ClassName);
+        Assert.AreEqual(attack, unit.Attack, 0.0001f);
+        Assert.AreEqual(hp, unit.MaxHP, 0.0001f);
+        Assert.AreEqual(defense, unit.Defense, 0.0001f);
+        Assert.AreEqual(attackSpeed, unit.AttackSpeed, 0.0001f);
+        Assert.AreEqual(range, unit.AttackRange, 0.0001f);
+        Assert.AreEqual(move, unit.MoveSpeed, 0.0001f);
+    }
+
+    [Test]
+    public void 신규_직업은_기본_공격_방식이_있고_색이_모든_직업과_서로_다르다()
+    {
+        string[] paths = { "Units/Archer.asset", "Units/Swordsman.asset", "Units/Spearman.asset", "Units/Berserker.asset", "Units/Sawyer.asset" };
+        List<Color> colors = new();
+        foreach (string path in paths)
+        {
+            UnitClassSO unit = Load<UnitClassSO>(path);
+            Assert.IsNotNull(unit.DefaultAttackMode, path);
+            Assert.IsFalse(colors.Contains(unit.BodyColor), $"색이 겹침: {path}");
+            colors.Add(unit.BodyColor);
+        }
+    }
+
+    //시작 배치 회귀: 아이템 모양을 바꿔도 시작 배치가 충돌 없이 모두 적용되어야 한다(충돌하면 InventorySystem이 오류 로그를 남겨 테스트가 실패한다)
+    [Test]
+    public void 시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다()
+    {
+        StartingLayoutSO layout = Load<StartingLayoutSO>("StartingLayout.asset");
+        GameObject go = new("InventoryForStartingLayout");
+        try
+        {
+            InventorySystem system = go.AddComponent<InventorySystem>();
+            SerializedObject so = new(system);
+            so.FindProperty("balance").objectReferenceValue = Load<GameBalanceSO>("GameBalance.asset");
+            so.FindProperty("bingoRule").objectReferenceValue = Load<BingoRuleSO>("BingoRule.asset");
+            so.FindProperty("startingLayout").objectReferenceValue = layout;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            system.Initialize();
+
+            Assert.AreEqual(layout.Placements.Count, system.Current.Grid.Items.Count);
+            WeaponItemSO bow = Load<WeaponItemSO>("Items/Bow.asset");
+            WeaponSynergy bowSynergy = null;
+            foreach (WeaponSynergy weapon in system.Current.Synergy.Weapons)
+            {
+                if (weapon.Weapon.Data == bow) bowSynergy = weapon;
+            }
+            Assert.IsNotNull(bowSynergy);
+            Assert.GreaterOrEqual(bowSynergy.Headcount, 1);
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
     }
 
     [Test]

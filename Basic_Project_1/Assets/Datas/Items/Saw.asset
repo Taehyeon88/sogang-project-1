@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8eb90c1b24242c34c92e8f097638d03d, type: 3}
+  m_Name: Saw
+  m_EditorClassIdentifier: Game::WeaponItemSO
+  <Id>k__BackingField: Saw
+  <DisplayName>k__BackingField: "\uD1B1"
+  <Description>k__BackingField: "\uD1B1\uC774\uB2E4. \uAC15\uD558\uB2E4."
+  <Rarity>k__BackingField: 0
+  <ShapeCells>k__BackingField:
+  - {x: 0, y: 0}
+  - {x: 1, y: 0}
+  - {x: 1, y: 1}
+  - {x: 2, y: 1}
+  - {x: 2, y: 2}
+  - {x: 3, y: 2}
+  <Icon>k__BackingField: {fileID: 0}
+  <TintColor>k__BackingField: {r: 0.08410467, g: 0.5709596, b: 0.6603774, a: 1}
+  <UnitClass>k__BackingField: {fileID: 11400000, guid: 690c43c5b9987d041a203311509c2a06, type: 2}
+  <VerticalMode>k__BackingField: {fileID: 11400000, guid: 7ba3c23eb7c02734484cdad0534886a3, type: 2}
+  <HorizontalMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}
+  <OrientationLocked>k__BackingField: 0
+  <GradeMultiplier>k__BackingField: 1

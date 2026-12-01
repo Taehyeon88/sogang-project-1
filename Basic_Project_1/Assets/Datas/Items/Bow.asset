@@ -20,8 +20,11 @@ MonoBehaviour:
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
   - {x: 0, y: 1}
-  - {x: 1, y: 0}
-  - {x: 1, y: 1}
+  - {x: -1, y: 1}
+  - {x: -1, y: 2}
+  - {x: -1, y: 3}
+  - {x: 0, y: 3}
+  - {x: 0, y: 4}
   <Icon>k__BackingField: {fileID: 0}
   <TintColor>k__BackingField: {r: 1, g: 0.85, b: 0.2, a: 1}
   <UnitClass>k__BackingField: {fileID: 11400000, guid: feed54fb68d0bea4cb32917055ac175d, type: 2}

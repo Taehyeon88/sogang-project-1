@@ -28,4 +28,10 @@ MonoBehaviour:
   - <Offset>k__BackingField: {x: 1, y: 1}
     <Value>k__BackingField: 1
   - <Offset>k__BackingField: {x: -1, y: 0}
-    <Value>k__BackingField: -1
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: -1, y: 1}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 0, y: 2}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 0, y: -1}
+    <Value>k__BackingField: 1

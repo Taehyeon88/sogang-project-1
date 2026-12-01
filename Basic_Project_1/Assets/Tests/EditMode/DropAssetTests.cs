@@ -98,6 +98,27 @@ public class DropAssetTests
     }
 
     [Test]
+    public void 세_드랍_테이블의_풀에_신규_무기_세_종이_모두_있고_풀_크기는_17이다()
+    {
+        string[] weaponPaths = { "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset" };
+        foreach (string tablePath in new[] { "Drops/DropNormal.asset", "Drops/DropElite.asset", "Drops/DropBoss.asset" })
+        {
+            DropTableSO table = Load<DropTableSO>(tablePath);
+            Assert.AreEqual(17, table.Pool.Count, tablePath);
+            foreach (string weaponPath in weaponPaths)
+            {
+                WeaponItemSO weapon = Load<WeaponItemSO>(weaponPath);
+                bool found = false;
+                foreach (DropPoolEntry entry in table.Pool)
+                {
+                    if (entry.Item == weapon) found = true;
+                }
+                Assert.IsTrue(found, $"{tablePath}에 {weaponPath} 없음");
+            }
+        }
+    }
+
+    [Test]
     public void 세_드랍_테이블이_같은_풀을_가진다()
     {
         DropTableSO normal = Load<DropTableSO>("Drops/DropNormal.asset");
