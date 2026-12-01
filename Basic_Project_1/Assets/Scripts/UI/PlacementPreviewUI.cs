@@ -1,0 +1,302 @@
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.UI;
+
+//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 반투명 고스트, 원래 자리 표시, 유물 표식 글자, 인원 변화 정보 문구를 격자 위에 그린다.
+public class PlacementPreviewUI : MonoBehaviour
+{
+    public int ActiveChunkCount { get; private set; }
+    public int ActiveGhostCount { get; private set; }
+    public int ActiveOriginCount { get; private set; }
+    public int ActiveMarkerCount { get; private set; }
+    public string InfoMessage => infoText != null ? infoText.text : string.Empty;
+
+    [Header("참조")]
+    [SerializeField] private GridUI gridUI;
+    [SerializeField] private Text infoText;
+
+    [Header("색")]
+    [SerializeField] private Color validColor = new Color(0.2f, 0.9f, 0.3f, 0.45f);
+    [SerializeField] private Color invalidColor = new Color(0.95f, 0.2f, 0.2f, 0.45f);
+    [SerializeField] private Color originColor = new Color(0f, 0f, 0f, 0.55f);
+    [SerializeField] private Color markerPlusColor = new Color(0.1f, 0.85f, 0.2f, 1f);
+    [SerializeField] private Color markerMinusColor = new Color(0.95f, 0.15f, 0.15f, 1f);
+    [SerializeField] private Color markerNoEffectColor = new Color(0.6f, 0.6f, 0.6f, 0.8f);
+    [SerializeField, Range(0f, 1f)] private float ghostAlpha = 0.55f;
+
+    [Header("표식 글자")]
+    [SerializeField] private int markerFontSize = 40;
+
+    private readonly List<Image> originImages = new();
+    private readonly List<Image> chunkImages = new();
+    private readonly List<Image> ghostImages = new();
+    private readonly List<Text> markerTexts = new();
+    private Transform originRoot;
+    private Transform chunkRoot;
+    private Transform ghostRoot;
+    private Transform markerRoot;
+    private DragDropSystem subscribed;
+
+    private void OnEnable()
+    {
+        subscribed = DragDropSystem.Instance;
+        if (subscribed != null) subscribed.OnPreviewChanged += Show;
+        Hide();
+    }
+
+    private void OnDisable()
+    {
+        if (subscribed != null) subscribed.OnPreviewChanged -= Show;
+        subscribed = null;
+        Hide();
+    }
+
+    //Publics
+    public void Show(PlacementPreview preview)
+    {
+        if (preview == null)
+        {
+            Hide();
+            return;
+        }
+
+        EnsureRoots();
+        SyncRect();
+
+        bool valid = preview.CanDrop;
+        Color zoneColor = valid ? validColor : invalidColor;
+
+        List<(Vector2Int cell, Color color)> origins = new();
+        foreach (Vector2Int cell in preview.Original.GetOccupiedCells()) origins.Add((cell, originColor));
+        ActiveOriginCount = ApplyImages(originImages, originRoot, origins);
+
+        List<(Vector2Int cell, Color color)> chunks = new();
+        List<(Vector2Int cell, Color color)> ghosts = new();
+        Color ghostColor = valid ? GetTint(preview.Original) : invalidColor;
+        ghostColor.a = ghostAlpha;
+        foreach (Vector2Int cell in preview.CandidateCells)
+        {
+            ghosts.Add((cell, ghostColor));
+            if (gridUI.IsInside(cell)) chunks.Add((cell, zoneColor));
+        }
+        ActiveChunkCount = ApplyImages(chunkImages, chunkRoot, chunks);
+        ActiveGhostCount = ApplyImages(ghostImages, ghostRoot, ghosts);
+
+        ActiveMarkerCount = ApplyMarkers(preview.Markers);
+        SetInfo(BuildInfo(preview));
+    }
+
+    public void Hide()
+    {
+        SetPoolActive(originImages);
+        SetPoolActive(chunkImages);
+        SetPoolActive(ghostImages);
+        foreach (Text text in markerTexts) text.gameObject.SetActive(false);
+
+        ActiveChunkCount = 0;
+        ActiveGhostCount = 0;
+        ActiveOriginCount = 0;
+        ActiveMarkerCount = 0;
+        SetInfo(string.Empty);
+    }
+
+    public Color GetChunkColor(int index)
+    {
+        return chunkImages[index].color;
+    }
+
+    //Privates
+    private void EnsureRoots()
+    {
+        if (originRoot != null) return;
+
+        originRoot = CreateRoot("Origin");
+        chunkRoot = CreateRoot("Chunks");
+        ghostRoot = CreateRoot("Ghost");
+        markerRoot = CreateRoot("Markers");
+
+        if (infoText != null && infoText.font == null)
+        {
+            infoText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+    }
+
+    private Transform CreateRoot(string rootName)
+    {
+        GameObject root = new(rootName, typeof(RectTransform));
+        root.transform.SetParent(transform, false);
+
+        RectTransform rect = (RectTransform)root.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        return root.transform;
+    }
+
+    //오버레이를 GridUI와 같은 위치·크기로 맞춘다(GridUI는 자식을 다시 만들 수 있어 형제로 둔다)
+    private void SyncRect()
+    {
+        RectTransform self = (RectTransform)transform;
+        RectTransform source = (RectTransform)gridUI.transform;
+        self.anchorMin = source.anchorMin;
+        self.anchorMax = source.anchorMax;
+        self.pivot = source.pivot;
+        self.anchoredPosition = source.anchoredPosition;
+        self.sizeDelta = source.sizeDelta;
+    }
+
+    private int ApplyImages(List<Image> pool, Transform parent, List<(Vector2Int cell, Color color)> items)
+    {
+        while (pool.Count < items.Count) pool.Add(CreateImage(parent));
+
+        for (int i = 0; i < pool.Count; i++)
+        {
+            bool active = i < items.Count;
+            pool[i].gameObject.SetActive(active);
+            if (!active) continue;
+
+            RectTransform rect = (RectTransform)pool[i].transform;
+            rect.anchoredPosition = gridUI.CellToAnchoredPosition(items[i].cell);
+            pool[i].color = items[i].color;
+        }
+        return items.Count;
+    }
+
+    private Image CreateImage(Transform parent)
+    {
+        GameObject imageObject = new("Cell", typeof(RectTransform), typeof(Image));
+        imageObject.transform.SetParent(parent, false);
+
+        RectTransform rect = (RectTransform)imageObject.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.zero;
+        rect.pivot = Vector2.zero;
+        rect.sizeDelta = new Vector2(gridUI.CellSize, gridUI.CellSize);
+
+        Image image = imageObject.GetComponent<Image>();
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private int ApplyMarkers(IReadOnlyList<MarkerPreview> markers)
+    {
+        List<MarkerPreview> visible = new();
+        foreach (MarkerPreview marker in markers)
+        {
+            if (gridUI.IsInside(marker.Cell)) visible.Add(marker);
+        }
+
+        while (markerTexts.Count < visible.Count) markerTexts.Add(CreateMarkerText());
+
+        for (int i = 0; i < markerTexts.Count; i++)
+        {
+            bool active = i < visible.Count;
+            markerTexts[i].gameObject.SetActive(active);
+            if (!active) continue;
+
+            MarkerPreview marker = visible[i];
+            RectTransform rect = (RectTransform)markerTexts[i].transform;
+            rect.anchoredPosition = gridUI.CellToAnchoredPosition(marker.Cell);
+            markerTexts[i].text = marker.Value > 0 ? $"+{marker.Value}" : marker.Value.ToString();
+            markerTexts[i].color = GetMarkerColor(marker);
+        }
+        return visible.Count;
+    }
+
+    private Text CreateMarkerText()
+    {
+        GameObject textObject = new("Marker", typeof(RectTransform), typeof(Text));
+        textObject.transform.SetParent(markerRoot, false);
+
+        RectTransform rect = (RectTransform)textObject.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.zero;
+        rect.pivot = Vector2.zero;
+        rect.sizeDelta = new Vector2(gridUI.CellSize, gridUI.CellSize);
+
+        Text text = textObject.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = markerFontSize;
+        text.fontStyle = FontStyle.Bold;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private Color GetMarkerColor(MarkerPreview marker)
+    {
+        if (!marker.HitsWeapon) return markerNoEffectColor;
+        return marker.Value > 0 ? markerPlusColor : markerMinusColor;
+    }
+
+    private static Color GetTint(PlacedItem item)
+    {
+        return item.Data != null ? item.Data.TintColor : Color.white;
+    }
+
+    private static void SetPoolActive(List<Image> pool)
+    {
+        foreach (Image image in pool) image.gameObject.SetActive(false);
+    }
+
+    private void SetInfo(string message)
+    {
+        if (infoText != null) infoText.text = message;
+    }
+
+    private static string BuildInfo(PlacementPreview preview)
+    {
+        StringBuilder builder = new();
+        if (!preview.CanDrop)
+        {
+            builder.Append("배치할 수 없음: ").Append(GetReason(preview.Type));
+            return builder.ToString();
+        }
+
+        WeaponSynergy self = preview.CandidateSynergy;
+        if (self != null)
+        {
+            builder.AppendLine($"{GetItemName(preview.Original)} → {GetClassName(self.Weapon)} ×{self.Headcount}");
+            if (self.AttackMode != null) builder.AppendLine($"공격 방식: {self.AttackMode.DisplayName}");
+        }
+
+        foreach (HeadcountChange change in preview.HeadcountChanges)
+        {
+            string delta = change.Delta > 0 ? $"+{change.Delta}" : change.Delta.ToString();
+            builder.AppendLine($"{GetClassName(change.Weapon)} {change.Before} → {change.After} ({delta})");
+        }
+
+        if (self == null && preview.HeadcountChanges.Count == 0) builder.Append("인원 변화 없음");
+        return builder.ToString().TrimEnd();
+    }
+
+    private static string GetReason(PlaceCheckType type)
+    {
+        switch (type)
+        {
+            case PlaceCheckType.OUT_OF_BOUNDS: return "격자 밖";
+            case PlaceCheckType.LOCKED: return "잠긴 칸";
+            case PlaceCheckType.OVERLAP: return "아이템 여러 개와 겹침";
+            case PlaceCheckType.REPLACE: return "교체는 아직 지원하지 않음";
+            default: return string.Empty;
+        }
+    }
+
+    private static string GetItemName(PlacedItem item)
+    {
+        if (item.Data == null) return "?";
+        return string.IsNullOrEmpty(item.Data.DisplayName) ? item.Data.Id : item.Data.DisplayName;
+    }
+
+    private static string GetClassName(PlacedItem weapon)
+    {
+        WeaponItemSO data = weapon.Data as WeaponItemSO;
+        if (data != null && data.UnitClass != null && !string.IsNullOrEmpty(data.UnitClass.ClassName))
+        {
+            return data.UnitClass.ClassName;
+        }
+        return GetItemName(weapon);
+    }
+}

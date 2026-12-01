@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class GridUI : MonoBehaviour
 {
     public int LabelCount => labels.Count;
+    public float CellSize => cellSize;
 
     [Header("크기")]
     [SerializeField] private float cellSize = 80f;
@@ -107,7 +108,36 @@ public class GridUI : MonoBehaviour
         return cells[cell.x, cell.y];
     }
 
+    public bool IsInside(Vector2Int cell)
+    {
+        return cells != null && cell.x >= 0 && cell.x < cells.GetLength(0) && cell.y >= 0 && cell.y < cells.GetLength(1);
+    }
+
+    //화면 좌표 → 셀 좌표. 격자 밖이면 범위 밖 셀 좌표(음수·초과)를 그대로 돌려준다(고스트가 격자 밖에 걸칠 때 필요)
+    public Vector2Int ScreenPointToCell(Vector2 screenPoint)
+    {
+        RectTransform root = (RectTransform)transform;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screenPoint, GetEventCamera(), out Vector2 local);
+
+        Vector2 fromBottomLeft = local + Vector2.Scale(root.rect.size, root.pivot);
+        float pitch = cellSize + spacing;
+        return new Vector2Int(Mathf.FloorToInt(fromBottomLeft.x / pitch), Mathf.FloorToInt(fromBottomLeft.y / pitch));
+    }
+
+    public bool TryGetCellAtScreenPoint(Vector2 screenPoint, out Vector2Int cell)
+    {
+        cell = ScreenPointToCell(screenPoint);
+        return IsInside(cell);
+    }
+
     //Privates
+    private Camera GetEventCamera()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay) return null;
+        return canvas.worldCamera;
+    }
+
     private Color GetCellColor(GridModel grid, Vector2Int cell)
     {
         if (grid.IsLocked(cell)) return lockedColor;

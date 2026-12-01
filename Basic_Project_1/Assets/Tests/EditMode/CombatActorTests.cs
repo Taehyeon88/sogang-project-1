@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+//F07 CombatActor·TargetSelector 검증. 접근·정지, 첫 공격, 공격 주기, 공속/이속 0, 사망 처리, 타깃 선택을 확인한다.
+public class CombatActorTests
+{
+    private const float delta = 0.0001f;
+    private const int minDamage = 5;
+
+    //(maxHP, attack, defense, attackSpeed, range, moveSpeed, multiplier, x)
+    private static CombatActor Attacker(float x = 0f, float range = 2f, float moveSpeed = 2f, float attackSpeed = 1f, float attack = 20f)
+    {
+        return new CombatActor(100f, attack, 0f, attackSpeed, range, moveSpeed, 1f, x);
+    }
+
+    private static CombatActor Dummy(float x, float hp = 100f, float defense = 0f)
+    {
+        return new CombatActor(hp, 0f, defense, 0f, 0f, 0f, 1f, x);
+    }
+
+    //접근
+    [Test]
+    public void 사거리_밖이면_이동_속도만큼_접근한다()
+    {
+        CombatActor unit = Attacker(x: 0f, range: 2f, moveSpeed: 2f);
+        CombatActor target = Dummy(10f);
+
+        CombatTickResult result = unit.Tick(1f, target, minDamage);
+
+        Assert.AreEqual(2f, unit.X, delta);
+        Assert.IsFalse(result.Attacked);
+    }
+
+    [Test]
+    public void 사거리에_닿으면_멈추고_목표를_넘지_않는다()
+    {
+        CombatActor unit = Attacker(x: 0f, range: 2f, moveSpeed: 100f);
+        CombatActor target = Dummy(10f);
+
+        unit.Tick(1f, target, minDamage);
+
+        Assert.AreEqual(8f, unit.X, delta);
+    }
+
+    [Test]
+    public void 목표가_왼쪽이면_왼쪽으로_접근한다()
+    {
+        CombatActor unit = Attacker(x: 0f, range: 2f, moveSpeed: 2f);
+        CombatActor target = Dummy(-10f);
+
+        unit.Tick(1f, target, minDamage);
+
+        Assert.AreEqual(-2f, unit.X, delta);
+    }
+
+    [Test]
+    public void 이동_속도가_0이면_움직이지_않는다()
+    {
+        CombatActor unit = Attacker(x: 0f, range: 2f, moveSpeed: 0f);
+
+        unit.Tick(1f, Dummy(10f), minDamage);
+
+        Assert.AreEqual(0f, unit.X, delta);
+    }
+
+    //공격
+    [Test]
+    public void 사거리_안이면_첫_틱에_즉시_공격한다()
+    {
+        CombatActor unit = Attacker(x: 0f, range: 5f, attack: 20f);
+        CombatActor target = Dummy(3f, defense: 8f);
+
+        CombatTickResult result = unit.Tick(0.1f, target, minDamage);
+
+        Assert.IsTrue(result.Attacked);
+        Assert.AreEqual(12f, result.Damage, delta);
+        Assert.AreEqual(12f, result.AppliedDamage, delta);
+        Assert.AreEqual(88f, target.HP, delta);
+    }
+
+    [Test]
+    public void 접근해서_사거리에_닿은_틱에_바로_공격한다()
+    {
+        CombatActor unit = Attacker(x: 0f, range: 2f, moveSpeed: 100f);
+        CombatActor target = Dummy(10f);
+
+        CombatTickResult result = unit.Tick(1f, target, minDamage);
+
+        Assert.IsTrue(result.Attacked);
+    }
+
+    [Test]
+    public void 공격_속도_2이면_0점5초마다_공격한다()
+    {
+        CombatActor unit = Attacker(range: 5f, attackSpeed: 2f);
+        CombatActor target = Dummy(3f, hp: 1000f);
+        List<bool> attacks = new();
+
+        for (int i = 0; i < 4; i++) attacks.Add(unit.Tick(0.25f, target, minDamage).Attacked);
+
+        CollectionAssert.AreEqual(new[] { true, false, true, false }, attacks);
+    }
+
+    [Test]
+    public void 공격_속도가_0이면_공격하지_않는다()
+    {
+        CombatActor unit = Attacker(range: 5f, attackSpeed: 0f);
+        CombatActor target = Dummy(3f);
+
+        Assert.IsFalse(unit.Tick(1f, target, minDamage).Attacked);
+        Assert.AreEqual(100f, target.HP, delta);
+    }
+
+    [Test]
+    public void 타깃이_죽었거나_없으면_아무것도_하지_않는다()
+    {
+        CombatActor unit = Attacker(range: 5f);
+        CombatActor dead = Dummy(3f, hp: 10f);
+        dead.TakeDamage(10f);
+
+        Assert.IsFalse(unit.Tick(1f, dead, minDamage).Attacked);
+        Assert.IsFalse(unit.Tick(1f, null, minDamage).Attacked);
+    }
+
+    [Test]
+    public void 쓰러진_개체는_행동하지_않는다()
+    {
+        CombatActor unit = Attacker(range: 5f);
+        unit.TakeDamage(1000f);
+
+        Assert.IsFalse(unit.Tick(1f, Dummy(3f), minDamage).Attacked);
+    }
+
+    [Test]
+    public void 처치하면_TargetKilled가_참이고_실제_깎인_체력만_계산된다()
+    {
+        CombatActor unit = Attacker(range: 5f, attack: 50f);
+        CombatActor target = Dummy(3f, hp: 10f);
+
+        CombatTickResult result = unit.Tick(0.1f, target, minDamage);
+
+        Assert.IsTrue(result.TargetKilled);
+        Assert.AreEqual(50f, result.Damage, delta);
+        Assert.AreEqual(10f, result.AppliedDamage, delta);
+        Assert.IsFalse(target.IsAlive);
+    }
+
+    //체력·초기화
+    [Test]
+    public void TakeDamage는_체력을_0_아래로_내리지_않고_실제_깎인_양을_돌려준다()
+    {
+        CombatActor actor = Dummy(0f, hp: 30f);
+
+        Assert.AreEqual(20f, actor.TakeDamage(20f), delta);
+        Assert.AreEqual(10f, actor.TakeDamage(50f), delta);
+        Assert.AreEqual(0f, actor.HP, delta);
+        Assert.IsFalse(actor.IsAlive);
+        Assert.AreEqual(0f, actor.TakeDamage(5f), delta);
+    }
+
+    [Test]
+    public void ResetState는_체력_위치_쿨다운을_초기화한다()
+    {
+        CombatActor unit = Attacker(range: 5f, attackSpeed: 1f);
+        CombatActor target = Dummy(3f, hp: 1000f);
+        unit.Tick(0.1f, target, minDamage);
+        unit.TakeDamage(40f);
+
+        unit.ResetState(1f);
+
+        Assert.AreEqual(1f, unit.X, delta);
+        Assert.AreEqual(unit.MaxHP, unit.HP, delta);
+        Assert.IsTrue(unit.Tick(0.1f, target, minDamage).Attacked);
+    }
+
+    //타깃 선택
+    [Test]
+    public void 가장_가까운_적을_고른다()
+    {
+        CombatActor unit = Attacker(x: 0f);
+        CombatActor far = Dummy(9f);
+        CombatActor near = Dummy(4f);
+
+        Assert.AreSame(near, TargetSelector.FindNearest(unit, new List<CombatActor> { far, near }));
+    }
+
+    [Test]
+    public void 죽은_적은_타깃에서_제외된다()
+    {
+        CombatActor unit = Attacker(x: 0f);
+        CombatActor dead = Dummy(1f, hp: 5f);
+        dead.TakeDamage(5f);
+        CombatActor alive = Dummy(8f);
+
+        Assert.AreSame(alive, TargetSelector.FindNearest(unit, new List<CombatActor> { dead, alive }));
+    }
+
+    [Test]
+    public void 후보가_없거나_모두_죽었으면_null이다()
+    {
+        CombatActor unit = Attacker(x: 0f);
+        CombatActor dead = Dummy(1f, hp: 5f);
+        dead.TakeDamage(5f);
+
+        Assert.IsNull(TargetSelector.FindNearest(unit, new List<CombatActor>()));
+        Assert.IsNull(TargetSelector.FindNearest(unit, new List<CombatActor> { dead }));
+    }
+
+    [Test]
+    public void 거리가_같으면_목록에서_먼저_나온_적을_고른다()
+    {
+        CombatActor unit = Attacker(x: 0f);
+        CombatActor left = Dummy(-3f);
+        CombatActor right = Dummy(3f);
+
+        Assert.AreSame(left, TargetSelector.FindNearest(unit, new List<CombatActor> { left, right }));
+        Assert.AreSame(right, TargetSelector.FindNearest(unit, new List<CombatActor> { right, left }));
+    }
+}

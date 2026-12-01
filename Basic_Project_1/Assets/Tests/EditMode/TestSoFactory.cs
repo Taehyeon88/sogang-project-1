@@ -17,10 +17,12 @@ public static class TestSoFactory
     }
 
     public static UnitClassSO UnitClass(float attack = 12f, float maxHP = 80f, float defense = 5f,
-        float attackSpeed = 1.2f, float attackRange = 6f, float moveSpeed = 2.5f, AttackModeSO defaultMode = null)
+        float attackSpeed = 1.2f, float attackRange = 6f, float moveSpeed = 2.5f, AttackModeSO defaultMode = null,
+        string className = null)
     {
         UnitClassSO so = ScriptableObject.CreateInstance<UnitClassSO>();
         SerializedObject obj = new(so);
+        if (className != null) obj.FindProperty("<ClassName>k__BackingField").stringValue = className;
         obj.FindProperty("<Attack>k__BackingField").floatValue = attack;
         obj.FindProperty("<MaxHP>k__BackingField").floatValue = maxHP;
         obj.FindProperty("<Defense>k__BackingField").floatValue = defense;
@@ -103,6 +105,33 @@ public static class TestSoFactory
         }
 
         SetBuffs(obj.FindProperty("<ExtraLineBuffs>k__BackingField"), extraLineBuffs);
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    public static EnemyDataSO EnemyData(string displayName = "허수아비", float maxHP = 20f, float defense = 8f)
+    {
+        EnemyDataSO so = ScriptableObject.CreateInstance<EnemyDataSO>();
+        SerializedObject obj = new(so);
+        obj.FindProperty("<DisplayName>k__BackingField").stringValue = displayName;
+        obj.FindProperty("<MaxHP>k__BackingField").floatValue = maxHP;
+        obj.FindProperty("<Defense>k__BackingField").floatValue = defense;
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    public static WaveDataSO WaveData(float spawnSpacing, params EnemyDataSO[] enemies)
+    {
+        WaveDataSO so = ScriptableObject.CreateInstance<WaveDataSO>();
+        SerializedObject obj = new(so);
+        obj.FindProperty("<SpawnSpacing>k__BackingField").floatValue = spawnSpacing;
+
+        SerializedProperty list = obj.FindProperty("<Enemies>k__BackingField");
+        list.arraySize = enemies.Length;
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            list.GetArrayElementAtIndex(i).objectReferenceValue = enemies[i];
+        }
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
     }

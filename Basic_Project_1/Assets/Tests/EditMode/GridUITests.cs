@@ -152,4 +152,52 @@ public class GridUITests
         Assert.AreEqual(1, ui.GetCellImage(new Vector2Int(3, 2)).GetComponentsInChildren<Text>().Length);
         Assert.AreEqual(0, ui.GetCellImage(new Vector2Int(4, 3)).GetComponentsInChildren<Text>().Length);
     }
+
+    //화면 좌표 → 셀 좌표. 격자 8×8, 칸 80 + 간격 4 → 한 칸 pitch 84, 전체 668, 중심 기준 왼쪽 아래 모서리 (-334, -334)
+    [Test]
+    public void 셀_중앙의_화면_좌표는_해당_셀로_변환된다()
+    {
+        GridUI ui = MakeGridUI();
+        ui.Initialize(8, 8);
+
+        Assert.AreEqual(new Vector2Int(0, 0), ui.ScreenPointToCell(new Vector2(-334f + 40f, -334f + 40f)));
+        Assert.AreEqual(new Vector2Int(1, 0), ui.ScreenPointToCell(new Vector2(-334f + 84f + 40f, -334f + 40f)));
+        Assert.AreEqual(new Vector2Int(3, 5), ui.ScreenPointToCell(new Vector2(-334f + 84f * 3 + 40f, -334f + 84f * 5 + 40f)));
+        Assert.AreEqual(new Vector2Int(7, 7), ui.ScreenPointToCell(new Vector2(-334f + 84f * 7 + 40f, -334f + 84f * 7 + 40f)));
+    }
+
+    [Test]
+    public void 격자_밖의_화면_좌표는_범위_밖_셀_좌표로_변환된다()
+    {
+        GridUI ui = MakeGridUI();
+        ui.Initialize(8, 8);
+
+        Assert.AreEqual(new Vector2Int(-1, 0), ui.ScreenPointToCell(new Vector2(-340f, -334f + 40f)));
+        Assert.AreEqual(new Vector2Int(8, 0), ui.ScreenPointToCell(new Vector2(334f + 10f, -334f + 40f)));
+        Assert.AreEqual(new Vector2Int(0, -1), ui.ScreenPointToCell(new Vector2(-334f + 40f, -340f)));
+    }
+
+    [Test]
+    public void TryGetCellAtScreenPoint는_격자_안일_때만_true이다()
+    {
+        GridUI ui = MakeGridUI();
+        ui.Initialize(8, 8);
+
+        Assert.IsTrue(ui.TryGetCellAtScreenPoint(new Vector2(0f, 0f), out Vector2Int inside));
+        Assert.AreEqual(new Vector2Int(3, 3), inside);
+        Assert.IsFalse(ui.TryGetCellAtScreenPoint(new Vector2(-340f, 0f), out _));
+        Assert.IsFalse(ui.TryGetCellAtScreenPoint(new Vector2(0f, 400f), out _));
+    }
+
+    [Test]
+    public void IsInside는_격자_범위를_판정한다()
+    {
+        GridUI ui = MakeGridUI();
+        ui.Initialize(8, 8);
+
+        Assert.IsTrue(ui.IsInside(new Vector2Int(0, 0)));
+        Assert.IsTrue(ui.IsInside(new Vector2Int(7, 7)));
+        Assert.IsFalse(ui.IsInside(new Vector2Int(8, 0)));
+        Assert.IsFalse(ui.IsInside(new Vector2Int(0, -1)));
+    }
 }

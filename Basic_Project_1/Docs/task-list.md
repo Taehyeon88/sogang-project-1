@@ -14,8 +14,8 @@
 | F03 | 시너지 계산 | `SynergyResolver`, `SynergyResult`(효과 목록 포함), 인원 공식·상한·0명 | F01, F02 | 05 | 기획서 예시 재현 테스트(활 +2→3명, 톱 합0→1명, 12×1.25=15) | (완료) |
 | F04 | 빙고 | `BingoEvaluator`, `BingoRuleSO`, 시너지 합류 | F03 | 06 | 18줄 판정·줄 수별 버프 테스트 | (완료) |
 | F05 | 격자 화면 | `GridUI`, 아이템 표시, 잠긴 칸 | F01, F02 | 02(일부) | 씬에서 격자와 아이템 확인 | (완료) |
-| F06 | 드래그 앤 드롭 | `DragDropSystem`, `PlacementPreviewUI`, `InventorySystem`(배치·교체·`OnLayoutChanged`), 회전·취소 | F03, F05 | 02 | 초록/빨강 미리보기, 놓기 확정, 인원 변화량 표시 | (미착수) |
-| F07 | 전투 최소판 | `DamageCalculator`, `UnitView`, `EnemyView`, `BattleSystem`(허수아비 고정 3개, 타깃팅·이동·단일 공격) | F02 | 08 | 유닛이 허수아비를 쓰러뜨림, 총 피해량 Console 로그 | (미착수) |
+| F06 | 드래그 앤 드롭 | `DragDropSystem`, `PlacementPreviewUI`, `InventorySystem`(배치·교체·`OnLayoutChanged`), 회전·취소 | F03, F05 | 02 | 초록/빨강 미리보기, 놓기 확정, 인원 변화량 표시 | (완료: 교체·대기·휴지통은 F10) |
+| F07 | 전투 최소판 | `DamageCalculator`, `UnitView`, `EnemyView`, `BattleSystem`(허수아비 고정 3개, 타깃팅·이동·단일 공격) | F02 | 08 | 유닛이 허수아비를 쓰러뜨림, 총 피해량 Console 로그 | (완료: 공격 방식은 단일만, 실시간 부대 반영은 F08) |
 | F08 | 부대 연동 | `SquadSystem`, `SquadReconciler`(스폰·제거·스탯 갱신) | F06, F07 | 07 | 배치 변경 시 유닛 수 즉시 변경 | (미착수) |
 | F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (미착수) |
 | F10 | 획득·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, 휴지통, `ToastSystem` | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 대기, 가득 차면 버림 | (미착수) |

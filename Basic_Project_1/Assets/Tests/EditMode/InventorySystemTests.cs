@@ -152,4 +152,81 @@ public class InventorySystemTests
         Assert.DoesNotThrow(() => system.Initialize());
         Assert.AreEqual(0, system.Current.Synergy.Weapons.Count);
     }
+
+    //TryMove
+    [Test]
+    public void TryMove가_유효하면_이동하고_이벤트를_한_번_발행한다()
+    {
+        RelicItemSO relic = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1));
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0],
+            (Bow(), new Vector2Int(3, 3), 0),
+            (relic, new Vector2Int(6, 6), 0)));
+        system.Initialize();
+        int raised = 0;
+        system.OnLayoutChanged += _ => raised++;
+
+        bool moved = system.TryMove(2, new Vector2Int(2, 3), 0);
+
+        Assert.IsTrue(moved);
+        Assert.AreEqual(1, raised);
+        Assert.AreEqual(2, system.Current.Grid.GetItemAt(new Vector2Int(2, 3)).InstanceId);
+        Assert.IsNull(system.Current.Grid.GetItemAt(new Vector2Int(6, 6)));
+        Assert.AreEqual(3, system.Current.Synergy.Get(1).Headcount);
+    }
+
+    [Test]
+    public void TryMove가_불가한_위치면_원상_복구하고_이벤트가_없다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new[] { new Vector2Int(7, 7) },
+            (Bow(), new Vector2Int(0, 0), 0),
+            (Bow(), new Vector2Int(4, 4), 0)));
+        system.Initialize();
+        int raised = 0;
+        system.OnLayoutChanged += _ => raised++;
+
+        Assert.IsFalse(system.TryMove(1, new Vector2Int(7, 7), 0));
+        Assert.IsFalse(system.TryMove(1, new Vector2Int(4, 4), 0));
+        Assert.IsFalse(system.TryMove(1, new Vector2Int(6, 6), 0));
+
+        Assert.AreEqual(0, raised);
+        Assert.AreEqual(1, system.Current.Grid.GetItemAt(new Vector2Int(0, 0)).InstanceId);
+        Assert.AreEqual(2, system.Current.Grid.Items.Count);
+    }
+
+    [Test]
+    public void TryMove가_같은_위치_회전이면_성공하지만_이벤트가_없다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (Bow(), new Vector2Int(2, 2), 0)));
+        system.Initialize();
+        int raised = 0;
+        system.OnLayoutChanged += _ => raised++;
+
+        Assert.IsTrue(system.TryMove(1, new Vector2Int(2, 2), 0));
+
+        Assert.AreEqual(0, raised);
+    }
+
+    [Test]
+    public void TryMove가_회전만_바꿔도_이벤트를_발행한다()
+    {
+        WeaponItemSO bar = TestSoFactory.Weapon(new[] { new Vector2Int(0, 0), new Vector2Int(0, 1) }, TestSoFactory.UnitClass());
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (bar, new Vector2Int(2, 2), 0)));
+        system.Initialize();
+        int raised = 0;
+        system.OnLayoutChanged += _ => raised++;
+
+        Assert.IsTrue(system.TryMove(1, new Vector2Int(2, 2), 1));
+
+        Assert.AreEqual(1, raised);
+        Assert.AreEqual(1, system.Current.Grid.GetItemAt(new Vector2Int(2, 2)).Rotation);
+    }
+
+    [Test]
+    public void TryMove는_없는_InstanceId면_실패한다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (Bow(), new Vector2Int(2, 2), 0)));
+        system.Initialize();
+
+        Assert.IsFalse(system.TryMove(99, new Vector2Int(0, 0), 0));
+    }
 }

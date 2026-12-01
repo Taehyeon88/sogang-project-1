@@ -1,12 +1,13 @@
 using System;
 using UnityEngine;
 
-//인벤토리 시스템(읽기 전용 버전). 격자를 소유하고 시작 배치를 적용한 뒤, 빙고·시너지를 계산해 OnLayoutChanged로 알린다. 배치·교체는 F06에서 추가.
+//인벤토리 시스템. 격자를 소유하고 시작 배치를 적용하며, 아이템 이동 후 빙고·시너지를 계산해 OnLayoutChanged로 알린다. 교체·획득은 F10에서 추가.
 [DefaultExecutionOrder(-100)]
 public class InventorySystem : Singleton<InventorySystem>
 {
     public event Action<LayoutSnapshot> OnLayoutChanged;
     public LayoutSnapshot Current { get; private set; }
+    public int MaxUnitsPerWeapon => balance.MaxUnitsPerWeapon;
 
     [SerializeField] private GameBalanceSO balance;
     [SerializeField] private BingoRuleSO bingoRule;
@@ -34,6 +35,29 @@ public class InventorySystem : Singleton<InventorySystem>
         }
 
         Recalculate();
+    }
+
+    //아이템을 새 위치·회전으로 옮긴다. 목적지가 유효할 때만 이동(같은 자리면 변경·이벤트 없음). 이미 그 자리거나 이동하면 true
+    public bool TryMove(int instanceId, Vector2Int position, int rotation)
+    {
+        if (grid == null) return false;
+
+        PlacedItem removed = grid.Remove(instanceId);
+        if (removed == null) return false;
+
+        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation);
+        if (check.Type != PlaceCheckType.VALID)
+        {
+            grid.Place(removed);
+            return false;
+        }
+
+        PlacedItem moved = new(instanceId, removed.Shape, position, rotation, removed.Data);
+        grid.Place(moved);
+
+        bool changed = moved.Position != removed.Position || moved.Rotation != removed.Rotation;
+        if (changed) Recalculate();
+        return true;
     }
 
     public void Recalculate()

@@ -138,4 +138,4 @@ WindowSystem ──Pause──▶ BattleSystem
 
 ## 7. 구현 순서
 
-기능(F) 단위로 하나씩 계획 → 개발한다. (`InventorySystem`은 F05에서 읽기 전용(격자 소유·시작 배치·`OnLayoutChanged` 발행)으로 먼저 도입했고, F06에서 배치·교체를 추가한다.) 기능 목록, 선행 관계, 권장 순서, 진행 절차는 [task-list.md](task-list.md) 참고.
+기능(F) 단위로 하나씩 계획 → 개발한다. (`InventorySystem`은 F05에서 읽기 전용(격자 소유·시작 배치·`OnLayoutChanged` 발행)으로 먼저 도입했고, F06에서 `TryMove`(이동)를 추가했다. 교체·획득은 F10. `BattleSystem`은 F07에서 웨이브 시작 시 `InventorySystem` 스냅샷으로 유닛을 만드는 임시 연결로 도입했고(배치 변경은 다음 웨이브부터 반영), F08의 `SquadSystem`이 실시간 반영으로 대체한다. 이벤트는 `OnWaveCleared(WaveResult)`·`OnEnemyKilled(EnemyView)`·`OnUnitDamaged(float)`로 확정했다. `DragDropSystem`은 입력을 직접 폴링하므로 EventSystem이 필요 없고, 통신은 `OnDragStateChanged`/`OnPreviewChanged` 이벤트로 `PlacementPreviewUI`에 알린다.) 기능 목록, 선행 관계, 권장 순서, 진행 절차는 [task-list.md](task-list.md) 참고.

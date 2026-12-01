@@ -1,6 +1,6 @@
-# 02. 격자 화면·드래그 (F05 범위, F06에서 이어서 작성)
+# 02. 격자 화면·드래그 (F05·F06)
 
-> 기획서 1.1, 3장, 5장 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(일부 구현됨: F05 범위)** — 드래그·미리보기(F06)는 미구현.
+> 기획서 1.1, 3장, 5장 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(구현됨: F05·F06)** — 교체·대기 슬롯·휴지통 드롭은 F10.
 
 ## F05 범위: 격자 표시
 Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·드래그·표식 표시는 포함하지 않는다.
@@ -8,7 +8,7 @@ Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·�
 ### 구성
 | 타입 | 위치 | 역할 |
 |---|---|---|
-| `InventorySystem` | `Systems/` | 격자 소유, 시작 배치 적용, 빙고→시너지 계산, `OnLayoutChanged(LayoutSnapshot)` 발행(읽기 전용 버전, 배치·교체는 F06) |
+| `InventorySystem` | `Systems/` | 격자 소유, 시작 배치 적용, 빙고→시너지 계산, `OnLayoutChanged(LayoutSnapshot)` 발행(F05는 읽기 전용, F06에서 `TryMove` 추가, 교체·획득은 F10) |
 | `LayoutSnapshot` | `Logic/` | `Grid`(`GridModel.Clone()`), `Synergy`, `Bingo` — 구독자는 복제본만 읽는다 |
 | `StartingLayoutSO`, `StartingPlacement` | `Data/` | 잠긴 칸 목록과 시작 배치 목록 |
 | `GridUI` | `UI/` | 스냅샷을 받아 셀 색과 이름 라벨을 그린다. 계산 없음 |
@@ -22,12 +22,40 @@ Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·�
 - `InventorySystem`은 `[DefaultExecutionOrder(-100)]`로 다른 오브젝트보다 먼저 `Awake`가 실행되고, `Initialize()`는 `Start()`에서 호출한다(구독자의 `OnEnable` 이후에 첫 이벤트 발행).
 
 ### 씬 구성
-`--- SYSTEMS ---`(빈 오브젝트) › `InventorySystem` / `--- UI ---`(빈 오브젝트) › `Canvas`(Overlay, Scale With Screen Size 1920×1080, Match 0.5) › `GridPanel` › `GridUI`. 카메라·EventSystem은 건드리지 않았다(EventSystem은 F06에서 `InputSystemUIInputModule`과 함께 추가).
+`--- SYSTEMS ---`(빈 오브젝트) › `InventorySystem` / `--- UI ---`(빈 오브젝트) › `Canvas`(Overlay, Scale With Screen Size 1920×1080, Match 0.5) › `GridPanel` › `GridUI`. 카메라·EventSystem은 건드리지 않았다(F06도 입력을 직접 읽으므로 EventSystem이 필요 없다).
 
 ### 임시 시작 배치 (`Assets/Datas/StartingLayout.asset`)
 검 (0,0) 세로 / 활 (2,0) / 유물 양육 (4,0) / 기수 (2,2) / 검 (0,5) 가로(회전 1) / 잠긴 칸 (7,7), (0,7). 화면 확인용 수치이며 잠긴 칸은 빙고에 영향을 주므로 기획서 11.2 확정 후 비울 수 있다.
 
-## 미구현 (F06)
-- 집기·놓기·회전·취소, 미리보기 색(초록/빨강/주황 외곽선), 드래그 중 표식·인원 표시(기획서 5장)
-- 아이템 배치·교체·버리기 메서드(`InventorySystem`)
-- 회전 시 잡은 셀 축 보정(기획서 5.2)
+## F06 범위: 드래그 앤 드롭 (격자 위 아이템 이동)
+
+### 조작
+- 좌클릭 누른 채 이동 = 집기·드래그, 좌클릭 떼기 = 놓기(유효하면 이동, 아니면 원위치)
+- `R` 또는 드래그 중 우클릭 = 시계 방향 90° 회전, `Esc` = 취소
+- 입력은 `Mouse.current`/`Keyboard.current`를 `DragDropSystem.Update`에서 읽는다. uGUI 이벤트 핸들러를 쓰지 않아 EventSystem은 필요 없다(셀 좌표는 `GridUI.ScreenPointToCell`로 계산).
+
+### 규칙
+- **집기 기준**: 클릭한 셀이 "잡은 셀". 아이템 위치 = 커서 셀 − (회전된 모양에서 잡은 셀의 로컬 좌표). 회전해도 같은 식이라 잡은 셀을 축으로 돈다(`DragSession`).
+- **실제 상태는 놓을 때까지 불변**: 드래그 중에는 미리보기만 바뀌고 격자·유닛은 그대로. 원래 자리는 어둡게 표시.
+- **판정**: `GridModel.Clone()`에서 드래그 아이템을 뺀 복제본에 `Check`. 모든 칸이 빈칸(또는 자기 자리)이면 초록, 격자 밖·잠긴 칸·아이템 겹침은 빨강.
+- **교체는 F10으로 보류**: 아이템 1개와 겹치는 위치(`REPLACE`)도 불가(빨강, "교체는 아직 지원하지 않음")로 처리하고 원위치한다.
+- **표시**: 초록/빨강 청크(격자 안 셀만), 반투명 고스트(격자 밖 포함), 원래 자리 어두운 표시, 유물 표식 글자(무기에 닿으면 +초록/−빨강, 닿지 않으면 회색, 격자 밖은 숨김), 정보 문구(무기 → 직업 ×인원, 공격 방식 이름, 모든 무기의 인원 변화량 `궁수 3 → 1 (-2)`, 불가 사유).
+- **인원 변화량**은 `SynergyResolver`를 후보 배치로 다시 돌려 구한다(팝업·전투와 같은 계산 출처).
+- **확정**: `InventorySystem.TryMove(instanceId, position, rotation)`가 이동 후 `Recalculate()` → `OnLayoutChanged` 발행. 같은 위치·회전이면 이벤트 없음.
+
+### 구성
+| 타입 | 위치 | 역할 |
+|---|---|---|
+| `DragSession` | `Logic/` | 잡은 셀 기준 후보 위치·회전, 드래그 아이템 제외 판정, 변화량·표식 계산 |
+| `PlacementPreview`, `HeadcountChange`, `MarkerPreview` | `Logic/` | 미리보기 결과(읽기 전용) |
+| `DragDropSystem` | `Systems/` | 입력 → `BeginDrag/MoveCursor/Rotate/Confirm/Cancel`, 이벤트 `OnDragStateChanged(bool)`·`OnPreviewChanged(PlacementPreview)` |
+| `InventorySystem.TryMove` | `Systems/` | 이동 요청 처리 |
+| `PlacementPreviewUI` | `UI/` | 미리보기 그리기. `GridUI`의 형제로 두고 실행 중 같은 위치·크기로 맞춘다 |
+| `GridUI.ScreenPointToCell`, `TryGetCellAtScreenPoint`, `IsInside` | `UI/` | 화면 → 셀 좌표 변환(격자 밖이면 범위 밖 셀 좌표) |
+
+### 씬
+`--- SYSTEMS ---` › `DragDropSystem`(`InventorySystem`·`GridUI` 참조) / `Canvas` › `GridPanel` › `PreviewOverlay`(`PlacementPreviewUI`, `GridUI`·정보 텍스트 참조) / `Canvas` › `PreviewInfoText`(격자 오른쪽 임시 문구, F09 부대 패널이 생기면 옮김).
+
+## 미구현 (F10 이후)
+- 교체(주황 외곽선), 대기 슬롯·휴지통 드롭, 새 아이템 획득 드래그
+- 창 열림/닫힘과의 드래그 취소 연동(F09), 아이템 팝업·강조(F12)
