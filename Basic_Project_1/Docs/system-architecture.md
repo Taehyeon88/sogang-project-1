@@ -52,6 +52,7 @@
 | `WindowSystem` | 창 계층, 부속 패널 상태 복원, 일시정지(`timeScale`) | `PauseController` |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
+| `StatsSystem` | 웨이브 클리어마다 통계 기록(최근 N개, 직전 대비 증감, 배치 변경 표시)과 F2 오버레이 토글(F13) | `WaveStatsLog`, `WaveStatsFormatter` |
 | `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위, F12 구현: 0.3초 지연·우클릭 고정), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | `PopupContentBuilder`, `PopupPlacer` |
 
 ### 2-4. Presentation
@@ -102,10 +103,13 @@ WindowSystem ──Pause──▶ BattleSystem
 |---|---|---|
 | `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신(변경 유닛 0.5초 발광은 `SquadSystem`→`UnitView`가 처리) / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 새 빙고 줄 판정 / `GridHighlightUI` → 강조 칸 위치 갱신 / `PopupSystem` → 열린 팝업 갱신 |
 | `InventorySystem` | `OnItemAcquired(AcquireResult) / OnTrayChanged(슬롯 목록)` / `OnItemDiscarded(ItemDataSO)` (F10a·F10b 구현. 가득 차 버려진 신규 아이템은 `OnItemAcquired`의 `DISCARDED`, 휴지통으로 버린 아이템은 `OnItemDiscarded`) | `ToastSystem`(획득 결과) / `TrayPanelUI`, `BattleWindowUI` 대기 배지(대기 슬롯) |
-| `BattleSystem` | `OnEnemyKilled(enemy)` | `LootSystem` → 드랍 굴림 / `StatsOverlayUI` → 처치 시간 기록 |
+| `BattleSystem` | `OnEnemyKilled(enemy)` | `LootSystem` → 드랍 굴림 |
 | `BattleSystem` | `OnWaveCleared`, `OnWaveStarted(int)` | `LootSystem` → 회수 연출 시작·획득 큐 전달 / 새 웨이브 시작 시 잔여 드랍 정리 |
 | `LootSystem` | `OnCollectFinished` | `BattleSystem` → `COLLECT`에서 `NEXT`로 전이 |
-| `BattleSystem` | `OnUnitDamaged(damage)` | `StatsOverlayUI` → 총 피해량 누적 / 피해 숫자 View |
+| `BattleSystem` | `OnUnitDamaged(damage)` | 피해 숫자 View(구현은 `BattleSystem`이 `EnemyView.ShowDamage`를 직접 호출). 통계 오버레이는 이 이벤트 대신 `WaveElapsed`·`WaveDamage` 읽기 프로퍼티를 `Update`에서 읽는다 |
+| `BattleSystem` | `OnWaveStarted(int)`, `OnWaveCleared(WaveResult)` | `StatsSystem` → 기록 추가·배치 변경 플래그 초기화 (F13) |
+| `StatsSystem` | `OnRecordsChanged`, `OnVisibilityChanged(bool)` (F13) | `StatsOverlayUI` → 본문 갱신 / 표시·숨김 |
+| `InventorySystem` | `OnLayoutChanged` | `StatsSystem` → 배치 변경 플래그 (F13) |
 | `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 호버 해제 / `PopupSystem` → 팝업(호버·고정) 닫기 / `DragDropSystem` → 드래그 취소 |
 | `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged`, `OnDropTargetChanged(DropTarget, valid, needsConfirm)` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 / `TrayPanelUI` → 놓을 대기 칸·휴지통 강조, 집은 슬롯 어둡게(F10b) |
 | `HighlightSystem` | `OnHoverTargetChanged(HoverTarget)` (F12 구현. 초안의 `instanceId`를 팝업 위치·종류까지 전하려고 `HoverTarget`으로 확장) | `GridHighlightUI`, `SquadSystem`(→ `UnitView`), `SquadPanelUI` → 동시 강조 / `PopupSystem` → 지연 후 팝업 |

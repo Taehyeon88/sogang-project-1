@@ -20,6 +20,7 @@ MonoBehaviour:
   <MaxUnitsPerWeapon>k__BackingField: 4
   <MinDamage>k__BackingField: 5
   <WaveDelay>k__BackingField: 1
+  <StatsHistoryCount>k__BackingField: 5
   <PopupDelay>k__BackingField: 0.3
   <PityThreshold>k__BackingField: 15
   <CollectDuration>k__BackingField: 0.5

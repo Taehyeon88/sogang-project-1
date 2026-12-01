@@ -18,6 +18,9 @@ public class GameBalanceSO : ScriptableObject
     [field: SerializeField] public int MinDamage { get; private set; } = 5;
     [field: SerializeField] public float WaveDelay { get; private set; } = 1f;
 
+    [Header("통계")]
+    [field: SerializeField] public int StatsHistoryCount { get; private set; } = 5;
+
     [Header("팝업")]
     [field: SerializeField] public float PopupDelay { get; private set; } = 0.3f;
 

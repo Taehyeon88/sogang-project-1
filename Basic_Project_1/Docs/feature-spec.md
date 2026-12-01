@@ -13,7 +13,7 @@
 | 05 | [05_synergy.md](feature-spec/05_synergy.md) | 계산 순서, 유물 표식(인접), 지원 아이템, 인원 공식·상한·0명 무기, `SynergyResult` | `SynergyResolver` | 6.1~6.2, 7장 | F03, F14 | (구현됨: 빙고 제외) |
 | 06 | [06_bingo.md](feature-spec/06_bingo.md) | 18줄 판정, 완성 줄 수별 전체 버프 | `BingoEvaluator`, `BingoRuleSO` | 7.4 | F04 | (구현됨) |
 | 07 | [07_squad_unit.md](feature-spec/07_squad_unit.md) | 부대 재구성(스폰·제거·스탯 갱신), 유닛 표시, 발광 | `SquadSystem`, `UnitView` | 6.3~6.4, 8.2 | F08 | (일부 구현됨: F08 범위, 부대 패널은 F09) |
-| 08 | 08_battle.md | 웨이브 상태 머신, 타깃팅·이동, 공격 방식 5종, 피해 계산, 허수아비 | `BattleSystem`, `DamageCalculator`, `EnemyView` | 8장 | F07, F13, F14 | (일부 구현됨: F07 범위) |
+| 08 | 08_battle.md | 웨이브 상태 머신, 타깃팅·이동, 공격 방식 5종, 피해 계산, 허수아비 | `BattleSystem`, `DamageCalculator`, `EnemyView`, `StatsSystem` | 8장 | F07, F13, F14 | (일부 구현됨: F07·F13 범위, 공격 방식 5종은 F14) |
 | 09 | [09_loot.md](feature-spec/09_loot.md) | 4단계 드랍 굴림, 천장·보정, 회수 연출 | `LootSystem`, `DropRoller`, `DropView` | 10장 | F11 | (구현됨) |
 | 10 | [10_popup_highlight.md](feature-spec/10_popup_highlight.md) | 아이템 팝업(효과 출처 줄 단위), 격자·유닛·부대 패널 3자 강조, 빙고 완성 연출, 버프 피해 색 (토스트는 F10a) | `PopupSystem`, `HighlightSystem` | 1.1, 4.4, 5.6, 6.4 | F12 | (구현됨) |
 | 11 | [11_data_so.md](feature-spec/11_data_so.md) | SO 필드 정의(직업, 공격 방식, 아이템, 적, 드랍, 웨이브, 빙고, 전역 수치) | Data | 9장 | F02 | (일부 구현됨: F02·F04·F05·F07 범위) |

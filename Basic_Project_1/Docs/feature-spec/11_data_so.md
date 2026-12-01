@@ -7,7 +7,7 @@
 - **F04에서 추가**: `BingoRuleSO`, `BingoTier`(아래 "빙고" 항목).
 - **F05에서 추가**: `StartingLayoutSO`, `StartingPlacement`(아래 "시작 배치" 항목).
 - **F07에서 추가**: `EnemyDataSO`, `WaveDataSO`(아래 "적·웨이브" 항목).
-- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`·`EnemyDataSO.Tier/DropTable`(F11, [09_loot.md](09_loot.md)). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 `DiscardConfirmRarity` = `RARE` 추가: 이 희귀도 이상을 휴지통에 버릴 때 확인 팝업. F11에서 `CollectDuration` 0.5, `WeaponBoostMaxCount` 2, `WeaponBoostMultiplier` 2, `RelicOverWeaponMultiplier` 0.5, `RepeatItemMultiplier` 0.5 추가, 기존 `PityThreshold` 15 사용 시작. F12에서 `PopupDelay` 0.3 추가: 아이템 팝업이 뜨기까지 호버 지연(초, unscaled)).
+- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`·`EnemyDataSO.Tier/DropTable`(F11, [09_loot.md](09_loot.md)). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 `DiscardConfirmRarity` = `RARE` 추가: 이 희귀도 이상을 휴지통에 버릴 때 확인 팝업. F11에서 `CollectDuration` 0.5, `WeaponBoostMaxCount` 2, `WeaponBoostMultiplier` 2, `RelicOverWeaponMultiplier` 0.5, `RepeatItemMultiplier` 0.5 추가, 기존 `PityThreshold` 15 사용 시작. F12에서 `PopupDelay` 0.3 추가: 아이템 팝업이 뜨기까지 호버 지연(초, unscaled). F13에서 `StatsHistoryCount` 5 추가: 웨이브 통계 오버레이가 보관하는 최근 기록 수).
 - SO는 데이터만 가진다(동작 금지). 스프라이트·프리팹은 SO가 참조해 아트 교체에 대비한다.
 
 ## Enums

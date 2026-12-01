@@ -107,6 +107,47 @@ public class BattleSystemTests
         Assert.AreEqual(0, battle.Units.Count);
     }
 
+    //진행 중 통계 (F13)
+    [Test]
+    public void 웨이브_시작_때_경과_시간과_누적_피해량은_0이다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+
+        battle.StartWave();
+
+        Assert.AreEqual(0f, battle.WaveElapsed, delta);
+        Assert.AreEqual(0f, battle.WaveDamage, delta);
+    }
+
+    [Test]
+    public void 전투가_진행되면_경과_시간과_누적_피해량이_늘어난다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        battle.StartWave();
+
+        battle.Tick(0.5f);
+        float elapsedAfterFirst = battle.WaveElapsed;
+        battle.Tick(0.5f);
+
+        Assert.AreEqual(0.5f, elapsedAfterFirst, delta);
+        Assert.AreEqual(1f, battle.WaveElapsed, delta);
+        Assert.Greater(battle.WaveDamage, 0f);
+    }
+
+    [Test]
+    public void 다음_웨이브가_시작되면_진행_중_통계가_다시_0이_된다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        battle.StartWave();
+        TickUntil(() => battle.State == WaveStateType.NEXT);
+        Assert.Greater(battle.WaveDamage, 0f);
+
+        battle.StartWave();
+
+        Assert.AreEqual(0f, battle.WaveElapsed, delta);
+        Assert.AreEqual(0f, battle.WaveDamage, delta);
+    }
+
     //전투·집계
     [Test]
     public void 반복_틱으로_적이_전멸하면_결과가_발행되고_총_피해량은_적_체력_합이다()

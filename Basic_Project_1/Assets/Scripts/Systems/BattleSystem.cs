@@ -11,6 +11,8 @@ public class BattleSystem : Singleton<BattleSystem>
     public event Action<float> OnUnitDamaged;
     public WaveStateType State { get; private set; }
     public int WaveIndex { get; private set; }
+    public float WaveElapsed => elapsed;
+    public float WaveDamage => waveDamage;
     public IReadOnlyList<UnitView> Units => squad != null ? squad.Units : Array.Empty<UnitView>();
     public IReadOnlyList<EnemyView> Enemies => enemies;
 
