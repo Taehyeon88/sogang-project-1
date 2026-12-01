@@ -8,7 +8,7 @@
 
 | F | 기능 | 포함 | 선행 | 챕터 | 완료 기준 | 상태 |
 |---|---|---|---|---|---|---|
-| F00 | 기반 | `Singleton<T>`, Enums, `GameBalanceSO`, asmdef(Logic/Tests) | — | — | 컴파일 에러 0 | (미착수) |
+| F00 | 기반 | `Singleton<T>`, Enums, `GameBalanceSO`, asmdef(Logic/Tests) | — | — | 컴파일 에러 0 | (완료) |
 | F01 | 격자 모델 | `ItemShape`, `GridModel`(`CanPlace/CanReplace/Place/Remove`, 스냅샷), `PlacedItem` | F00 | 01 | EditMode 테스트(회전 정규화, 경계, 잠김, 교체, 복제) | (미착수) |
 | F02 | 아이템·직업 데이터 | `ItemDataSO` 계열, `UnitClassSO`, `AttackModeSO`, 테스트용 에셋 | F00 | 11 | SO 에셋 생성 가능, 필드 확인 | (미착수) |
 | F03 | 시너지 계산 | `SynergyResolver`, `SynergyResult`(효과 목록 포함), 인원 공식·상한·0명 | F01, F02 | 05 | 기획서 예시 재현 테스트(활 +2→3명, 톱 합0→1명, 12×1.25=15) | (미착수) |
