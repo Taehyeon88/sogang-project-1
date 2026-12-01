@@ -26,7 +26,7 @@ MonoBehaviour:
   - {x: 1, y: 1}
   - {x: -1, y: 1}
   <Icon>k__BackingField: {fileID: 0}
-  <TintColor>k__BackingField: {r: 0.1792453, g: 0.1792453, b: 0.1792453, a: 1}
+  <TintColor>k__BackingField: {r: 0.7075472, g: 0.7075472, b: 0.7075472, a: 1}
   <UnitClass>k__BackingField: {fileID: 11400000, guid: 30bb54dc1ccb98945bfdac7afb69169e, type: 2}
   <VerticalMode>k__BackingField: {fileID: 11400000, guid: 7ba3c23eb7c02734484cdad0534886a3, type: 2}
   <HorizontalMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}
