@@ -8,9 +8,11 @@ public class WindowSystem : Singleton<WindowSystem>
     public event Action<bool> OnInventoryWindowToggled;
     public bool IsInventoryOpen { get; private set; }
     public bool SquadOpen { get; private set; } = true;
+    public bool TrayOpen { get; private set; } = true;
 
     [SerializeField] private InventoryWindowUI inventoryWindow;
     [SerializeField] private SquadPanelUI squadPanel;
+    [SerializeField] private TrayPanelUI trayPanel;
     [SerializeField] private DragDropSystem dragDrop;
 
     private bool paused;
@@ -41,6 +43,7 @@ public class WindowSystem : Singleton<WindowSystem>
         Pause();
         if (inventoryWindow != null) inventoryWindow.SetVisible(true);
         if (squadPanel != null) squadPanel.SetVisible(SquadOpen);
+        if (trayPanel != null) trayPanel.SetVisible(TrayOpen);
         if (dragDrop != null) dragDrop.SetInputEnabled(true);
         OnInventoryWindowToggled?.Invoke(true);
     }
@@ -57,6 +60,7 @@ public class WindowSystem : Singleton<WindowSystem>
         }
         IsInventoryOpen = false;
         if (squadPanel != null) squadPanel.SetVisible(false);
+        if (trayPanel != null) trayPanel.SetVisible(false);
         if (inventoryWindow != null) inventoryWindow.SetVisible(false);
         Resume();
         OnInventoryWindowToggled?.Invoke(false);
@@ -77,18 +81,28 @@ public class WindowSystem : Singleton<WindowSystem>
         if (squadPanel != null) squadPanel.SetVisible(SquadOpen);
     }
 
+    //대기 패널 열기/닫기. 인벤토리 창이 열려 있을 때만 동작한다
+    public void ToggleTrayPanel()
+    {
+        if (!IsInventoryOpen) return;
+
+        TrayOpen = !TrayOpen;
+        if (trayPanel != null) trayPanel.SetVisible(TrayOpen);
+    }
+
     //I 키: 열림/닫힘 토글. 드래그 중이면 드래그를 취소한 뒤 닫는다(기획서 11.1)
     public void OnToggleKey()
     {
         ToggleInventory();
     }
 
-    //Esc 키: 드래그 중이면 드래그만 취소하고 창은 유지, 드래그가 없으면 창을 닫는다
+    //Esc 키: 확인 팝업이 열려 있으면 팝업만 취소, 드래그 중이면 드래그만 취소하고 창은 유지, 그 외에는 창을 닫는다
     public void OnEscapeKey()
     {
         if (!IsInventoryOpen) return;
 
-        if (dragDrop != null && dragDrop.IsDragging) dragDrop.Cancel();
+        if (dragDrop != null && dragDrop.IsConfirmOpen) dragDrop.CancelConfirm();
+        else if (dragDrop != null && dragDrop.IsDragging) dragDrop.Cancel();
         else CloseInventory();
     }
 
@@ -106,6 +120,7 @@ public class WindowSystem : Singleton<WindowSystem>
     {
         if (inventoryWindow != null) inventoryWindow.SetVisible(false);
         if (squadPanel != null) squadPanel.SetVisible(false);
+        if (trayPanel != null) trayPanel.SetVisible(false);
         if (dragDrop != null) dragDrop.SetInputEnabled(false);
     }
 

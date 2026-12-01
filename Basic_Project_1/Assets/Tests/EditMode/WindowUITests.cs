@@ -110,7 +110,119 @@ public class WindowUITests
         Assert.IsFalse(ui.IsPausedTextVisible);
     }
 
+    //대기 배지 (F10a)
+    private InventorySystem MakeInventory()
+    {
+        GameObject go = new("InventoryForBadge");
+        created.Add(go);
+        InventorySystem inventory = go.AddComponent<InventorySystem>();
+        SerializedObject so = new(inventory);
+        so.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
+        so.ApplyModifiedPropertiesWithoutUndo();
+        inventory.Initialize();
+        return inventory;
+    }
+
+    private BattleWindowUI MakeBadgeUI(InventorySystem inventory, out Text badge)
+    {
+        GameObject badgeObject = new("Badge", typeof(RectTransform), typeof(Text));
+        created.Add(badgeObject);
+        badge = badgeObject.GetComponent<Text>();
+
+        BattleWindowUI ui = MakeBattleUI(out _, out _);
+        SerializedObject so = new(ui);
+        so.FindProperty("inventory").objectReferenceValue = inventory;
+        so.FindProperty("trayBadgeText").objectReferenceValue = badge;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return ui;
+    }
+
+    private static List<ItemDataSO> CellItems(int count)
+    {
+        Vector2Int[] cell = { new Vector2Int(0, 0) };
+        List<ItemDataSO> items = new();
+        for (int i = 0; i < count; i++) items.Add(TestSoFactory.Weapon(cell, TestSoFactory.UnitClass()));
+        return items;
+    }
+
+    [Test]
+    public void 대기가_비어_있으면_배지가_숨겨진다()
+    {
+        InventorySystem inventory = MakeInventory();
+        BattleWindowUI ui = MakeBadgeUI(inventory, out Text badge);
+        badge.gameObject.SetActive(true);
+
+        TestLifecycle.Enable(ui);
+
+        Assert.IsFalse(ui.IsTrayBadgeVisible);
+    }
+
+    [Test]
+    public void 대기_개수가_배지에_표시된다()
+    {
+        InventorySystem inventory = MakeInventory();
+        BattleWindowUI ui = MakeBadgeUI(inventory, out _);
+        TestLifecycle.Enable(ui);
+        inventory.Acquire(CellItems(64));
+
+        inventory.Acquire(CellItems(2));
+
+        Assert.IsTrue(ui.IsTrayBadgeVisible);
+        Assert.AreEqual("대기 2", ui.TrayBadgeMessage);
+    }
+
+    [Test]
+    public void 경고_개수_이상이면_배지가_주황색이다()
+    {
+        InventorySystem inventory = MakeInventory();
+        BattleWindowUI ui = MakeBadgeUI(inventory, out _);
+        TestLifecycle.Enable(ui);
+        inventory.Acquire(CellItems(64));
+
+        inventory.Acquire(CellItems(4));
+        Color normal = ui.TrayBadgeColor;
+        inventory.Acquire(CellItems(1));
+
+        Assert.AreNotEqual(normal, ui.TrayBadgeColor);
+        Assert.AreEqual(new Color(1f, 0.6f, 0.1f, 1f), ui.TrayBadgeColor);
+    }
+
+    [Test]
+    public void 비활성화하면_배지_구독이_해제된다()
+    {
+        InventorySystem inventory = MakeInventory();
+        BattleWindowUI ui = MakeBadgeUI(inventory, out _);
+        TestLifecycle.Enable(ui);
+        TestLifecycle.Disable(ui);
+        inventory.Acquire(CellItems(64));
+
+        inventory.Acquire(CellItems(1));
+
+        Assert.IsFalse(ui.IsTrayBadgeVisible);
+    }
+
     //인벤토리 창
+    [Test]
+    public void 대기_버튼_클릭이_대기_패널을_토글한다()
+    {
+        Button trayButton = MakeButton("TrayButton");
+        GameObject go = new("InventoryWindowTrayButtonTest");
+        created.Add(go);
+        InventoryWindowUI ui = go.AddComponent<InventoryWindowUI>();
+        SerializedObject so = new(ui);
+        so.FindProperty("windowSystem").objectReferenceValue = window;
+        so.FindProperty("trayButton").objectReferenceValue = trayButton;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        TestLifecycle.Enable(ui);
+
+        window.OpenInventory();
+        trayButton.onClick.Invoke();
+        Assert.IsFalse(window.TrayOpen);
+
+        trayButton.onClick.Invoke();
+        Assert.IsTrue(window.TrayOpen);
+    }
+
     [Test]
     public void SetVisible은_활성_상태를_바꾼다()
     {

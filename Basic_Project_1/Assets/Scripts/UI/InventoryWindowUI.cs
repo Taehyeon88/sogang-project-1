@@ -8,15 +8,18 @@ public class InventoryWindowUI : MonoBehaviour
 
     [SerializeField] private WindowSystem windowSystem;
     [SerializeField] private Button squadButton;
+    [SerializeField] private Button trayButton;
 
     private void OnEnable()
     {
         if (squadButton != null) squadButton.onClick.AddListener(OnSquadButtonClicked);
+        if (trayButton != null) trayButton.onClick.AddListener(OnTrayButtonClicked);
     }
 
     private void OnDisable()
     {
         if (squadButton != null) squadButton.onClick.RemoveListener(OnSquadButtonClicked);
+        if (trayButton != null) trayButton.onClick.RemoveListener(OnTrayButtonClicked);
     }
 
     //Publics
@@ -29,5 +32,10 @@ public class InventoryWindowUI : MonoBehaviour
     private void OnSquadButtonClicked()
     {
         if (windowSystem != null) windowSystem.ToggleSquadPanel();
+    }
+
+    private void OnTrayButtonClicked()
+    {
+        if (windowSystem != null) windowSystem.ToggleTrayPanel();
     }
 }

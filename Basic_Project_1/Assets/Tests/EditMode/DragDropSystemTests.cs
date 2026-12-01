@@ -158,15 +158,20 @@ public class DragDropSystemTests
     }
 
     [Test]
-    public void 다른_아이템_위에_놓으면_교체가_없으므로_원위치한다()
+    public void 다른_아이템_위에_놓으면_교체하고_밀려난_아이템은_대기_슬롯으로_간다()
     {
         drag.BeginDrag(new Vector2Int(6, 6));
         drag.MoveCursor(new Vector2Int(3, 3));
 
-        Assert.AreEqual(PlaceCheckType.REPLACE, previewEvents[previewEvents.Count - 1].Type);
-        Assert.IsFalse(drag.Confirm());
-        Assert.AreEqual(2, inventory.Current.Grid.GetItemAt(new Vector2Int(6, 6)).InstanceId);
-        Assert.AreEqual(1, inventory.Current.Grid.GetItemAt(new Vector2Int(3, 3)).InstanceId);
+        PlacementPreview preview = previewEvents[previewEvents.Count - 1];
+        Assert.AreEqual(PlaceCheckType.REPLACE, preview.Type);
+        Assert.IsTrue(preview.CanDrop);
+
+        Assert.IsTrue(drag.Confirm());
+        Assert.AreEqual(2, inventory.Current.Grid.GetItemAt(new Vector2Int(3, 3)).InstanceId);
+        Assert.IsNull(inventory.Current.Grid.GetItemAt(new Vector2Int(6, 6)));
+        Assert.IsNull(inventory.Current.Grid.GetItemAt(new Vector2Int(4, 4)));
+        Assert.AreEqual(1, inventory.TrayCount);
     }
 
     [Test]
@@ -220,5 +225,250 @@ public class DragDropSystemTests
         Assert.IsTrue(drag.BeginDrag(new Vector2Int(3, 3)));
         drag.MoveCursor(new Vector2Int(0, 6));
         Assert.IsTrue(drag.Confirm());
+    }
+
+    //대기 슬롯·휴지통·교체 (F10b). 시작 배치: InstanceId 1 = 활(3,3), 2 = 유물(6,6), 3 = 막대(0,0)
+    private ConfirmPopupUI AttachPopup()
+    {
+        GameObject popupObject = new("PopupForDrag");
+        created.Add(popupObject);
+        ConfirmPopupUI popup = popupObject.AddComponent<ConfirmPopupUI>();
+        popupObject.SetActive(false);
+
+        SerializedObject dragSo = new(drag);
+        dragSo.FindProperty("popup").objectReferenceValue = popup;
+        dragSo.ApplyModifiedPropertiesWithoutUndo();
+        return popup;
+    }
+
+    //격자를 가득 채우고 대기 슬롯도 가득 채운다(시작 아이템은 그대로)
+    private void FillGridAndTray()
+    {
+        WeaponItemSO filler = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass());
+        List<ItemDataSO> items = new();
+        for (int i = 0; i < 100; i++) items.Add(filler);
+        inventory.Acquire(items);
+    }
+
+    [Test]
+    public void 대기_슬롯_아이템을_집어_격자_빈칸에_놓으면_배치된다()
+    {
+        inventory.MoveToTray(3);
+
+        Assert.IsTrue(drag.BeginDragFromTray(0));
+        Assert.IsTrue(drag.IsDragging);
+        Assert.AreEqual(0, drag.SourceSlotIndex);
+        drag.MoveCursor(new Vector2Int(0, 5));
+
+        Assert.IsTrue(drag.Confirm());
+        Assert.IsNotNull(inventory.Current.Grid.GetItemAt(new Vector2Int(0, 5)));
+        Assert.AreEqual(0, inventory.TrayCount);
+        Assert.IsFalse(drag.IsDragging);
+    }
+
+    [Test]
+    public void 빈_대기_슬롯이나_범위_밖은_집을_수_없다()
+    {
+        Assert.IsFalse(drag.BeginDragFromTray(0));
+        Assert.IsFalse(drag.BeginDragFromTray(-1));
+        Assert.IsFalse(drag.BeginDragFromTray(99));
+        Assert.IsFalse(drag.IsDragging);
+    }
+
+    [Test]
+    public void 대기_출신이_아이템_위에_놓으면_교체하고_밀려난_아이템이_그_슬롯으로_간다()
+    {
+        inventory.MoveToTray(3);
+        drag.BeginDragFromTray(0);
+        drag.MoveCursor(new Vector2Int(3, 3));
+
+        Assert.IsTrue(drag.Confirm());
+
+        Assert.IsNull(inventory.Current.Grid.GetItemAt(new Vector2Int(4, 4)));
+        Assert.AreEqual(1, inventory.TrayCount);
+        Assert.AreEqual(4, inventory.TrayItems[0].ShapeCells.Count);
+        Assert.AreEqual(2, inventory.Current.Grid.GetItemAt(new Vector2Int(3, 3)).Data.ShapeCells.Count);
+    }
+
+    [Test]
+    public void 격자_아이템을_대기_슬롯_칸에_놓으면_대기로_돌아간다()
+    {
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveToTraySlot(0);
+
+        Assert.IsTrue(drag.Confirm());
+
+        Assert.IsNull(inventory.Current.Grid.GetItemAt(new Vector2Int(6, 6)));
+        Assert.AreEqual(1, inventory.TrayCount);
+    }
+
+    [Test]
+    public void 대기가_가득_차면_격자_출신은_대기_칸과_교체_모두_거부된다()
+    {
+        FillGridAndTray();
+        Assert.AreEqual(7, inventory.TrayCount);
+
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveToTraySlot(0);
+        Assert.IsFalse(drag.Confirm());
+        Assert.IsNotNull(inventory.Current.Grid.GetItemAt(new Vector2Int(6, 6)));
+
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveCursor(new Vector2Int(3, 3));
+        Assert.IsFalse(previewEvents[previewEvents.Count - 1].CanDrop);
+        Assert.IsFalse(drag.Confirm());
+        Assert.AreEqual(1, inventory.Current.Grid.GetItemAt(new Vector2Int(3, 3)).InstanceId);
+        Assert.AreEqual(7, inventory.TrayCount);
+    }
+
+    [Test]
+    public void 대기에서_집어_대기_칸에_놓으면_아무_일도_없다()
+    {
+        inventory.MoveToTray(3);
+        drag.BeginDragFromTray(0);
+        drag.MoveToTraySlot(1);
+
+        Assert.IsFalse(drag.Confirm());
+
+        Assert.AreEqual(1, inventory.TrayCount);
+        Assert.IsNotNull(inventory.TrayItems[0]);
+        Assert.IsFalse(drag.IsDragging);
+    }
+
+    [Test]
+    public void 일반_아이템을_휴지통에_놓으면_즉시_버려진다()
+    {
+        List<ItemDataSO> discarded = new();
+        inventory.OnItemDiscarded += discarded.Add;
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveToTrash();
+
+        Assert.IsTrue(drag.Confirm());
+
+        Assert.IsNull(inventory.Current.Grid.GetItemAt(new Vector2Int(6, 6)));
+        Assert.AreEqual(1, discarded.Count);
+    }
+
+    [Test]
+    public void 대기_슬롯_아이템도_휴지통에_버릴_수_있다()
+    {
+        inventory.MoveToTray(2);
+        drag.BeginDragFromTray(0);
+        drag.MoveToTrash();
+
+        Assert.IsTrue(drag.Confirm());
+
+        Assert.AreEqual(0, inventory.TrayCount);
+    }
+
+    //희귀 아이템 한 개를 격자에 획득시키고 그 위치를 돌려준다
+    private Vector2Int AcquireRare(out WeaponItemSO rare)
+    {
+        rare = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), rarity: RarityType.RARE);
+        AcquireResult result = default;
+        System.Action<AcquireResult> handler = r => result = r;
+        inventory.OnItemAcquired += handler;
+        inventory.Acquire(new ItemDataSO[] { rare });
+        inventory.OnItemAcquired -= handler;
+        return result.Position;
+    }
+
+    [Test]
+    public void 희귀_아이템을_휴지통에_놓으면_팝업만_열리고_확인해야_버려진다()
+    {
+        ConfirmPopupUI popup = AttachPopup();
+        Vector2Int position = AcquireRare(out _);
+        drag.BeginDrag(position);
+        drag.MoveToTrash();
+
+        bool done = drag.Confirm();
+
+        Assert.IsFalse(done);
+        Assert.IsTrue(popup.IsOpen);
+        Assert.IsTrue(drag.IsConfirmOpen);
+        Assert.IsNotNull(inventory.Current.Grid.GetItemAt(position));
+
+        popup.Confirm();
+
+        Assert.IsNull(inventory.Current.Grid.GetItemAt(position));
+        Assert.IsFalse(drag.IsConfirmOpen);
+    }
+
+    [Test]
+    public void 확인_팝업에서_취소하면_아이템이_그대로다()
+    {
+        ConfirmPopupUI popup = AttachPopup();
+        Vector2Int position = AcquireRare(out _);
+        drag.BeginDrag(position);
+        drag.MoveToTrash();
+        drag.Confirm();
+
+        popup.Cancel();
+
+        Assert.IsNotNull(inventory.Current.Grid.GetItemAt(position));
+        Assert.IsFalse(popup.IsOpen);
+    }
+
+    [Test]
+    public void Cancel은_열려_있는_확인_팝업도_닫는다()
+    {
+        ConfirmPopupUI popup = AttachPopup();
+        Vector2Int position = AcquireRare(out _);
+        drag.BeginDrag(position);
+        drag.MoveToTrash();
+        drag.Confirm();
+        Assert.IsTrue(popup.IsOpen);
+
+        drag.Cancel();
+
+        Assert.IsFalse(popup.IsOpen);
+        Assert.IsNotNull(inventory.Current.Grid.GetItemAt(position));
+    }
+
+    [Test]
+    public void 놓을_곳이_바뀌면_대상_이벤트가_발행된다()
+    {
+        List<(DropTarget target, bool valid, bool needsConfirm)> events = new();
+        drag.OnDropTargetChanged += (t, valid, confirm) => events.Add((t, valid, confirm));
+        drag.BeginDrag(new Vector2Int(6, 6));
+        events.Clear();
+
+        drag.MoveToTrash();
+        drag.MoveToTraySlot(2);
+        drag.MoveToTrash();
+
+        Assert.AreEqual(3, events.Count);
+        Assert.AreEqual(DropTargetType.TRASH, events[0].target.Type);
+        Assert.IsTrue(events[0].valid);
+        Assert.IsFalse(events[0].needsConfirm);
+        Assert.AreEqual(DropTargetType.TRAY_SLOT, events[1].target.Type);
+        Assert.AreEqual(2, events[1].target.SlotIndex);
+        Assert.IsTrue(events[1].valid);
+
+        drag.MoveToTrash();
+        Assert.AreEqual(3, events.Count);
+    }
+
+    [Test]
+    public void 대기_출신이_대기_칸_위에_있으면_유효하지_않다고_알린다()
+    {
+        inventory.MoveToTray(3);
+        List<(DropTarget target, bool valid, bool needsConfirm)> events = new();
+        drag.OnDropTargetChanged += (t, valid, confirm) => events.Add((t, valid, confirm));
+        drag.BeginDragFromTray(0);
+
+        drag.MoveToTraySlot(1);
+
+        Assert.IsFalse(events[events.Count - 1].valid);
+    }
+
+    [Test]
+    public void 대기나_휴지통_위에서는_격자_오버레이를_숨기는_null_미리보기를_발행한다()
+    {
+        drag.BeginDrag(new Vector2Int(6, 6));
+
+        drag.MoveToTrash();
+
+        Assert.IsNull(previewEvents[previewEvents.Count - 1]);
     }
 }

@@ -253,4 +253,75 @@ public class DragSessionTests
         Assert.Throws<ArgumentException>(() => new DragSession(snapshot, 99, new Vector2Int(3, 2)));
         Assert.Throws<ArgumentException>(() => new DragSession(snapshot, 1, new Vector2Int(0, 0)));
     }
+
+    //대기 슬롯 출신 (F10b)
+    [Test]
+    public void 대기_출신_세션은_가상_ID와_출처를_갖고_첫_기본_셀을_커서_아래에_둔다()
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(square2), 3, 3);
+        DragSession session = new(Snapshot(grid), Weapon(bar3), 4);
+
+        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), maxUnits);
+
+        Assert.AreEqual(DragSourceType.TRAY, session.Source);
+        Assert.AreEqual(4, session.SlotIndex);
+        Assert.AreEqual(DragSession.NewItemInstanceId, session.Original.InstanceId);
+        Assert.AreEqual(new Vector2Int(5, 5), preview.Candidate.Position);
+        Assert.IsTrue(preview.FromTray);
+        Assert.IsTrue(preview.CanDrop);
+    }
+
+    [Test]
+    public void 대기_출신은_격자에서_아무것도_빼지_않아_자기_자리가_따로_없다()
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(square2), 3, 3);
+        DragSession session = new(Snapshot(grid), Weapon(cell1), 0);
+
+        PlacementPreview preview = session.Preview(new Vector2Int(3, 3), maxUnits);
+
+        Assert.AreEqual(PlaceCheckType.REPLACE, preview.Type);
+        Assert.AreEqual(1, preview.Displaced.InstanceId);
+    }
+
+    [Test]
+    public void 대기_출신_무기의_인원_변화량은_0에서_늘어난_값이다()
+    {
+        GridModel grid = NewGrid();
+        DragSession session = new(Snapshot(grid), Weapon(square2), 0);
+
+        PlacementPreview preview = session.Preview(new Vector2Int(2, 2), maxUnits);
+
+        Assert.AreEqual(1, preview.HeadcountChanges.Count);
+        Assert.AreEqual(0, preview.HeadcountChanges[0].Before);
+        Assert.AreEqual(1, preview.HeadcountChanges[0].After);
+        Assert.AreEqual(DragSession.NewItemInstanceId, preview.HeadcountChanges[0].Weapon.InstanceId);
+    }
+
+    [Test]
+    public void 교체는_대기에_자리가_있을_때만_허용되고_밀려난_무기는_0명으로_표시된다()
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(square2), 3, 3);
+        Put(grid, 2, Weapon(square2), 0, 0);
+        DragSession session = new(Snapshot(grid), 2, new Vector2Int(0, 0));
+
+        PlacementPreview blocked = session.Preview(new Vector2Int(3, 3), maxUnits, false);
+        PlacementPreview allowed = session.Preview(new Vector2Int(3, 3), maxUnits, true);
+
+        Assert.IsTrue(blocked.IsReplace);
+        Assert.IsFalse(blocked.CanDrop);
+        Assert.AreEqual(1, blocked.Displaced.InstanceId);
+
+        Assert.IsTrue(allowed.CanDrop);
+        Assert.IsTrue(allowed.ReplaceAllowed);
+        Assert.IsNotNull(allowed.CandidateSynergy);
+        bool displacedToZero = false;
+        foreach (HeadcountChange change in allowed.HeadcountChanges)
+        {
+            if (change.Weapon.InstanceId == 1 && change.After == 0) displacedToZero = true;
+        }
+        Assert.IsTrue(displacedToZero);
+    }
 }

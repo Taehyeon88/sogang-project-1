@@ -36,11 +36,12 @@ public static class TestSoFactory
 
     public static WeaponItemSO Weapon(IList<Vector2Int> shape, UnitClassSO unit, AttackModeSO vertical = null,
         AttackModeSO horizontal = null, bool orientationLocked = false, float grade = 1f,
-        string displayName = null, Color? tint = null)
+        string displayName = null, Color? tint = null, RarityType rarity = RarityType.COMMON)
     {
         WeaponItemSO so = ScriptableObject.CreateInstance<WeaponItemSO>();
         SerializedObject obj = new(so);
         SetShape(obj, shape);
+        obj.FindProperty("<Rarity>k__BackingField").enumValueIndex = (int)rarity;
         if (displayName != null) obj.FindProperty("<DisplayName>k__BackingField").stringValue = displayName;
         if (tint.HasValue) obj.FindProperty("<TintColor>k__BackingField").colorValue = tint.Value;
         obj.FindProperty("<UnitClass>k__BackingField").objectReferenceValue = unit;

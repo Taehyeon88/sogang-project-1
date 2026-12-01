@@ -1,19 +1,29 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-//인벤토리 시스템. 격자를 소유하고 시작 배치를 적용하며, 아이템 이동 후 빙고·시너지를 계산해 OnLayoutChanged로 알린다. 교체·획득은 F10에서 추가.
+//인벤토리 시스템. 격자와 대기 슬롯을 소유하고, 시작 배치·아이템 이동·획득(자동 배치 → 대기 → 버림) 후 빙고·시너지를 계산해 이벤트로 알린다. 교체·드래그 확장은 F10b.
 [DefaultExecutionOrder(-100)]
 public class InventorySystem : Singleton<InventorySystem>
 {
     public event Action<LayoutSnapshot> OnLayoutChanged;
+    public event Action<AcquireResult> OnItemAcquired;
+    public event Action<IReadOnlyList<ItemDataSO>> OnTrayChanged;
+    public event Action<ItemDataSO> OnItemDiscarded;
     public LayoutSnapshot Current { get; private set; }
+    public bool TrayHasRoom => tray != null && tray.HasRoom;
+    public IReadOnlyList<ItemDataSO> TrayItems => tray != null ? tray.Slots : null;
+    public int TrayCount => tray != null ? tray.Count : 0;
+    public int TrayWarningCount => balance.TrayWarningCount;
     public int MaxUnitsPerWeapon => balance.MaxUnitsPerWeapon;
 
     [SerializeField] private GameBalanceSO balance;
     [SerializeField] private BingoRuleSO bingoRule;
     [SerializeField] private StartingLayoutSO startingLayout;
 
+    private readonly AcquisitionQueue queue = new();
     private GridModel grid;
+    private TrayModel tray;
     private int nextInstanceId = 1;
 
     private void Start()
@@ -26,6 +36,7 @@ public class InventorySystem : Singleton<InventorySystem>
     public void Initialize()
     {
         grid = new GridModel(balance.GridWidth, balance.GridHeight);
+        tray = new TrayModel(balance.TrayCapacity);
         nextInstanceId = 1;
 
         if (startingLayout != null)
@@ -35,6 +46,48 @@ public class InventorySystem : Singleton<InventorySystem>
         }
 
         Recalculate();
+        OnTrayChanged?.Invoke(tray.Slots);
+    }
+
+    //아이템을 획득한다. 희귀도 높은 순으로 처리해 자동 배치(빈칸에만) → 실패 시 대기 슬롯 → 가득 차면 버림.
+    //배치가 하나라도 있으면 레이아웃 변경 이벤트는 호출당 한 번만 발행한다
+    public void Acquire(IReadOnlyList<ItemDataSO> items)
+    {
+        if (grid == null || items == null) return;
+
+        foreach (ItemDataSO item in items) queue.Enqueue(item);
+
+        bool layoutChanged = false;
+        bool trayChanged = false;
+        while (queue.TryDequeue(out ItemDataSO item))
+        {
+            if (item.ShapeCells.Count == 0)
+            {
+                Debug.LogError($"[InventorySystem] 모양이 비어 있는 아이템은 획득할 수 없음: {item.name}");
+                continue;
+            }
+
+            ItemShape shape = new(item.ShapeCells);
+            if (AutoPlacer.TryFind(grid, shape, out AutoPlacement placement))
+            {
+                PlacedItem placed = new(nextInstanceId++, shape, placement.Position, placement.Rotation, item);
+                grid.Place(placed);
+                layoutChanged = true;
+                OnItemAcquired?.Invoke(AcquireResult.Placed(item, placed.InstanceId, placement.Position, placement.Rotation));
+            }
+            else if (tray.TryAdd(item, out int slotIndex))
+            {
+                trayChanged = true;
+                OnItemAcquired?.Invoke(AcquireResult.Tray(item, slotIndex));
+            }
+            else
+            {
+                OnItemAcquired?.Invoke(AcquireResult.Discarded(item));
+            }
+        }
+
+        if (layoutChanged) Recalculate();
+        if (trayChanged) OnTrayChanged?.Invoke(tray.Slots);
     }
 
     //아이템을 새 위치·회전으로 옮긴다. 목적지가 유효할 때만 이동(같은 자리면 변경·이벤트 없음). 이미 그 자리거나 이동하면 true
@@ -60,6 +113,102 @@ public class InventorySystem : Singleton<InventorySystem>
         return true;
     }
 
+    //휴지통에 버릴 때 확인 팝업이 필요한 희귀도인지(GameBalanceSO.DiscardConfirmRarity 이상)
+    public bool RequiresDiscardConfirm(ItemDataSO item)
+    {
+        return item != null && item.Rarity >= balance.DiscardConfirmRarity;
+    }
+
+    //격자 아이템을 다른 아이템 위로 옮겨 교체한다. 밀려난 아이템은 대기 슬롯으로 가며, 대기 슬롯이 가득 차 있으면 실패(상태 불변)
+    public bool TryReplace(int instanceId, Vector2Int position, int rotation)
+    {
+        if (grid == null || !tray.HasRoom) return false;
+
+        PlacedItem removed = grid.Remove(instanceId);
+        if (removed == null) return false;
+
+        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation);
+        if (check.Type != PlaceCheckType.REPLACE || check.Overlapped.Data == null)
+        {
+            grid.Place(removed);
+            return false;
+        }
+
+        PlacedItem moved = new(instanceId, removed.Shape, position, rotation, removed.Data);
+        PlacedItem displaced = grid.Replace(moved);
+        SendDisplacedToTray(displaced);
+        return true;
+    }
+
+    //대기 슬롯의 아이템을 격자에 놓는다. 빈칸이면 배치, 아이템 1개와 겹치면 교체(밀려난 아이템은 방금 빈 슬롯으로). 새 InstanceId를 받는다
+    public bool PlaceFromTray(int slotIndex, Vector2Int position, int rotation)
+    {
+        if (grid == null || slotIndex < 0 || slotIndex >= tray.Capacity) return false;
+
+        ItemDataSO item = tray.Slots[slotIndex];
+        if (item == null || item.ShapeCells.Count == 0) return false;
+
+        ItemShape shape = new(item.ShapeCells);
+        PlaceCheckResult check = grid.Check(shape, position, rotation);
+        if (check.Type == PlaceCheckType.VALID)
+        {
+            tray.Remove(slotIndex);
+            grid.Place(new PlacedItem(nextInstanceId++, shape, position, rotation, item));
+            Recalculate();
+            OnTrayChanged?.Invoke(tray.Slots);
+            return true;
+        }
+
+        if (check.Type != PlaceCheckType.REPLACE || check.Overlapped.Data == null) return false;
+
+        tray.Remove(slotIndex);
+        PlacedItem displaced = grid.Replace(new PlacedItem(nextInstanceId++, shape, position, rotation, item));
+        SendDisplacedToTray(displaced);
+        return true;
+    }
+
+    //격자 아이템을 대기 슬롯으로 되돌린다(새 InstanceId로 다시 놓게 됨). 대기 슬롯이 가득 차 있으면 실패
+    public bool MoveToTray(int instanceId)
+    {
+        if (grid == null || !tray.HasRoom) return false;
+
+        PlacedItem removed = grid.Remove(instanceId);
+        if (removed == null) return false;
+
+        if (removed.Data == null)
+        {
+            grid.Place(removed);
+            return false;
+        }
+
+        SendDisplacedToTray(removed);
+        return true;
+    }
+
+    public bool DiscardFromGrid(int instanceId)
+    {
+        if (grid == null) return false;
+
+        PlacedItem removed = grid.Remove(instanceId);
+        if (removed == null) return false;
+
+        Recalculate();
+        OnItemDiscarded?.Invoke(removed.Data);
+        return true;
+    }
+
+    public bool DiscardFromTray(int slotIndex)
+    {
+        if (grid == null) return false;
+
+        ItemDataSO item = tray.Remove(slotIndex);
+        if (item == null) return false;
+
+        OnTrayChanged?.Invoke(tray.Slots);
+        OnItemDiscarded?.Invoke(item);
+        return true;
+    }
+
     public void Recalculate()
     {
         BingoResult bingo = BingoEvaluator.Evaluate(grid, bingoRule);
@@ -70,6 +219,15 @@ public class InventorySystem : Singleton<InventorySystem>
     }
 
     //Privates
+    //격자에서 빠진 아이템을 대기 슬롯 첫 빈 칸에 넣고, 레이아웃·획득·대기 이벤트를 한 번씩 발행한다(호출 전에 빈 슬롯이 있음을 보장해야 한다)
+    private void SendDisplacedToTray(PlacedItem displaced)
+    {
+        tray.TryAdd(displaced.Data, out int slotIndex);
+        Recalculate();
+        OnItemAcquired?.Invoke(AcquireResult.Tray(displaced.Data, slotIndex));
+        OnTrayChanged?.Invoke(tray.Slots);
+    }
+
     private void ApplyLockedCells(StartingLayoutSO layout)
     {
         foreach (Vector2Int cell in layout.LockedCells)

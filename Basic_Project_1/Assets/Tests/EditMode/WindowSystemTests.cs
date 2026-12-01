@@ -182,6 +182,117 @@ public class WindowSystemTests
         Assert.IsTrue(squadUI.gameObject.activeSelf);
     }
 
+    //대기 패널 (F10a)
+    private TrayPanelUI AttachTrayPanel()
+    {
+        GameObject trayObject = new("TrayPanelForTest", typeof(RectTransform));
+        created.Add(trayObject);
+        TrayPanelUI trayUI = trayObject.AddComponent<TrayPanelUI>();
+        trayUI.SetVisible(false);
+
+        SerializedObject windowSo = new(window);
+        windowSo.FindProperty("trayPanel").objectReferenceValue = trayUI;
+        windowSo.ApplyModifiedPropertiesWithoutUndo();
+        return trayUI;
+    }
+
+    [Test]
+    public void 대기_패널_기본값은_열림이다()
+    {
+        Assert.IsTrue(window.TrayOpen);
+    }
+
+    [Test]
+    public void 창이_닫혀_있으면_대기_패널_토글은_무시된다()
+    {
+        TrayPanelUI trayUI = AttachTrayPanel();
+
+        window.ToggleTrayPanel();
+
+        Assert.IsTrue(window.TrayOpen);
+        Assert.IsFalse(trayUI.gameObject.activeSelf);
+    }
+
+    [Test]
+    public void 창을_열면_대기_패널이_보이고_닫으면_숨겨진다()
+    {
+        TrayPanelUI trayUI = AttachTrayPanel();
+
+        window.OpenInventory();
+        Assert.IsTrue(trayUI.gameObject.activeSelf);
+
+        window.CloseInventory();
+        Assert.IsFalse(trayUI.gameObject.activeSelf);
+    }
+
+    [Test]
+    public void 대기_패널을_닫고_창을_닫았다_열면_닫힌_채_유지된다()
+    {
+        TrayPanelUI trayUI = AttachTrayPanel();
+        window.OpenInventory();
+        window.ToggleTrayPanel();
+        Assert.IsFalse(trayUI.gameObject.activeSelf);
+
+        window.CloseInventory();
+        window.OpenInventory();
+
+        Assert.IsFalse(window.TrayOpen);
+        Assert.IsFalse(trayUI.gameObject.activeSelf);
+    }
+
+    [Test]
+    public void 대기_패널_상태는_부대_패널과_독립이다()
+    {
+        AttachTrayPanel();
+        window.OpenInventory();
+
+        window.ToggleTrayPanel();
+
+        Assert.IsFalse(window.TrayOpen);
+        Assert.IsTrue(window.SquadOpen);
+        Assert.IsTrue(squadUI.gameObject.activeSelf);
+    }
+
+    //확인 팝업 (F10b)
+    private ConfirmPopupUI AttachPopupAndOpenIt()
+    {
+        GameObject popupObject = new("PopupForWindow");
+        created.Add(popupObject);
+        ConfirmPopupUI popup = popupObject.AddComponent<ConfirmPopupUI>();
+        popupObject.SetActive(false);
+
+        SerializedObject dragSo = new(drag);
+        dragSo.FindProperty("popup").objectReferenceValue = popup;
+        dragSo.ApplyModifiedPropertiesWithoutUndo();
+
+        popup.Show("?", null);
+        return popup;
+    }
+
+    [Test]
+    public void Esc_키는_확인_팝업이_열려_있으면_팝업만_닫고_창은_유지한다()
+    {
+        window.OpenInventory();
+        ConfirmPopupUI popup = AttachPopupAndOpenIt();
+
+        window.OnEscapeKey();
+
+        Assert.IsFalse(popup.IsOpen);
+        Assert.IsTrue(window.IsInventoryOpen);
+        Assert.AreEqual(0f, Time.timeScale);
+    }
+
+    [Test]
+    public void 창을_닫으면_열려_있던_확인_팝업이_취소된다()
+    {
+        window.OpenInventory();
+        ConfirmPopupUI popup = AttachPopupAndOpenIt();
+
+        window.CloseInventory();
+
+        Assert.IsFalse(popup.IsOpen);
+    }
+
     //드래그 연동
     [Test]
     public void 열면_드래그_입력이_켜지고_닫으면_꺼진다()

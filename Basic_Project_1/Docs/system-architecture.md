@@ -52,7 +52,8 @@
 | `WindowSystem` | 창 계층, 부속 패널 상태 복원, 일시정지(`timeScale`) | `PauseController` |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
 | `HighlightSystem` | 격자·전투·부대 패널 3자 강조 동기화(`InstanceId` 기반) | — |
-| `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위), 토스트 | — |
+| `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | — |
+| `TestSupplySystem` | **임시**(F10a). `G` 키로 테스트 아이템 지급. F11에서 `LootSystem`으로 대체하며 제거 | — |
 
 ### 2-4. Presentation
 - **`~UI`**: `BattleWindowUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
@@ -89,8 +90,9 @@ WindowSystem ──Pause──▶ BattleSystem
 ### 4-1. 직접 호출 (위 → 아래 요청)
 | 호출자 | 대상 | 호출 내용 | 이유 |
 |---|---|---|---|
-| `DragDropSystem` | `InventorySystem.Instance` | `TryPlace / TryReplace / Discard / MoveToTray` | 성공·실패·교체 결과를 반환값으로 받아야 함 |
-| `LootSystem` | `InventorySystem.Instance` | `Enqueue(items)` | 웨이브 종료 시 획득 큐 전달 요청 |
+| `DragDropSystem` | `InventorySystem.Instance` | `TryMove / TryReplace / PlaceFromTray / MoveToTray / DiscardFromGrid / DiscardFromTray` (F10b 구현명) | 성공·실패·교체 결과를 반환값으로 받아야 함 |
+| `DragDropSystem` | `ConfirmPopupUI` | `Show(message, onConfirm) / Cancel` | 희귀 이상 아이템 휴지통 확인 요청 |
+| `LootSystem` | `InventorySystem.Instance` | `Acquire(items)` (F10a 구현명. 초안은 `Enqueue`) | 웨이브 종료 시 획득 큐 전달 요청 |
 | `WindowSystem` | `BattleSystem.Instance` | `SetPaused(bool)` | 일시정지 명령 |
 | `InventorySystem` | Logic (`SynergyResolver` 등) | 계산 함수 호출 | Logic은 아래 계층 |
 | 모든 System | `GameBalanceSO` | 읽기 전용 수치 조회 | 데이터 조회 |
@@ -100,12 +102,12 @@ WindowSystem ──Pause──▶ BattleSystem
 | 발행자 | 이벤트 | 구독자 → 반응 |
 |---|---|---|
 | `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신 / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 변경 유닛 0.5초 발광 / `PopupSystem` → 열린 팝업 갱신 |
-| `InventorySystem` | `OnItemAcquired / OnTrayChanged / OnItemDiscarded` | `ToastSystem`, `TrayPanelUI`, 인벤토리 버튼 배지 |
+| `InventorySystem` | `OnItemAcquired(AcquireResult) / OnTrayChanged(슬롯 목록)` / `OnItemDiscarded(ItemDataSO)` (F10a·F10b 구현. 가득 차 버려진 신규 아이템은 `OnItemAcquired`의 `DISCARDED`, 휴지통으로 버린 아이템은 `OnItemDiscarded`) | `ToastSystem`(획득 결과) / `TrayPanelUI`, `BattleWindowUI` 대기 배지(대기 슬롯) |
 | `BattleSystem` | `OnEnemyKilled(enemy)` | `LootSystem` → 드랍 굴림 / `StatsOverlayUI` → 처치 시간 기록 |
 | `BattleSystem` | `OnWaveCleared` | `LootSystem` → 회수 연출 시작, 획득 큐 전달 |
 | `BattleSystem` | `OnUnitDamaged(damage)` | `StatsOverlayUI` → 총 피해량 누적 / 피해 숫자 View |
 | `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 강조 해제 / `DragDropSystem` → 드래그 취소 |
-| `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 |
+| `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged`, `OnDropTargetChanged(DropTarget, valid, needsConfirm)` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 / `TrayPanelUI` → 놓을 대기 칸·휴지통 강조, 집은 슬롯 어둡게(F10b) |
 | `HighlightSystem` | `OnHoverTargetChanged(instanceId)` | `GridUI`, `UnitView`, `SquadPanelUI` → 동시 강조 |
 
 ### 4-3. 금지·주의

@@ -2,21 +2,29 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//드래그 한 번의 상태. 잡은 셀을 기준으로 후보 위치·회전을 계산하고, 드래그 아이템을 뺀 격자 복제본에서 배치 판정·인원 변화량을 미리 구한다.
+//드래그 한 번의 상태. 격자 위 아이템 또는 대기 슬롯 아이템을 잡은 셀 기준으로 후보 위치·회전을 계산하고, 드래그 아이템을 뺀 격자 복제본에서 배치·교체 판정과 인원 변화량을 미리 구한다.
 public class DragSession
 {
+    //대기 슬롯 출신 아이템의 가상 InstanceId(실제 InstanceId는 1부터 시작하므로 겹치지 않는다)
+    public const int NewItemInstanceId = 0;
+
     public PlacedItem Original { get; }
+    public DragSourceType Source { get; }
+    public int SlotIndex { get; }
     public int Rotation { get; private set; }
 
     private readonly Vector2Int grabbedBaseCell;
     private readonly GridModel gridWithoutItem;
     private readonly SynergyResult before;
 
+    //격자 위 아이템을 잡은 드래그
     public DragSession(LayoutSnapshot snapshot, int instanceId, Vector2Int grabbedCell)
     {
         PlacedItem item = FindItem(snapshot.Grid, instanceId);
         if (item == null) throw new ArgumentException($"격자에 없는 아이템: {instanceId}");
 
+        Source = DragSourceType.GRID;
+        SlotIndex = -1;
         grabbedBaseCell = FindBaseCell(item, grabbedCell);
         Original = item;
         Rotation = item.Rotation;
@@ -24,6 +32,22 @@ public class DragSession
 
         gridWithoutItem = snapshot.Grid.Clone();
         gridWithoutItem.Remove(instanceId);
+    }
+
+    //대기 슬롯의 아이템을 잡은 드래그. 모양의 첫 기본 셀을 잡은 셀로 삼고, 격자에서는 아무것도 빼지 않는다
+    public DragSession(LayoutSnapshot snapshot, ItemDataSO item, int slotIndex)
+    {
+        if (item == null) throw new ArgumentNullException(nameof(item));
+
+        ItemShape shape = new(item.ShapeCells);
+        Source = DragSourceType.TRAY;
+        SlotIndex = slotIndex;
+        grabbedBaseCell = shape.BaseCells[0];
+        Original = new PlacedItem(NewItemInstanceId, shape, Vector2Int.zero, 0, item);
+        Rotation = 0;
+        before = snapshot.Synergy;
+
+        gridWithoutItem = snapshot.Grid.Clone();
     }
 
     //Publics
@@ -38,17 +62,39 @@ public class DragSession
         return cursorCell - Original.Shape.TransformCell(grabbedBaseCell, Rotation);
     }
 
-    public PlacementPreview Preview(Vector2Int cursorCell, int maxUnitsPerWeapon)
+    //격자 대상 미리보기. 아이템 1개와 겹치면 교체이며, 밀려날 아이템이 들어갈 대기 슬롯이 있을 때(대기 슬롯 출신 드래그는 항상)만 허용한다
+    public PlacementPreview Preview(Vector2Int cursorCell, int maxUnitsPerWeapon, bool trayHasRoom = false)
     {
         Vector2Int position = GetPosition(cursorCell);
         PlacedItem candidate = new(Original.InstanceId, Original.Shape, position, Rotation, Original.Data);
         PlaceCheckResult check = gridWithoutItem.Check(Original.Shape, position, Rotation);
         List<MarkerPreview> markers = BuildMarkers(candidate);
+        bool fromTray = Source == DragSourceType.TRAY;
+
+        if (check.Type == PlaceCheckType.REPLACE)
+        {
+            PlacedItem displaced = check.Overlapped;
+            bool allowed = trayHasRoom || fromTray;
+            if (!allowed)
+            {
+                return new PlacementPreview(check.Type, Original, candidate, candidate.GetOccupiedCells(),
+                    null, new List<HeadcountChange>(), markers, displaced, false, fromTray);
+            }
+
+            GridModel replaced = gridWithoutItem.Clone();
+            replaced.Replace(candidate);
+            SynergyResult replacedSynergy = SynergyResolver.Resolve(replaced, maxUnitsPerWeapon);
+            List<HeadcountChange> changes = BuildChanges(replacedSynergy);
+            AddDisplacedChange(changes, displaced);
+
+            return new PlacementPreview(check.Type, Original, candidate, candidate.GetOccupiedCells(),
+                replacedSynergy.Get(Original.InstanceId), changes, markers, displaced, true, fromTray);
+        }
 
         if (check.Type != PlaceCheckType.VALID)
         {
             return new PlacementPreview(check.Type, Original, candidate, candidate.GetOccupiedCells(),
-                null, new List<HeadcountChange>(), markers);
+                null, new List<HeadcountChange>(), markers, null, false, fromTray);
         }
 
         GridModel after = gridWithoutItem.Clone();
@@ -56,7 +102,7 @@ public class DragSession
         SynergyResult afterSynergy = SynergyResolver.Resolve(after, maxUnitsPerWeapon);
 
         return new PlacementPreview(check.Type, Original, candidate, candidate.GetOccupiedCells(),
-            afterSynergy.Get(Original.InstanceId), BuildChanges(afterSynergy), markers);
+            afterSynergy.Get(Original.InstanceId), BuildChanges(afterSynergy), markers, null, false, fromTray);
     }
 
     //Privates
@@ -93,6 +139,15 @@ public class DragSession
             }
         }
         return changes;
+    }
+
+    //밀려나 대기 슬롯으로 가는 무기는 인원이 0이 된다
+    private void AddDisplacedChange(List<HeadcountChange> changes, PlacedItem displaced)
+    {
+        WeaponSynergy previous = before.Get(displaced.InstanceId);
+        if (previous == null || previous.Headcount == 0) return;
+
+        changes.Add(new HeadcountChange(displaced, previous.Headcount, 0));
     }
 
     private List<MarkerPreview> BuildMarkers(PlacedItem candidate)

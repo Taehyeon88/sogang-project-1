@@ -229,4 +229,403 @@ public class InventorySystemTests
 
         Assert.IsFalse(system.TryMove(99, new Vector2Int(0, 0), 0));
     }
+
+    //Acquire (F10a)
+    private static WeaponItemSO Cell(RarityType rarity = RarityType.COMMON)
+    {
+        return TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), rarity: rarity);
+    }
+
+    //격자를 1칸 아이템으로 가득 채운 InventorySystem(잠긴 칸 없음)
+    private InventorySystem MakeFull()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
+        system.Initialize();
+
+        List<ItemDataSO> fillers = new();
+        for (int i = 0; i < 64; i++) fillers.Add(Cell());
+        system.Acquire(fillers);
+        return system;
+    }
+
+    [Test]
+    public void 획득하면_빈칸에_자동_배치되고_이벤트가_발행된다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
+        system.Initialize();
+        List<AcquireResult> results = new();
+        int layoutRaised = 0;
+        system.OnItemAcquired += results.Add;
+        system.OnLayoutChanged += _ => layoutRaised++;
+        WeaponItemSO item = Cell();
+
+        system.Acquire(new ItemDataSO[] { item });
+
+        Assert.AreEqual(1, results.Count);
+        Assert.AreEqual(AcquireOutcomeType.PLACED, results[0].Outcome);
+        Assert.AreSame(item, results[0].Item);
+        Assert.AreEqual(1, layoutRaised);
+        Assert.AreSame(item, system.Current.Grid.GetItemAt(results[0].Position).Data);
+    }
+
+    [Test]
+    public void 여러_개를_한_번에_획득해도_레이아웃_이벤트는_한_번이다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
+        system.Initialize();
+        int layoutRaised = 0;
+        system.OnLayoutChanged += _ => layoutRaised++;
+
+        system.Acquire(new ItemDataSO[] { Cell(), Cell(), Cell() });
+
+        Assert.AreEqual(1, layoutRaised);
+        Assert.AreEqual(3, system.Current.Grid.Items.Count);
+    }
+
+    [Test]
+    public void 격자가_가득_차면_대기_슬롯으로_가고_레이아웃_이벤트는_없다()
+    {
+        InventorySystem system = MakeFull();
+        List<AcquireResult> results = new();
+        int layoutRaised = 0;
+        int trayRaised = 0;
+        system.OnItemAcquired += results.Add;
+        system.OnLayoutChanged += _ => layoutRaised++;
+        system.OnTrayChanged += _ => trayRaised++;
+        WeaponItemSO item = Cell();
+
+        system.Acquire(new ItemDataSO[] { item });
+
+        Assert.AreEqual(AcquireOutcomeType.TRAY, results[0].Outcome);
+        Assert.AreEqual(0, results[0].SlotIndex);
+        Assert.AreEqual(0, layoutRaised);
+        Assert.AreEqual(1, trayRaised);
+        Assert.AreEqual(1, system.TrayCount);
+        Assert.AreSame(item, system.TrayItems[0]);
+    }
+
+    [Test]
+    public void 대기_슬롯도_가득_차면_버려진다()
+    {
+        InventorySystem system = MakeFull();
+        List<ItemDataSO> items = new();
+        for (int i = 0; i < 7; i++) items.Add(Cell());
+        system.Acquire(items);
+        List<AcquireResult> results = new();
+        system.OnItemAcquired += results.Add;
+
+        system.Acquire(new ItemDataSO[] { Cell() });
+
+        Assert.AreEqual(AcquireOutcomeType.DISCARDED, results[0].Outcome);
+        Assert.AreEqual(7, system.TrayCount);
+    }
+
+    [Test]
+    public void 희귀도_높은_아이템이_먼저_배치된다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
+        system.Initialize();
+        WeaponItemSO common = Cell(RarityType.COMMON);
+        WeaponItemSO legendary = Cell(RarityType.LEGENDARY);
+
+        system.Acquire(new ItemDataSO[] { common, legendary });
+
+        Assert.AreSame(legendary, system.Current.Grid.GetItemAt(new Vector2Int(0, 0)).Data);
+        Assert.AreSame(common, system.Current.Grid.GetItemAt(new Vector2Int(1, 0)).Data);
+    }
+
+    [Test]
+    public void 큰_아이템이_실패해도_작은_아이템은_빈칸에_들어간다()
+    {
+        //격자를 1칸만 남기고 채운 뒤, 2×2(희귀)와 1칸(일반)을 함께 획득 — 희귀한 큰 아이템이 먼저 처리되어 대기로 가고, 1칸 아이템은 남은 칸에 들어간다
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
+        system.Initialize();
+        system.Acquire(FillAllButOne());
+        Assert.AreEqual(63, system.Current.Grid.Items.Count);
+        List<AcquireResult> results = new();
+        system.OnItemAcquired += results.Add;
+
+        system.Acquire(new ItemDataSO[] { Cell(RarityType.COMMON), TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(), rarity: RarityType.RARE) });
+
+        Assert.AreEqual(AcquireOutcomeType.TRAY, results[0].Outcome);
+        Assert.AreEqual(AcquireOutcomeType.PLACED, results[1].Outcome);
+    }
+
+    private static List<ItemDataSO> FillAllButOne()
+    {
+        List<ItemDataSO> items = new();
+        for (int i = 0; i < 63; i++) items.Add(Cell());
+        return items;
+    }
+
+    [Test]
+    public void 획득은_기존_아이템을_옮기지_않는다()
+    {
+        WeaponItemSO existing = Bow();
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (existing, new Vector2Int(0, 0), 0)));
+        system.Initialize();
+
+        system.Acquire(new ItemDataSO[] { Cell() });
+
+        PlacedItem original = system.Current.Grid.GetItemAt(new Vector2Int(0, 0));
+        Assert.AreSame(existing, original.Data);
+        Assert.AreEqual(1, original.InstanceId);
+        Assert.AreEqual(new Vector2Int(0, 0), original.Position);
+    }
+
+    [Test]
+    public void 획득한_무기가_시너지에_반영된다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
+        system.Initialize();
+        Assert.AreEqual(0, system.Current.Synergy.Weapons.Count);
+
+        system.Acquire(new ItemDataSO[] { Bow() });
+
+        Assert.AreEqual(1, system.Current.Synergy.Weapons.Count);
+    }
+
+    [Test]
+    public void Initialize는_대기_슬롯을_비운다()
+    {
+        InventorySystem system = MakeFull();
+        system.Acquire(new ItemDataSO[] { Cell(), Cell() });
+        Assert.AreEqual(2, system.TrayCount);
+
+        system.Initialize();
+
+        Assert.AreEqual(0, system.TrayCount);
+    }
+
+    [Test]
+    public void 모양이_빈_아이템은_오류를_남기고_건너뛴다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
+        system.Initialize();
+        WeaponItemSO empty = TestSoFactory.Weapon(new Vector2Int[0], TestSoFactory.UnitClass());
+        int raised = 0;
+        system.OnItemAcquired += _ => raised++;
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("모양이 비어 있는"));
+        system.Acquire(new ItemDataSO[] { empty });
+
+        Assert.AreEqual(0, raised);
+    }
+
+    [Test]
+    public void TrayWarningCount가_GameBalanceSO_값을_노출한다()
+    {
+        InventorySystem system = Make(null);
+
+        Assert.AreEqual(5, system.TrayWarningCount);
+    }
+
+    //교체·대기 이동·버리기 (F10b)
+    //활(2×2) (0,0), 1칸 아이템 (4,4)에 있는 배치. InstanceId 1 = 활, 2 = 1칸 아이템
+    private InventorySystem MakeTwoItems(out WeaponItemSO bow, out WeaponItemSO single)
+    {
+        bow = Bow();
+        single = Cell();
+        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0],
+            (bow, new Vector2Int(0, 0), 0),
+            (single, new Vector2Int(4, 4), 0)));
+        system.Initialize();
+        return system;
+    }
+
+    private static List<ItemDataSO> Many(int count)
+    {
+        List<ItemDataSO> items = new();
+        for (int i = 0; i < count; i++) items.Add(Cell());
+        return items;
+    }
+
+    [Test]
+    public void TryReplace는_밀려난_아이템을_대기로_보내고_이벤트를_각_한_번_발행한다()
+    {
+        InventorySystem system = MakeTwoItems(out WeaponItemSO bow, out WeaponItemSO single);
+        int layoutRaised = 0;
+        int trayRaised = 0;
+        List<AcquireResult> results = new();
+        system.OnLayoutChanged += _ => layoutRaised++;
+        system.OnTrayChanged += _ => trayRaised++;
+        system.OnItemAcquired += results.Add;
+
+        bool replaced = system.TryReplace(2, new Vector2Int(0, 0), 0);
+
+        Assert.IsTrue(replaced);
+        Assert.AreEqual(2, system.Current.Grid.GetItemAt(new Vector2Int(0, 0)).InstanceId);
+        Assert.IsNull(system.Current.Grid.GetItemAt(new Vector2Int(1, 1)));
+        Assert.AreSame(bow, system.TrayItems[0]);
+        Assert.AreEqual(1, layoutRaised);
+        Assert.AreEqual(1, trayRaised);
+        Assert.AreEqual(AcquireOutcomeType.TRAY, results[0].Outcome);
+        Assert.AreSame(bow, results[0].Item);
+        Assert.AreSame(single, system.Current.Grid.GetItemAt(new Vector2Int(0, 0)).Data);
+    }
+
+    [Test]
+    public void TryReplace는_대기가_가득이면_실패하고_상태가_그대로다()
+    {
+        InventorySystem system = MakeFull();
+        system.Acquire(Many(7));
+        int layoutRaised = 0;
+        system.OnLayoutChanged += _ => layoutRaised++;
+
+        bool replaced = system.TryReplace(1, new Vector2Int(1, 0), 0);
+
+        Assert.IsFalse(replaced);
+        Assert.AreEqual(0, layoutRaised);
+        Assert.AreEqual(64, system.Current.Grid.Items.Count);
+        Assert.AreEqual(7, system.TrayCount);
+        Assert.AreEqual(1, system.Current.Grid.GetItemAt(new Vector2Int(0, 0)).InstanceId);
+    }
+
+    [Test]
+    public void TryReplace는_교체가_아닌_위치나_없는_ID면_실패하고_원위치한다()
+    {
+        InventorySystem system = MakeTwoItems(out _, out _);
+
+        Assert.IsFalse(system.TryReplace(2, new Vector2Int(6, 6), 0));
+        Assert.IsFalse(system.TryReplace(99, new Vector2Int(0, 0), 0));
+
+        Assert.AreEqual(2, system.Current.Grid.GetItemAt(new Vector2Int(4, 4)).InstanceId);
+        Assert.AreEqual(0, system.TrayCount);
+    }
+
+    [Test]
+    public void PlaceFromTray는_빈칸에_새_InstanceId로_배치하고_슬롯을_비운다()
+    {
+        InventorySystem system = MakeFull();
+        WeaponItemSO item = Cell();
+        system.Acquire(new ItemDataSO[] { item });
+        PlacedItem freed = system.Current.Grid.GetItemAt(new Vector2Int(7, 7));
+        system.DiscardFromGrid(freed.InstanceId);
+        int layoutRaised = 0;
+        int trayRaised = 0;
+        system.OnLayoutChanged += _ => layoutRaised++;
+        system.OnTrayChanged += _ => trayRaised++;
+
+        bool placed = system.PlaceFromTray(0, new Vector2Int(7, 7), 0);
+
+        Assert.IsTrue(placed);
+        PlacedItem result = system.Current.Grid.GetItemAt(new Vector2Int(7, 7));
+        Assert.AreSame(item, result.Data);
+        Assert.AreNotEqual(freed.InstanceId, result.InstanceId);
+        Assert.AreEqual(0, system.TrayCount);
+        Assert.AreEqual(1, layoutRaised);
+        Assert.AreEqual(1, trayRaised);
+    }
+
+    [Test]
+    public void PlaceFromTray가_교체이면_밀려난_아이템이_방금_빈_슬롯으로_간다()
+    {
+        InventorySystem system = MakeTwoItems(out WeaponItemSO bow, out _);
+        WeaponItemSO item = Cell();
+        system.Acquire(new ItemDataSO[] { item });
+        system.MoveToTray(system.Current.Grid.GetItemAt(new Vector2Int(2, 0)).InstanceId);
+        Assert.AreEqual(1, system.TrayCount);
+        WeaponItemSO moved = (WeaponItemSO)system.TrayItems[0];
+
+        bool placed = system.PlaceFromTray(0, new Vector2Int(0, 0), 0);
+
+        Assert.IsTrue(placed);
+        Assert.AreSame(moved, system.Current.Grid.GetItemAt(new Vector2Int(0, 0)).Data);
+        Assert.AreSame(bow, system.TrayItems[0]);
+        Assert.AreEqual(1, system.TrayCount);
+    }
+
+    [Test]
+    public void PlaceFromTray는_불가_위치나_빈_슬롯이면_실패하고_상태가_그대로다()
+    {
+        InventorySystem system = MakeTwoItems(out _, out _);
+        system.MoveToTray(2);
+        int layoutRaised = 0;
+        system.OnLayoutChanged += _ => layoutRaised++;
+
+        Assert.IsFalse(system.PlaceFromTray(0, new Vector2Int(-1, 0), 0));
+        Assert.IsFalse(system.PlaceFromTray(3, new Vector2Int(5, 5), 0));
+        Assert.IsFalse(system.PlaceFromTray(-1, new Vector2Int(5, 5), 0));
+
+        Assert.AreEqual(1, system.TrayCount);
+        Assert.AreEqual(0, layoutRaised);
+    }
+
+    [Test]
+    public void MoveToTray는_격자에서_빼서_대기_첫_빈_칸에_넣는다()
+    {
+        InventorySystem system = MakeTwoItems(out _, out WeaponItemSO single);
+        List<AcquireResult> results = new();
+        system.OnItemAcquired += results.Add;
+
+        bool moved = system.MoveToTray(2);
+
+        Assert.IsTrue(moved);
+        Assert.IsNull(system.Current.Grid.GetItemAt(new Vector2Int(4, 4)));
+        Assert.AreSame(single, system.TrayItems[0]);
+        Assert.AreEqual(AcquireOutcomeType.TRAY, results[0].Outcome);
+    }
+
+    [Test]
+    public void MoveToTray는_대기가_가득이거나_없는_ID면_실패한다()
+    {
+        InventorySystem system = MakeFull();
+        system.Acquire(Many(7));
+
+        Assert.IsFalse(system.MoveToTray(1));
+        Assert.AreEqual(64, system.Current.Grid.Items.Count);
+
+        InventorySystem other = MakeTwoItems(out _, out _);
+        Assert.IsFalse(other.MoveToTray(99));
+    }
+
+    [Test]
+    public void DiscardFromGrid는_아이템을_없애고_이벤트를_발행한다()
+    {
+        InventorySystem system = MakeTwoItems(out _, out WeaponItemSO single);
+        int layoutRaised = 0;
+        List<ItemDataSO> discarded = new();
+        system.OnLayoutChanged += _ => layoutRaised++;
+        system.OnItemDiscarded += discarded.Add;
+
+        bool result = system.DiscardFromGrid(2);
+
+        Assert.IsTrue(result);
+        Assert.IsNull(system.Current.Grid.GetItemAt(new Vector2Int(4, 4)));
+        Assert.AreEqual(1, layoutRaised);
+        Assert.AreSame(single, discarded[0]);
+        Assert.IsFalse(system.DiscardFromGrid(2));
+    }
+
+    [Test]
+    public void DiscardFromTray는_슬롯을_비우고_이벤트를_발행한다()
+    {
+        InventorySystem system = MakeTwoItems(out _, out WeaponItemSO single);
+        system.MoveToTray(2);
+        int trayRaised = 0;
+        List<ItemDataSO> discarded = new();
+        system.OnTrayChanged += _ => trayRaised++;
+        system.OnItemDiscarded += discarded.Add;
+
+        bool result = system.DiscardFromTray(0);
+
+        Assert.IsTrue(result);
+        Assert.AreEqual(0, system.TrayCount);
+        Assert.AreEqual(1, trayRaised);
+        Assert.AreSame(single, discarded[0]);
+        Assert.IsFalse(system.DiscardFromTray(0));
+        Assert.IsFalse(system.DiscardFromTray(99));
+    }
+
+    [Test]
+    public void 확인이_필요한_희귀도는_GameBalanceSO_기준_이상이다()
+    {
+        InventorySystem system = Make(null);
+
+        Assert.IsFalse(system.RequiresDiscardConfirm(Cell(RarityType.COMMON)));
+        Assert.IsFalse(system.RequiresDiscardConfirm(Cell(RarityType.UNCOMMON)));
+        Assert.IsTrue(system.RequiresDiscardConfirm(Cell(RarityType.RARE)));
+        Assert.IsTrue(system.RequiresDiscardConfirm(Cell(RarityType.LEGENDARY)));
+        Assert.IsFalse(system.RequiresDiscardConfirm(null));
+    }
 }

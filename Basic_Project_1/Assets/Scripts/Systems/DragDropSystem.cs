@@ -1,21 +1,27 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//드래그 앤 드롭 시스템. 마우스·키보드 입력을 읽어 아이템 집기·회전·놓기를 처리하고, 미리보기 변화를 이벤트로 알린다. 취소(Esc 등)는 WindowSystem이 Cancel()로 요청한다.
+//드래그 앤 드롭 시스템. 격자·대기 슬롯의 아이템을 집어 격자(배치·교체)·대기 슬롯·휴지통에 놓는 입력을 처리하고, 미리보기·놓을 곳 변화를 이벤트로 알린다. 취소(Esc 등)는 WindowSystem이 요청한다.
 [DefaultExecutionOrder(-100)]
 public class DragDropSystem : Singleton<DragDropSystem>
 {
     public event Action<bool> OnDragStateChanged;
     public event Action<PlacementPreview> OnPreviewChanged;
+    public event Action<DropTarget, bool, bool> OnDropTargetChanged;
     public bool IsDragging => session != null;
     public bool InputEnabled { get; private set; } = true;
+    public bool IsConfirmOpen => popup != null && popup.IsOpen;
+    public int SourceSlotIndex => session != null && session.Source == DragSourceType.TRAY ? session.SlotIndex : -1;
 
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private GridUI gridUI;
+    [SerializeField] private TrayPanelUI trayPanel;
+    [SerializeField] private ConfirmPopupUI popup;
 
     private DragSession session;
-    private Vector2Int cursorCell;
+    private DropTarget target;
 
     private void Update()
     {
@@ -23,6 +29,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
     }
 
     //Publics
+    //격자 위 아이템 집기
     public bool BeginDrag(Vector2Int cell)
     {
         if (IsDragging || inventory == null) return false;
@@ -34,18 +41,49 @@ public class DragDropSystem : Singleton<DragDropSystem>
         if (item == null) return false;
 
         session = new DragSession(snapshot, item.InstanceId, cell);
-        cursorCell = cell;
+        target = DropTarget.Grid(cell);
         OnDragStateChanged?.Invoke(true);
-        RaisePreview();
+        RaiseTarget();
+        return true;
+    }
+
+    //대기 슬롯의 아이템 집기
+    public bool BeginDragFromTray(int slotIndex)
+    {
+        if (IsDragging || inventory == null) return false;
+
+        LayoutSnapshot snapshot = inventory.Current;
+        IReadOnlyList<ItemDataSO> items = inventory.TrayItems;
+        if (snapshot == null || items == null || slotIndex < 0 || slotIndex >= items.Count) return false;
+
+        ItemDataSO item = items[slotIndex];
+        if (item == null || item.ShapeCells.Count == 0) return false;
+
+        session = new DragSession(snapshot, item, slotIndex);
+        target = DropTarget.TraySlot(slotIndex);
+        OnDragStateChanged?.Invoke(true);
+        RaiseTarget();
         return true;
     }
 
     public void MoveCursor(Vector2Int cell)
     {
-        if (!IsDragging || cell == cursorCell) return;
+        SetTarget(DropTarget.Grid(cell));
+    }
 
-        cursorCell = cell;
-        RaisePreview();
+    public void MoveToTraySlot(int slotIndex)
+    {
+        SetTarget(DropTarget.TraySlot(slotIndex));
+    }
+
+    public void MoveToTrash()
+    {
+        SetTarget(DropTarget.Trash);
+    }
+
+    public void MoveToNone()
+    {
+        SetTarget(DropTarget.None);
     }
 
     public void Rotate()
@@ -53,31 +91,39 @@ public class DragDropSystem : Singleton<DragDropSystem>
         if (!IsDragging) return;
 
         session.Rotate();
-        RaisePreview();
+        RaiseTarget();
     }
 
-    //놓기. 유효한 위치면 이동을 요청하고, 아니면 원위치(변경 없음). 이동했으면 true
+    //놓기. 놓은 곳에 맞춰 이동·교체·대기 이동·버리기를 요청한다. 실제로 상태가 바뀌었으면 true(희귀 아이템을 휴지통에 놓으면 확인 팝업만 열고 false)
     public bool Confirm()
     {
         if (!IsDragging) return false;
 
-        PlacementPreview preview = session.Preview(cursorCell, inventory.MaxUnitsPerWeapon);
-        bool moved = false;
-        if (preview.CanDrop)
-        {
-            PlacedItem candidate = preview.Candidate;
-            moved = inventory.TryMove(candidate.InstanceId, candidate.Position, candidate.Rotation);
-        }
-
+        DragSession finished = session;
+        DropTarget dropped = target;
         EndDrag();
-        return moved;
+
+        switch (dropped.Type)
+        {
+            case DropTargetType.GRID: return ConfirmGrid(finished, dropped.Cell);
+            case DropTargetType.TRAY_SLOT: return ConfirmTray(finished);
+            case DropTargetType.TRASH: return ConfirmTrash(finished);
+            default: return false;
+        }
     }
 
+    //드래그와 열려 있는 확인 팝업을 모두 취소한다
     public void Cancel()
     {
+        CancelConfirm();
         if (!IsDragging) return;
 
         EndDrag();
+    }
+
+    public void CancelConfirm()
+    {
+        if (popup != null) popup.Cancel();
     }
 
     //마우스·키보드 입력 읽기 켜기/끄기(인벤토리 창이 열려 있을 때만 켠다). 공개 메서드(BeginDrag 등)는 영향받지 않는다
@@ -89,36 +135,131 @@ public class DragDropSystem : Singleton<DragDropSystem>
     //Privates
     private void ReadInput()
     {
-        if (!InputEnabled) return;
+        if (!InputEnabled || IsConfirmOpen) return;
 
         Mouse mouse = Mouse.current;
         if (mouse == null || gridUI == null) return;
 
         Keyboard keyboard = Keyboard.current;
-        Vector2Int cell = gridUI.ScreenPointToCell(mouse.position.ReadValue());
+        Vector2 point = mouse.position.ReadValue();
 
         if (!IsDragging)
         {
-            if (mouse.leftButton.wasPressedThisFrame) BeginDrag(cell);
+            if (mouse.leftButton.wasPressedThisFrame) BeginDragAt(point);
             return;
         }
 
         bool rotatePressed = mouse.rightButton.wasPressedThisFrame || (keyboard != null && keyboard.rKey.wasPressedThisFrame);
         if (rotatePressed) Rotate();
 
-        MoveCursor(cell);
+        SetTarget(ResolveTarget(point));
         if (mouse.leftButton.wasReleasedThisFrame) Confirm();
     }
 
-    private void RaisePreview()
+    //누른 위치가 대기 패널이면 대기 슬롯 아이템을 집고(휴지통·빈 칸이면 무시), 아니면 격자 셀을 집는다
+    private void BeginDragAt(Vector2 point)
     {
-        OnPreviewChanged?.Invoke(session.Preview(cursorCell, inventory.MaxUnitsPerWeapon));
+        if (trayPanel != null && trayPanel.TryGetTargetAtScreenPoint(point, out DropTarget over))
+        {
+            if (over.Type == DropTargetType.TRAY_SLOT) BeginDragFromTray(over.SlotIndex);
+            return;
+        }
+
+        BeginDrag(gridUI.ScreenPointToCell(point));
+    }
+
+    private DropTarget ResolveTarget(Vector2 point)
+    {
+        if (trayPanel != null && trayPanel.TryGetTargetAtScreenPoint(point, out DropTarget over)) return over;
+        return DropTarget.Grid(gridUI.ScreenPointToCell(point));
+    }
+
+    private void SetTarget(DropTarget next)
+    {
+        if (!IsDragging) return;
+        if (next.Type == target.Type && next.Cell == target.Cell && next.SlotIndex == target.SlotIndex) return;
+
+        target = next;
+        RaiseTarget();
+    }
+
+    //놓을 곳이 격자면 미리보기를, 대기 슬롯·휴지통·없음이면 오버레이를 숨기고 대상 강조를 알린다
+    private void RaiseTarget()
+    {
+        bool valid = false;
+        bool needsConfirm = false;
+
+        if (target.Type == DropTargetType.GRID)
+        {
+            OnPreviewChanged?.Invoke(session.Preview(target.Cell, inventory.MaxUnitsPerWeapon, inventory.TrayHasRoom));
+        }
+        else
+        {
+            OnPreviewChanged?.Invoke(null);
+            valid = IsTargetValid(out needsConfirm);
+        }
+
+        OnDropTargetChanged?.Invoke(target, valid, needsConfirm);
+    }
+
+    private bool IsTargetValid(out bool needsConfirm)
+    {
+        needsConfirm = false;
+        switch (target.Type)
+        {
+            case DropTargetType.TRAY_SLOT:
+                return session.Source == DragSourceType.GRID && inventory.TrayHasRoom;
+            case DropTargetType.TRASH:
+                needsConfirm = inventory.RequiresDiscardConfirm(session.Original.Data);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private bool ConfirmGrid(DragSession finished, Vector2Int cell)
+    {
+        PlacementPreview preview = finished.Preview(cell, inventory.MaxUnitsPerWeapon, inventory.TrayHasRoom);
+        if (!preview.CanDrop) return false;
+
+        PlacedItem candidate = preview.Candidate;
+        if (finished.Source == DragSourceType.TRAY)
+        {
+            return inventory.PlaceFromTray(finished.SlotIndex, candidate.Position, candidate.Rotation);
+        }
+
+        if (preview.IsReplace) return inventory.TryReplace(candidate.InstanceId, candidate.Position, candidate.Rotation);
+        return inventory.TryMove(candidate.InstanceId, candidate.Position, candidate.Rotation);
+    }
+
+    //격자 아이템만 대기 슬롯으로 되돌릴 수 있다(대기 → 대기는 취소)
+    private bool ConfirmTray(DragSession finished)
+    {
+        if (finished.Source != DragSourceType.GRID) return false;
+
+        return inventory.MoveToTray(finished.Original.InstanceId);
+    }
+
+    private bool ConfirmTrash(DragSession finished)
+    {
+        ItemDataSO data = finished.Original.Data;
+        int instanceId = finished.Original.InstanceId;
+        int slotIndex = finished.SlotIndex;
+        bool fromGrid = finished.Source == DragSourceType.GRID;
+
+        Func<bool> discard = () => fromGrid ? inventory.DiscardFromGrid(instanceId) : inventory.DiscardFromTray(slotIndex);
+        if (popup == null || !inventory.RequiresDiscardConfirm(data)) return discard();
+
+        popup.Show(ToastMessages.DiscardConfirm(data), () => discard());
+        return false;
     }
 
     private void EndDrag()
     {
         session = null;
+        target = DropTarget.None;
         OnPreviewChanged?.Invoke(null);
+        OnDropTargetChanged?.Invoke(DropTarget.None, false, false);
         OnDragStateChanged?.Invoke(false);
     }
 }

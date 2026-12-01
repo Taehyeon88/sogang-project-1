@@ -14,24 +14,25 @@
 | F03 | 시너지 계산 | `SynergyResolver`, `SynergyResult`(효과 목록 포함), 인원 공식·상한·0명 | F01, F02 | 05 | 기획서 예시 재현 테스트(활 +2→3명, 톱 합0→1명, 12×1.25=15) | (완료) |
 | F04 | 빙고 | `BingoEvaluator`, `BingoRuleSO`, 시너지 합류 | F03 | 06 | 18줄 판정·줄 수별 버프 테스트 | (완료) |
 | F05 | 격자 화면 | `GridUI`, 아이템 표시, 잠긴 칸 | F01, F02 | 02(일부) | 씬에서 격자와 아이템 확인 | (완료) |
-| F06 | 드래그 앤 드롭 | `DragDropSystem`, `PlacementPreviewUI`, `InventorySystem`(배치·교체·`OnLayoutChanged`), 회전·취소 | F03, F05 | 02 | 초록/빨강 미리보기, 놓기 확정, 인원 변화량 표시 | (완료: 교체·대기·휴지통은 F10) |
+| F06 | 드래그 앤 드롭 | `DragDropSystem`, `PlacementPreviewUI`, `InventorySystem`(배치·교체·`OnLayoutChanged`), 회전·취소 | F03, F05 | 02 | 초록/빨강 미리보기, 놓기 확정, 인원 변화량 표시 | (완료: 교체·대기·휴지통은 F10b에서 추가) |
 | F07 | 전투 최소판 | `DamageCalculator`, `UnitView`, `EnemyView`, `BattleSystem`(허수아비 고정 3개, 타깃팅·이동·단일 공격) | F02 | 08 | 유닛이 허수아비를 쓰러뜨림, 총 피해량 Console 로그 | (완료: 공격 방식은 단일만, 실시간 부대 반영은 F08) |
 | F08 | 부대 연동 | `SquadSystem`, `SquadReconciler`(스폰·제거·스탯 갱신) | F06, F07 | 07 | 배치 변경 시 유닛 수 즉시 변경 | (완료) |
-| F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (완료: 대기 패널은 F10) |
-| F10 | 획득·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, 휴지통, `ToastSystem` | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 대기, 가득 차면 버림 | (미착수) |
-| F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 상태 머신 완성 | F08, F10 | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (미착수) |
+| F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (완료: 대기 패널은 F10a에서 추가) |
+| F10a | 획득·자동 배치·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, `ToastSystem`, 대기 배지, 임시 `TestSupplySystem` | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 대기, 가득 차면 버림 | (완료: 휴지통·드래그·교체는 F10b) |
+| F10b | 대기·휴지통 드래그 | 대기↔격자 드래그, 휴지통 버리기+희귀 이상 확인 팝업, 교체 드롭(주황/빨강) | F10a | 04, 02 | 대기 슬롯 아이템을 격자에 놓기, 휴지통 버리기, 교체 시 밀려난 아이템이 대기로 | (완료) |
+| F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 상태 머신 완성 | F08, F10a | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (미착수) |
 | F12 | 팝업·강조 | `PopupSystem`, `HighlightSystem` | F08 | 10 | 효과 출처 줄 표시, 격자↔유닛↔패널 동시 강조 | (미착수) |
 | F13 | 검증 지표 | `StatsOverlayUI`(웨이브 총 피해량·처치 시간) | F07 | 08 | 배치 전후 비교 가능 | (미착수) |
 | F14 | 확장 | 공격 방식 5종·방향별 방식, 자동 배치 점수제 | F11 | 05, 08 | 필요 시 | (미착수) |
 
 ## 권장 진행 순서
 
-`F00 → F01 → F02 → F03 → F05 → F06 → F07 → F08 → F04 → F13 → F09 → F10 → F11 → F12 → F14`
+`F00 → F01 → F02 → F03 → F05 → F06 → F07 → F08 → F04 → F13 → F09 → F10a → F10b → F11 → F12 → F14` (F11은 F10a만 있으면 시작할 수 있어 F10b와 순서를 바꿔도 된다)
 
 - F01~F03: Unity 없이 테스트되는 Logic을 먼저 확정하면 이후 UI·전투는 `SynergyResult`만 읽는다.
 - F06 뒤에 바로 F07/F08: "배치가 전투력을 바꾼다"는 핵심 가설을 획득·드랍 없이 일찍 검증한다(테스트용 시작 아이템 고정 지급).
 - F04(빙고)와 F13(지표)은 핵심 루프를 건드리지 않아 중간에 끼워 넣어도 된다.
-- F09/F10을 분리: 창 UI 복잡도와 획득 규칙 복잡도를 따로 검증한다.
+- F09/F10을 분리: 창 UI 복잡도와 획득 규칙 복잡도를 따로 검증한다. F10도 획득 규칙(F10a)과 드래그 확장(F10b)으로 다시 나눴다.
 - F11에서 루프가 닫힌다.
 
 ## 기능 하나를 진행하는 절차

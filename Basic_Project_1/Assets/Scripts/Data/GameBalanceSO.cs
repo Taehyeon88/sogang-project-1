@@ -1,5 +1,6 @@
 using UnityEngine;
 
+//전역 수치 데이터. 격자 크기, 대기 슬롯·인원 상한, 최소 피해·웨이브 대기, 드랍 천장 등 밸런스 수치를 한곳에 모은다.
 [CreateAssetMenu(menuName = "Data/GameBalance")]
 public class GameBalanceSO : ScriptableObject
 {
@@ -9,6 +10,8 @@ public class GameBalanceSO : ScriptableObject
 
     [Header("인벤토리")]
     [field: SerializeField] public int TrayCapacity { get; private set; } = 7;
+    [field: SerializeField] public int TrayWarningCount { get; private set; } = 5;
+    [field: SerializeField] public RarityType DiscardConfirmRarity { get; private set; } = RarityType.RARE;
     [field: SerializeField] public int MaxUnitsPerWeapon { get; private set; } = 4;
 
     [Header("전투")]

@@ -1,6 +1,6 @@
 # 02. 격자 화면·드래그 (F05·F06)
 
-> 기획서 1.1, 3장, 5장 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(구현됨: F05·F06)** — 교체·대기 슬롯·휴지통 드롭은 F10.
+> 기획서 1.1, 3장, 5장 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(구현됨: F05·F06)** — 교체·대기 슬롯·휴지통 드롭은 F10b에서 추가([04_acquire_tray.md](04_acquire_tray.md)).
 
 ## F05 범위: 격자 표시
 Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·드래그·표식 표시는 포함하지 않는다.
@@ -8,7 +8,7 @@ Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·�
 ### 구성
 | 타입 | 위치 | 역할 |
 |---|---|---|
-| `InventorySystem` | `Systems/` | 격자 소유, 시작 배치 적용, 빙고→시너지 계산, `OnLayoutChanged(LayoutSnapshot)` 발행(F05는 읽기 전용, F06에서 `TryMove` 추가, 교체·획득은 F10) |
+| `InventorySystem` | `Systems/` | 격자 소유, 시작 배치 적용, 빙고→시너지 계산, `OnLayoutChanged(LayoutSnapshot)` 발행(F05는 읽기 전용, F06에서 `TryMove` 추가, F10a에서 `Acquire`·대기 슬롯 추가, 교체는 F10b) |
 | `LayoutSnapshot` | `Logic/` | `Grid`(`GridModel.Clone()`), `Synergy`, `Bingo` — 구독자는 복제본만 읽는다 |
 | `StartingLayoutSO`, `StartingPlacement` | `Data/` | 잠긴 칸 목록과 시작 배치 목록 |
 | `GridUI` | `UI/` | 스냅샷을 받아 셀 색과 이름 라벨을 그린다. 계산 없음 |
@@ -38,7 +38,7 @@ Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·�
 - **집기 기준**: 클릭한 셀이 "잡은 셀". 아이템 위치 = 커서 셀 − (회전된 모양에서 잡은 셀의 로컬 좌표). 회전해도 같은 식이라 잡은 셀을 축으로 돈다(`DragSession`).
 - **실제 상태는 놓을 때까지 불변**: 드래그 중에는 미리보기만 바뀌고 격자·유닛은 그대로. 원래 자리는 어둡게 표시.
 - **판정**: `GridModel.Clone()`에서 드래그 아이템을 뺀 복제본에 `Check`. 모든 칸이 빈칸(또는 자기 자리)이면 초록, 격자 밖·잠긴 칸·아이템 겹침은 빨강.
-- **교체는 F10으로 보류**: 아이템 1개와 겹치는 위치(`REPLACE`)도 불가(빨강, "교체는 아직 지원하지 않음")로 처리하고 원위치한다.
+- **교체(F10b에서 활성화)**: F06 시점에는 아이템 1개와 겹치는 위치(`REPLACE`)를 불가로 처리했다. F10b부터는 대기 슬롯에 자리가 있으면 교체하고 밀려난 아이템은 대기 슬롯으로 간다(가득 차면 불가, "대기 슬롯이 가득 참"). 규칙은 [04_acquire_tray.md](04_acquire_tray.md).
 - **표시**: 초록/빨강 청크(격자 안 셀만), 반투명 고스트(격자 밖 포함), 원래 자리 어두운 표시, 유물 표식 글자(무기에 닿으면 +초록/−빨강, 닿지 않으면 회색, 격자 밖은 숨김), 정보 문구(무기 → 직업 ×인원, 공격 방식 이름, 불가 사유). **모든 무기의 인원 변화량(`궁수 ×3 → ×1 (-2)`)은 F09부터 부대 패널이 표시**한다.
 - **인원 변화량**은 `SynergyResolver`를 후보 배치로 다시 돌려 구한다(팝업·전투와 같은 계산 출처).
 - **확정**: `InventorySystem.TryMove(instanceId, position, rotation)`가 이동 후 `Recalculate()` → `OnLayoutChanged` 발행. 같은 위치·회전이면 이벤트 없음.
@@ -56,7 +56,7 @@ Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·�
 ### 씬
 `--- SYSTEMS ---` › `DragDropSystem`(`InventorySystem`·`GridUI` 참조) / `Canvas` › `GridPanel` › `PreviewOverlay`(`PlacementPreviewUI`, `GridUI`·정보 텍스트 참조) / `Canvas` › `PreviewInfoText`(격자 오른쪽 임시 문구, F09 부대 패널이 생기면 옮김).
 
-## 미구현 (F10 이후)
-- 교체(주황 외곽선), 대기 슬롯·휴지통 드롭, 새 아이템 획득 드래그
+## 미구현
 - 아이템 팝업·강조(F12)
+- (F10b에서 완료) 교체, 대기 슬롯·휴지통 드롭
 - (F09에서 완료) 창 열림/닫힘과의 드래그 취소 연동

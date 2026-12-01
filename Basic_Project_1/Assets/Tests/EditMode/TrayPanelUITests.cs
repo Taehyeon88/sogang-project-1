@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+//F10a TrayPanelUI 검증. 슬롯·휴지통 칸 생성, 이름·색 표시, 빈 슬롯, 갱신 시 중복 없음, 구독 대칭, 표시/숨김을 확인한다.
+public class TrayPanelUITests
+{
+    private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
+
+    private readonly List<GameObject> created = new();
+    private TrayPanelUI panel;
+
+    [SetUp]
+    public void SetUp()
+    {
+        GameObject go = new("TrayPanelUITest", typeof(RectTransform));
+        created.Add(go);
+        panel = go.AddComponent<TrayPanelUI>();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        foreach (GameObject go in created)
+        {
+            if (go != null) Object.DestroyImmediate(go);
+        }
+        created.Clear();
+    }
+
+    private static ItemDataSO[] Slots(int capacity, params ItemDataSO[] items)
+    {
+        ItemDataSO[] slots = new ItemDataSO[capacity];
+        for (int i = 0; i < items.Length; i++) slots[i] = items[i];
+        return slots;
+    }
+
+    private static WeaponItemSO Named(string name, Color color)
+    {
+        return TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: name, tint: color);
+    }
+
+    [Test]
+    public void 슬롯_칸과_휴지통_칸이_만들어진다()
+    {
+        panel.Render(Slots(7));
+
+        Assert.AreEqual(7, panel.SlotCount);
+        Assert.IsTrue(panel.HasTrash);
+    }
+
+    [Test]
+    public void 아이템_이름과_색이_표시되고_빈_슬롯은_비어_있다()
+    {
+        panel.Render(Slots(7, Named("활", Color.red)));
+
+        Assert.AreEqual("활", panel.GetSlotText(0));
+        Assert.AreEqual(Color.red, panel.GetSlotColor(0));
+        Assert.AreEqual(string.Empty, panel.GetSlotText(1));
+        Assert.AreNotEqual(Color.red, panel.GetSlotColor(1));
+    }
+
+    [Test]
+    public void 다시_그려도_칸이_중복_생성되지_않는다()
+    {
+        panel.Render(Slots(7));
+        panel.Render(Slots(7, Named("활", Color.red)));
+        panel.Render(Slots(7));
+
+        Assert.AreEqual(7, panel.SlotCount);
+        Assert.AreEqual(string.Empty, panel.GetSlotText(0));
+        Assert.AreEqual(1 + 7 + 1, panel.transform.childCount);
+    }
+
+    [Test]
+    public void SetVisible은_활성_상태를_바꾼다()
+    {
+        panel.SetVisible(false);
+        Assert.IsFalse(panel.gameObject.activeSelf);
+
+        panel.SetVisible(true);
+        Assert.IsTrue(panel.gameObject.activeSelf);
+    }
+
+    [Test]
+    public void 켜지면_현재_대기_상태로_그리고_이후_변경을_따라간다_끄면_구독이_해제된다()
+    {
+        GameObject inventoryObject = new("InventoryForTrayPanel");
+        created.Add(inventoryObject);
+        InventorySystem inventory = inventoryObject.AddComponent<InventorySystem>();
+        SerializedObject inventorySo = new(inventory);
+        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
+        inventorySo.ApplyModifiedPropertiesWithoutUndo();
+        inventory.Initialize();
+
+        SerializedObject panelSo = new(panel);
+        panelSo.FindProperty("inventory").objectReferenceValue = inventory;
+        panelSo.ApplyModifiedPropertiesWithoutUndo();
+
+        TestLifecycle.Enable(panel);
+        Assert.AreEqual(7, panel.SlotCount);
+
+        List<ItemDataSO> fillers = new();
+        for (int i = 0; i < 64; i++) fillers.Add(Named("채움", Color.white));
+        inventory.Acquire(fillers);
+        inventory.Acquire(new ItemDataSO[] { Named("활", Color.red) });
+        Assert.AreEqual("활", panel.GetSlotText(0));
+
+        TestLifecycle.Disable(panel);
+        inventory.Acquire(new ItemDataSO[] { Named("검", Color.blue) });
+        Assert.AreEqual(string.Empty, panel.GetSlotText(1));
+    }
+
+    //화면 좌표 판정·강조 (F10b)
+    //패널을 (0,0) 왼쪽 위 기준으로 두면 캔버스 없이도 로컬=화면 좌표로 계산된다
+    private void PlacePanelAtOrigin()
+    {
+        RectTransform rect = (RectTransform)panel.transform;
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(330f, 400f);
+    }
+
+    //슬롯 i의 중심 화면 좌표(패딩 20, 제목 50, 칸 140×70, 간격 10, 2열)
+    private static Vector2 SlotCenter(int index)
+    {
+        float x = 20f + (index % 2) * 150f + 70f;
+        float yFromTop = 20f + 50f + (index / 2) * 80f + 35f;
+        return new Vector2(x, -yFromTop);
+    }
+
+    [Test]
+    public void 화면_좌표가_슬롯_칸_위면_그_슬롯으로_판정한다()
+    {
+        PlacePanelAtOrigin();
+        panel.Render(Slots(7));
+
+        bool hit = panel.TryGetTargetAtScreenPoint(SlotCenter(3), out DropTarget target);
+
+        Assert.IsTrue(hit);
+        Assert.AreEqual(DropTargetType.TRAY_SLOT, target.Type);
+        Assert.AreEqual(3, target.SlotIndex);
+    }
+
+    [Test]
+    public void 화면_좌표가_휴지통_칸_위면_휴지통으로_판정한다()
+    {
+        PlacePanelAtOrigin();
+        panel.Render(Slots(7));
+
+        bool hit = panel.TryGetTargetAtScreenPoint(SlotCenter(7), out DropTarget target);
+
+        Assert.IsTrue(hit);
+        Assert.AreEqual(DropTargetType.TRASH, target.Type);
+    }
+
+    [Test]
+    public void 칸_밖이거나_패널이_꺼져_있으면_판정이_실패한다()
+    {
+        PlacePanelAtOrigin();
+        panel.Render(Slots(7));
+
+        Assert.IsFalse(panel.TryGetTargetAtScreenPoint(new Vector2(-500f, 500f), out DropTarget outside));
+        Assert.AreEqual(DropTargetType.NONE, outside.Type);
+
+        panel.SetVisible(false);
+        Assert.IsFalse(panel.TryGetTargetAtScreenPoint(SlotCenter(0), out _));
+    }
+
+    [Test]
+    public void 놓을_칸_강조는_가능_초록_확인_주황_불가_빨강이다()
+    {
+        panel.Render(Slots(7));
+
+        panel.SetDropHighlight(DropTarget.TraySlot(2), true, false);
+        Color valid = panel.GetSlotOverlayColor(2);
+        panel.SetDropHighlight(DropTarget.TraySlot(2), true, true);
+        Color confirm = panel.GetSlotOverlayColor(2);
+        panel.SetDropHighlight(DropTarget.TraySlot(2), false, false);
+        Color invalid = panel.GetSlotOverlayColor(2);
+
+        Assert.Greater(valid.g, valid.r);
+        Assert.Greater(confirm.r, confirm.g);
+        Assert.Greater(confirm.g, confirm.b);
+        Assert.Greater(invalid.r, invalid.g);
+        Assert.IsTrue(panel.IsSlotOverlayVisible(2));
+        Assert.IsFalse(panel.IsSlotOverlayVisible(1));
+    }
+
+    [Test]
+    public void 휴지통_강조는_휴지통_오버레이만_켠다()
+    {
+        panel.Render(Slots(7));
+
+        panel.SetDropHighlight(DropTarget.Trash, true, true);
+
+        Assert.IsTrue(panel.IsTrashOverlayVisible);
+        Assert.IsFalse(panel.IsSlotOverlayVisible(0));
+
+        panel.SetDropHighlight(DropTarget.Grid(new Vector2Int(1, 1)), false, false);
+        Assert.IsFalse(panel.IsTrashOverlayVisible);
+    }
+
+    [Test]
+    public void 집은_슬롯은_어둡게_표시되고_해제하면_사라진다()
+    {
+        panel.Render(Slots(7));
+
+        panel.SetSourceDim(4);
+        Assert.IsTrue(panel.IsSlotOverlayVisible(4));
+        Assert.AreEqual(0f, panel.GetSlotOverlayColor(4).r);
+
+        panel.ClearHighlights();
+        Assert.IsFalse(panel.IsSlotOverlayVisible(4));
+    }
+}

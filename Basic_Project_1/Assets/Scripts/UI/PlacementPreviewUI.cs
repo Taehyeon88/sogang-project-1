@@ -19,6 +19,7 @@ public class PlacementPreviewUI : MonoBehaviour
     [Header("색")]
     [SerializeField] private Color validColor = new Color(0.2f, 0.9f, 0.3f, 0.45f);
     [SerializeField] private Color invalidColor = new Color(0.95f, 0.2f, 0.2f, 0.45f);
+    [SerializeField] private Color replaceColor = new Color(1f, 0.6f, 0.1f, 0.5f);
     [SerializeField] private Color originColor = new Color(0f, 0f, 0f, 0.55f);
     [SerializeField] private Color markerPlusColor = new Color(0.1f, 0.85f, 0.2f, 1f);
     [SerializeField] private Color markerMinusColor = new Color(0.95f, 0.15f, 0.15f, 1f);
@@ -65,20 +66,34 @@ public class PlacementPreviewUI : MonoBehaviour
         SyncRect();
 
         bool valid = preview.CanDrop;
-        Color zoneColor = valid ? validColor : invalidColor;
+        Color zoneColor = !valid ? invalidColor : preview.IsReplace ? replaceColor : validColor;
 
+        //대기 슬롯에서 집은 아이템은 격자에 원래 자리가 없다
         List<(Vector2Int cell, Color color)> origins = new();
-        foreach (Vector2Int cell in preview.Original.GetOccupiedCells()) origins.Add((cell, originColor));
+        if (!preview.FromTray)
+        {
+            foreach (Vector2Int cell in preview.Original.GetOccupiedCells()) origins.Add((cell, originColor));
+        }
         ActiveOriginCount = ApplyImages(originImages, originRoot, origins);
 
         List<(Vector2Int cell, Color color)> chunks = new();
         List<(Vector2Int cell, Color color)> ghosts = new();
         Color ghostColor = valid ? GetTint(preview.Original) : invalidColor;
         ghostColor.a = ghostAlpha;
+        HashSet<Vector2Int> chunkCells = new();
         foreach (Vector2Int cell in preview.CandidateCells)
         {
             ghosts.Add((cell, ghostColor));
-            if (gridUI.IsInside(cell)) chunks.Add((cell, zoneColor));
+            if (gridUI.IsInside(cell) && chunkCells.Add(cell)) chunks.Add((cell, zoneColor));
+        }
+
+        //교체하면 밀려날 아이템의 칸도 같은 주황으로 칠한다
+        if (valid && preview.IsReplace && preview.Displaced != null)
+        {
+            foreach (Vector2Int cell in preview.Displaced.GetOccupiedCells())
+            {
+                if (gridUI.IsInside(cell) && chunkCells.Add(cell)) chunks.Add((cell, zoneColor));
+            }
         }
         ActiveChunkCount = ApplyImages(chunkImages, chunkRoot, chunks);
         ActiveGhostCount = ApplyImages(ghostImages, ghostRoot, ghosts);
@@ -255,6 +270,11 @@ public class PlacementPreviewUI : MonoBehaviour
             return builder.ToString();
         }
 
+        if (preview.IsReplace && preview.Displaced != null)
+        {
+            builder.AppendLine($"교체: {GetItemName(preview.Displaced)} → 대기 슬롯");
+        }
+
         WeaponSynergy self = preview.CandidateSynergy;
         if (self != null)
         {
@@ -272,7 +292,7 @@ public class PlacementPreviewUI : MonoBehaviour
             case PlaceCheckType.OUT_OF_BOUNDS: return "격자 밖";
             case PlaceCheckType.LOCKED: return "잠긴 칸";
             case PlaceCheckType.OVERLAP: return "아이템 여러 개와 겹침";
-            case PlaceCheckType.REPLACE: return "교체는 아직 지원하지 않음";
+            case PlaceCheckType.REPLACE: return "대기 슬롯이 가득 참";
             default: return string.Empty;
         }
     }

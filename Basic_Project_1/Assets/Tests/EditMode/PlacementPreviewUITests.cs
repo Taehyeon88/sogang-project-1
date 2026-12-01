@@ -69,13 +69,13 @@ public class PlacementPreviewUITests
     }
 
     //활(2×2)이 (3,3), 유물이 (6,6)에 있는 배치에서 드래그 미리보기를 만든다
-    private static PlacementPreview PreviewOf(int draggedId, Vector2Int grabbed, Vector2Int cursor)
+    private static PlacementPreview PreviewOf(int draggedId, Vector2Int grabbed, Vector2Int cursor, bool trayHasRoom = false)
     {
         GridModel grid = new(8, 8);
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1)), 6, 6);
         DragSession session = new(Snapshot(grid), draggedId, grabbed);
-        return session.Preview(cursor, maxUnits);
+        return session.Preview(cursor, maxUnits, trayHasRoom);
     }
 
     [Test]
@@ -106,7 +106,33 @@ public class PlacementPreviewUITests
         StringAssert.Contains("격자 밖", previewUI.InfoMessage);
 
         previewUI.Show(PreviewOf(1, new Vector2Int(3, 3), new Vector2Int(6, 6)));
-        StringAssert.Contains("교체", previewUI.InfoMessage);
+        StringAssert.Contains("대기 슬롯이 가득 참", previewUI.InfoMessage);
+    }
+
+    [Test]
+    public void 교체가_허용되면_주황_청크가_밀려날_아이템_칸까지_칠해지고_교체_문구가_나온다()
+    {
+        //유물(6,6)을 활(3,3) 위로: 후보 1칸 + 밀려날 활 4칸 중 겹치는 1칸 = 청크 4칸
+        previewUI.Show(PreviewOf(2, new Vector2Int(6, 6), new Vector2Int(3, 3), true));
+
+        Assert.AreEqual(4, previewUI.ActiveChunkCount);
+        Color color = previewUI.GetChunkColor(0);
+        Assert.Greater(color.r, color.g);
+        Assert.Greater(color.g, color.b);
+        StringAssert.Contains("교체: 활 → 대기 슬롯", previewUI.InfoMessage);
+    }
+
+    [Test]
+    public void 대기_슬롯에서_집은_아이템은_원래_자리_어둡게_표시가_없다()
+    {
+        GridModel grid = new(8, 8);
+        Put(grid, 1, Bow(), 3, 3);
+        DragSession session = new(Snapshot(grid), Bow(), 0);
+
+        previewUI.Show(session.Preview(new Vector2Int(0, 0), maxUnits));
+
+        Assert.AreEqual(0, previewUI.ActiveOriginCount);
+        Assert.AreEqual(4, previewUI.ActiveChunkCount);
     }
 
     [Test]
