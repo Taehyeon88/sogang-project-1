@@ -118,6 +118,19 @@ public class TrayPanelUI : MonoBehaviour
         return false;
     }
 
+    //대기 슬롯 칸의 화면 사각형(팝업 위치용). 범위 밖이면 빈 사각형
+    public Rect GetSlotScreenRect(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= slotImages.Count) return default(Rect);
+
+        Vector3[] corners = new Vector3[4];
+        ((RectTransform)slotImages[slotIndex].transform).GetWorldCorners(corners);
+        Camera eventCamera = GetEventCamera();
+        Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[0]);
+        Vector2 topRight = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[2]);
+        return Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
+    }
+
     //놓을 칸 강조(대기 슬롯·휴지통만 의미 있음). 가능=초록, 확인 필요=주황, 불가=빨강
     public void SetDropHighlight(DropTarget dropTarget, bool valid, bool needsConfirm)
     {

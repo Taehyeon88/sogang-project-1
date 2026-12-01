@@ -89,7 +89,7 @@ public class BattleSystem : Singleton<BattleSystem>
         elapsed += dt;
         foreach (UnitView unit in units)
         {
-            StepUnit(unit.Actor, dt);
+            StepUnit(unit, dt);
         }
         RefreshViews(units);
 
@@ -116,8 +116,9 @@ public class BattleSystem : Singleton<BattleSystem>
         }
     }
 
-    private void StepUnit(CombatActor actor, float dt)
+    private void StepUnit(UnitView unit, float dt)
     {
+        CombatActor actor = unit.Actor;
         CombatActor target = TargetSelector.FindNearest(actor, enemyActors);
         if (target == null) return;
 
@@ -128,7 +129,7 @@ public class BattleSystem : Singleton<BattleSystem>
         OnUnitDamaged?.Invoke(result.AppliedDamage);
 
         EnemyView enemyView = enemyByActor[target];
-        enemyView.ShowDamage(result.Damage);
+        enemyView.ShowDamage(result.Damage, unit.IsAttackBuffed);
         if (result.TargetKilled) OnEnemyKilled?.Invoke(enemyView);
     }
 

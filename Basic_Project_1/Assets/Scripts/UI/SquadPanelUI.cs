@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//부대 패널(2차 창). 무기(직업)별 색·이름·인원, 배치된 지원 아이템, 완성된 빙고 줄 수를 보여 주고, 드래그 중에는 인원 변화량을 줄 옆에 표시한다.
+//부대 패널(2차 창). 무기(직업)별 색·이름·인원, 배치된 지원 아이템, 완성된 빙고 줄 수를 보여 주고, 드래그 중에는 인원 변화량을 줄 옆에 표시한다. 줄 위 마우스 판정과 호버 강조 바도 담당한다.
 public class SquadPanelUI : MonoBehaviour
 {
     public int RowCount => activeRows;
@@ -13,6 +13,7 @@ public class SquadPanelUI : MonoBehaviour
     [Header("참조")]
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private DragDropSystem dragDrop;
+    [SerializeField] private HighlightSystem highlightSystem;
 
     [Header("레이아웃")]
     [SerializeField] private float padding = 20f;
@@ -27,7 +28,10 @@ public class SquadPanelUI : MonoBehaviour
     [SerializeField] private Color textColor = Color.white;
     [SerializeField] private string increaseColor = "#4cff6a";
     [SerializeField] private string decreaseColor = "#ff5a5a";
+    [SerializeField] private Color highlightBarColor = new Color(1f, 0.95f, 0.2f, 0.28f);
 
+    private readonly List<Image> highlightBars = new();
+    private readonly List<int> rowWeaponIds = new();
     private readonly List<Image> swatches = new();
     private readonly List<Text> rowTexts = new();
     private readonly Dictionary<int, HeadcountChange> changes = new();
@@ -38,13 +42,17 @@ public class SquadPanelUI : MonoBehaviour
     private int activeRows;
     private InventorySystem subscribedInventory;
     private DragDropSystem subscribedDrag;
+    private HighlightSystem subscribedHighlight;
+    private int highlightedWeaponId = -1;
 
     private void OnEnable()
     {
         subscribedInventory = inventory;
         subscribedDrag = dragDrop;
+        subscribedHighlight = highlightSystem;
         if (subscribedInventory != null) subscribedInventory.OnLayoutChanged += Render;
         if (subscribedDrag != null) subscribedDrag.OnPreviewChanged += ShowPreview;
+        if (subscribedHighlight != null) subscribedHighlight.OnHoverTargetChanged += OnHoverTargetChanged;
 
         if (subscribedInventory != null && subscribedInventory.Current != null) Render(subscribedInventory.Current);
     }
@@ -53,8 +61,10 @@ public class SquadPanelUI : MonoBehaviour
     {
         if (subscribedInventory != null) subscribedInventory.OnLayoutChanged -= Render;
         if (subscribedDrag != null) subscribedDrag.OnPreviewChanged -= ShowPreview;
+        if (subscribedHighlight != null) subscribedHighlight.OnHoverTargetChanged -= OnHoverTargetChanged;
         subscribedInventory = null;
         subscribedDrag = null;
+        subscribedHighlight = null;
     }
 
     //Publics
@@ -88,6 +98,42 @@ public class SquadPanelUI : MonoBehaviour
         RefreshRows();
     }
 
+    //화면 좌표가 어느 무기 줄 위인지 판정한다(패널이 꺼져 있거나 줄 밖이면 false). 사각형은 팝업 위치용
+    public bool TryGetWeaponAtScreenPoint(Vector2 screenPoint, out int weaponId, out Rect screenRect)
+    {
+        weaponId = -1;
+        screenRect = default(Rect);
+        if (!gameObject.activeInHierarchy) return false;
+
+        Camera eventCamera = GetEventCamera();
+        for (int i = 0; i < activeRows; i++)
+        {
+            RectTransform rowRect = (RectTransform)rowTexts[i].transform;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(rowRect, screenPoint, eventCamera)) continue;
+
+            Vector3[] corners = new Vector3[4];
+            rowRect.GetWorldCorners(corners);
+            Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[0]);
+            Vector2 topRight = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[2]);
+            screenRect = Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
+            weaponId = rowWeaponIds[i];
+            return true;
+        }
+        return false;
+    }
+
+    //호버 강조: 해당 무기의 줄 뒤에 노란 바를 켠다(-1이면 모두 끔)
+    public void SetHighlightedWeapon(int weaponId)
+    {
+        highlightedWeaponId = weaponId;
+        RefreshHighlight();
+    }
+
+    public bool IsRowHighlighted(int index)
+    {
+        return index < highlightBars.Count && highlightBars[index].gameObject.activeSelf;
+    }
+
     public string GetRowText(int index)
     {
         return rowTexts[index].text;
@@ -116,10 +162,12 @@ public class SquadPanelUI : MonoBehaviour
         IReadOnlyList<WeaponSynergy> weapons = lastSnapshot.Synergy.Weapons;
         while (rowTexts.Count < weapons.Count)
         {
+            highlightBars.Add(CreateHighlightBar());
             swatches.Add(CreateSwatch());
             rowTexts.Add(CreateText("Row", rowFontSize, FontStyle.Normal));
         }
 
+        rowWeaponIds.Clear();
         for (int i = 0; i < rowTexts.Count; i++)
         {
             bool active = i < weapons.Count;
@@ -127,7 +175,9 @@ public class SquadPanelUI : MonoBehaviour
             rowTexts[i].gameObject.SetActive(active);
             if (!active) continue;
 
+            rowWeaponIds.Add(weapons[i].Weapon.InstanceId);
             float y = padding + titleHeight + i * rowHeight;
+            SetTopLeft((RectTransform)highlightBars[i].transform, padding - 6f, y, 400f, rowHeight);
             SetTopLeft((RectTransform)swatches[i].transform, padding, y + (rowHeight - swatchSize) * 0.5f, swatchSize, swatchSize);
             SetTopLeft((RectTransform)rowTexts[i].transform, padding + swatchSize + 12f, y, 360f, rowHeight);
 
@@ -136,6 +186,40 @@ public class SquadPanelUI : MonoBehaviour
             rowTexts[i].text = BuildRowText(weapon);
         }
         activeRows = weapons.Count;
+        RefreshHighlight();
+    }
+
+    private void OnHoverTargetChanged(HoverTarget target)
+    {
+        SetHighlightedWeapon(target.HighlightId);
+    }
+
+    private void RefreshHighlight()
+    {
+        for (int i = 0; i < highlightBars.Count; i++)
+        {
+            bool highlighted = i < rowWeaponIds.Count && highlightedWeaponId >= 0 && rowWeaponIds[i] == highlightedWeaponId;
+            highlightBars[i].gameObject.SetActive(highlighted);
+        }
+    }
+
+    private Image CreateHighlightBar()
+    {
+        GameObject barObject = new("HighlightBar", typeof(RectTransform), typeof(Image));
+        barObject.transform.SetParent(transform, false);
+
+        Image image = barObject.GetComponent<Image>();
+        image.color = highlightBarColor;
+        image.raycastTarget = false;
+        barObject.SetActive(false);
+        return image;
+    }
+
+    private Camera GetEventCamera()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay) return null;
+        return canvas.worldCamera;
     }
 
     private void RefreshFooter()

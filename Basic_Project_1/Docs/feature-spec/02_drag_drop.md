@@ -57,6 +57,6 @@ Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·�
 `--- SYSTEMS ---` › `DragDropSystem`(`InventorySystem`·`GridUI` 참조) / `Canvas` › `GridPanel` › `PreviewOverlay`(`PlacementPreviewUI`, `GridUI`·정보 텍스트 참조) / `Canvas` › `PreviewInfoText`(격자 오른쪽 임시 문구, F09 부대 패널이 생기면 옮김).
 
 ## 미구현
-- 아이템 팝업·강조(F12)
+- (F12에서 완료) 아이템 팝업·강조 — [10_popup_highlight.md](10_popup_highlight.md)
 - (F10b에서 완료) 교체, 대기 슬롯·휴지통 드롭
 - (F09에서 완료) 창 열림/닫힘과의 드래그 취소 연동

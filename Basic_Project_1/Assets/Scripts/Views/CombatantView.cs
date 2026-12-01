@@ -21,6 +21,8 @@ public abstract class CombatantView : MonoBehaviour
     private const float popupRise = 0.5f;
 
     private static readonly Color hpBackColor = new Color(0.08f, 0.08f, 0.08f, 1f);
+    private static readonly Color damageColor = new Color(1f, 0.92f, 0.3f, 1f);
+    private static readonly Color buffedDamageColor = new Color(1f, 0.5f, 0.12f, 1f);
 
     private Transform visualRoot;
     private SpriteRenderer body;
@@ -44,13 +46,19 @@ public abstract class CombatantView : MonoBehaviour
         SetVisible(Actor.IsAlive);
     }
 
-    //피격 표시: 0.1초 흰색 깜빡임 + 위로 떠오르는 피해 숫자(재생은 Play 모드에서만)
-    public void ShowDamage(float damage)
+    //피해 숫자 색. 공격자가 시너지로 공격력이 오른 유닛이면 버프 색
+    public static Color GetDamageColor(bool buffed)
+    {
+        return buffed ? buffedDamageColor : damageColor;
+    }
+
+    //피격 표시: 0.1초 흰색 깜빡임 + 위로 떠오르는 피해 숫자(재생은 Play 모드에서만). buffed면 숫자를 버프 색으로 표시
+    public void ShowDamage(float damage, bool buffed = false)
     {
         if (!Application.isPlaying) return;
 
         StartCoroutine(FlashRoutine());
-        StartCoroutine(PopupRoutine(Mathf.RoundToInt(damage)));
+        StartCoroutine(PopupRoutine(Mathf.RoundToInt(damage), buffed));
     }
 
     //Protecteds
@@ -105,10 +113,10 @@ public abstract class CombatantView : MonoBehaviour
         body.color = baseColor;
     }
 
-    private IEnumerator PopupRoutine(int amount)
+    private IEnumerator PopupRoutine(int amount, bool buffed)
     {
         TextMesh popup = PlaceholderSprites.CreateText(transform, "Damage", amount.ToString(), 0.04f,
-            new Color(1f, 0.92f, 0.3f, 1f), 10);
+            GetDamageColor(buffed), 10);
         popup.transform.localPosition = new Vector3(0f, bodyHeight + hpBarGap + nameGap + 0.2f, 0f);
 
         Vector3 start = popup.transform.localPosition;

@@ -130,6 +130,29 @@ public class GridUI : MonoBehaviour
         return IsInside(cell);
     }
 
+    //아이템이 차지한 셀 전체를 감싸는 화면 사각형(팝업 위치용)
+    public Rect GetItemScreenRect(PlacedItem item)
+    {
+        RectTransform root = (RectTransform)transform;
+        Vector2 origin = Vector2.Scale(root.rect.size, root.pivot);
+        Camera eventCamera = GetEventCamera();
+        Vector2 min = new(float.MaxValue, float.MaxValue);
+        Vector2 max = new(float.MinValue, float.MinValue);
+
+        foreach (Vector2Int cell in item.GetOccupiedCells())
+        {
+            for (int corner = 0; corner < 4; corner++)
+            {
+                Vector2 offset = new((corner & 1) * cellSize, ((corner >> 1) & 1) * cellSize);
+                Vector2 local = CellToAnchoredPosition(cell) + offset - origin;
+                Vector2 screen = RectTransformUtility.WorldToScreenPoint(eventCamera, root.TransformPoint(local));
+                min = Vector2.Min(min, screen);
+                max = Vector2.Max(max, screen);
+            }
+        }
+        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+    }
+
     //Privates
     private Camera GetEventCamera()
     {

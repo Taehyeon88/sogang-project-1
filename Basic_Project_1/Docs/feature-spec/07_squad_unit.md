@@ -1,6 +1,6 @@
 # 07. 부대·유닛 연동 (F08)
 
-> 기획서 6.3~6.4, 8.2 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(일부 구현됨: F08 범위)** — 부대 패널 UI(F09), 격자↔유닛 강조(F12)는 이후.
+> 기획서 6.3~6.4, 8.2 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(구현됨: F08 + F12 강조·버프 연동)** — 부대 패널 UI는 F09, 강조·빙고 버프 효과·공격력 버프 플래그는 [10_popup_highlight.md](10_popup_highlight.md).
 
 ## 범위
 격자 레이아웃이 바뀔 때마다(`OnLayoutChanged`) 무기별 `SynergyResult`와 살아 있는 유닛을 맞춘다. F07의 "웨이브 시작 때마다 유닛 재생성"을 대체하며, 웨이브 도중에도 배치 변경이 즉시 유닛에 반영된다.
@@ -26,7 +26,8 @@
 | `SquadMember`, `SquadSpawn`, `SquadUpdate`, `SquadPlan` | `Logic/` | 재구성 입력·결과 데이터 |
 | `CombatActor.UpdateStats`, `HasStats` | `Logic/` | 체력 비율을 유지한 스탯 갱신, 변경 여부 판정 |
 | `SquadSystem` | `Systems/` | 유닛 목록 소유. `OnLayoutChanged` 구독(`OnEnable`/`OnDisable` 대칭), `Apply(snapshot)`, `ResetUnits()` |
-| `UnitView.SourceWeaponId`, `PlayChangeGlow()` | `Views/` | 격자↔유닛 연결 키(F12 강조에서 사용), 발광 연출 |
+| `UnitView.SourceWeaponId`, `PlayChangeGlow()` | `Views/` | 격자↔유닛 연결 키(F12 강조에서 사용), 발광 연출. F12에서 `SetHighlighted`, `PlayBuffEffect`, `SetAttackBuffed`/`IsAttackBuffed`, `ContainsWorldPoint`, `GetScreenRect` 추가 |
+| `SquadSystem` (F12 확장) | `Systems/` | `HighlightSystem` 구독: 호버한 무기의 유닛 강조, 빙고 완성 시 모든 유닛 버프 효과, 스폰·스탯 갱신 때 공격력 버프 플래그(`FinalStats.Attack > BaseStats.Attack`) |
 | `BattleSystem` | `Systems/` | `SquadSystem.Units`를 읽어 전투 진행, 웨이브 시작 시 `squad.ResetUnits()` 호출 |
 
 ## 씬
@@ -38,4 +39,4 @@
 
 ## 미결·후속
 - F09: 부대 패널(`SquadPanelUI`)에 인원·빙고 줄 수 표시, 창 열림 시 일시정지.
-- F12: `SourceWeaponId` 기반 격자↔유닛↔패널 3자 강조.
+- (F12에서 완료) `SourceWeaponId` 기반 격자↔유닛↔패널 3자 강조.

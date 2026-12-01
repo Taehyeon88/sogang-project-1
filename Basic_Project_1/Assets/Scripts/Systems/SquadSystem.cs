@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 바뀐 유닛은 발광시킨다.
+//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 바뀐 유닛은 발광시키고, 호버 강조·빙고 완성 버프 효과를 유닛에 전달하며, 공격력 버프 여부를 유닛에 기록한다.
 public class SquadSystem : Singleton<SquadSystem>
 {
     public IReadOnlyList<UnitView> Units => units;
@@ -9,6 +9,7 @@ public class SquadSystem : Singleton<SquadSystem>
 
     [Header("참조")]
     [SerializeField] private InventorySystem inventory;
+    [SerializeField] private HighlightSystem highlight;
     [SerializeField] private Transform viewRoot;
 
     [Header("월드 배치")]
@@ -18,9 +19,18 @@ public class SquadSystem : Singleton<SquadSystem>
 
     private readonly List<UnitView> units = new();
     private InventorySystem subscribed;
+    private HighlightSystem subscribedHighlight;
+    private int highlightedWeaponId = -1;
 
     private void OnEnable()
     {
+        subscribedHighlight = highlight;
+        if (subscribedHighlight != null)
+        {
+            subscribedHighlight.OnHoverTargetChanged += OnHoverTargetChanged;
+            subscribedHighlight.OnBingoCompleted += OnBingoCompleted;
+        }
+
         subscribed = inventory;
         if (subscribed == null) return;
 
@@ -30,6 +40,13 @@ public class SquadSystem : Singleton<SquadSystem>
 
     private void OnDisable()
     {
+        if (subscribedHighlight != null)
+        {
+            subscribedHighlight.OnHoverTargetChanged -= OnHoverTargetChanged;
+            subscribedHighlight.OnBingoCompleted -= OnBingoCompleted;
+        }
+        subscribedHighlight = null;
+
         if (subscribed != null) subscribed.OnLayoutChanged -= Apply;
         subscribed = null;
     }
@@ -80,6 +97,7 @@ public class SquadSystem : Singleton<SquadSystem>
 
             UnitView view = viewByActor[update.Member.Actor];
             view.Actor.UpdateStats(update.Synergy.FinalStats, update.Synergy.DamageMultiplier);
+            view.SetAttackBuffed(IsAttackBuffed(update.Synergy));
             view.Refresh();
             view.PlayChangeGlow();
         }
@@ -101,10 +119,34 @@ public class SquadSystem : Singleton<SquadSystem>
 
                 UnitView view = CreateView();
                 view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);
+                view.SetAttackBuffed(IsAttackBuffed(spawn.Synergy));
+                view.SetHighlighted(highlightedWeaponId >= 0 && view.SourceWeaponId == highlightedWeaponId);
                 units.Add(view);
                 view.PlayChangeGlow();
             }
         }
+    }
+
+    //시너지로 공격력이 기본보다 오른 무기인지
+    private static bool IsAttackBuffed(WeaponSynergy synergy)
+    {
+        return synergy.FinalStats.Attack > synergy.BaseStats.Attack + 0.0001f;
+    }
+
+    //호버 대상의 원본 무기에서 나온 유닛만 강조한다(대상이 없거나 대기 슬롯이면 모두 해제)
+    private void OnHoverTargetChanged(HoverTarget target)
+    {
+        highlightedWeaponId = target.HighlightId;
+        foreach (UnitView unit in units)
+        {
+            unit.SetHighlighted(highlightedWeaponId >= 0 && unit.SourceWeaponId == highlightedWeaponId);
+        }
+    }
+
+    //빙고 줄이 새로 완성되면 모든 유닛에 버프 효과를 재생한다
+    private void OnBingoCompleted(IReadOnlyList<BingoLine> lines)
+    {
+        foreach (UnitView unit in units) unit.PlayBuffEffect();
     }
 
     private UnitView CreateView()

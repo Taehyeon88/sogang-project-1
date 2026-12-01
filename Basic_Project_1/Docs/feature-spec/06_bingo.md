@@ -3,7 +3,7 @@
 > 기획서 7.4, 3.1 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(구현됨)** — EditMode 테스트 18개(BingoEvaluator 16, 에셋 2) 통과
 
 ## 범위
-격자의 줄 완성 판정과 줄 수별 전체 % 버프 계산(순수 Logic + 규칙 SO). 줄이 빛나는 연출과 부대 패널 표시는 F05/F09/F12가 이 결과를 읽어 처리한다.
+격자의 줄 완성 판정과 줄 수별 전체 % 버프 계산(순수 Logic + 규칙 SO). 줄이 빛나는 연출(F12 `GridHighlightUI`)과 부대 패널 표시(F09)는 이 결과를 읽어 처리한다. 새로 완성된 줄은 `BingoDiff`로 구해 `HighlightSystem.OnBingoCompleted`로 알린다([10_popup_highlight.md](10_popup_highlight.md)).
 
 ## 규칙
 - **판정 대상**: 가로 `Height`줄 + 세로 `Width`줄 + 대각선. 8×8이면 최대 18줄.

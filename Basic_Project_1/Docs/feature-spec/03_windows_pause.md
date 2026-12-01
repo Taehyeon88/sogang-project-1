@@ -37,4 +37,4 @@
 
 ## 미결·후속
 - F10a에서 [대기] 버튼·대기 패널·대기 배지를 추가했다. 휴지통 동작과 교체 드롭은 F10b.
-- F12: 격자↔유닛↔패널 3자 강조(`SourceWeaponId`), 팝업(호버는 이번에 추가한 EventSystem 사용).
+- (F12에서 완료) 격자↔유닛↔패널 3자 강조(`SourceWeaponId`)와 팝업. 호버는 EventSystem 이벤트가 아니라 `Mouse.current` 폴링으로 판정한다([10_popup_highlight.md](10_popup_highlight.md)).

@@ -14,6 +14,7 @@
 - **유닛 공급(F08에서 교체됨)**: 유닛은 `SquadSystem`이 소유하고 레이아웃이 바뀔 때마다 즉시 맞춘다([07_squad_unit.md](07_squad_unit.md)). `BattleSystem`은 `SquadSystem.Units`를 읽고 웨이브 시작 시 `squad.ResetUnits()`만 호출한다. (F07 시점에는 웨이브 시작 때마다 스냅샷으로 유닛을 새로 만들었다.)
 - **웨이브 흐름**: `ENGAGE`(전투) → 적 전멸 → 로그·이벤트 → `COLLECT`(드랍 회수, F11) → `NEXT`(`GameBalanceSO.WaveDelay` 대기) → 다음 웨이브(유닛 재구성, 체력·위치 초기화). `BattleSystem.loot`가 비어 있으면 `COLLECT`를 건너뛴다. 새 웨이브 시작 시 `OnWaveStarted(int)` 발행. `SPAWN`/`CLEAR`는 즉시 지나가는 순간이라 상태로 만들지 않았다.
 - **집계**: 총 피해량 = 실제로 깎인 체력의 합(초과 피해 제외), 처치 시간 = 웨이브 시작~전멸(scaled time). 로그: `[Battle] 웨이브 n 클리어 — 총 피해량 …, 처치 시간 …초, 유닛 …명`.
+- **버프 받은 피해 숫자(F12)**: 시너지로 공격력이 기본보다 오른 유닛(`UnitView.IsAttackBuffed`)이 낸 피해 숫자는 기본 노랑과 다른 주황으로 표시한다(`ShowDamage(damage, buffed)`, 색은 `CombatantView.GetDamageColor`). 자세한 내용은 [10_popup_highlight.md](10_popup_highlight.md).
 - 시간은 scaled time이라 F09의 일시정지와 연동된다.
 - 유닛이 없거나 적이 없으면 웨이브는 끝나지 않는다. 유닛이 0명이던 웨이브도 배치 변경으로 유닛이 생기면 그때부터 진행된다(F08).
 
