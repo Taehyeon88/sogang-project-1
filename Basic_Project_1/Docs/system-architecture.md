@@ -138,4 +138,4 @@ WindowSystem ──Pause──▶ BattleSystem
 
 ## 7. 구현 순서
 
-기능(F) 단위로 하나씩 계획 → 개발한다. 기능 목록, 선행 관계, 권장 순서, 진행 절차는 [task-list.md](task-list.md) 참고.
+기능(F) 단위로 하나씩 계획 → 개발한다. (`InventorySystem`은 F05에서 읽기 전용(격자 소유·시작 배치·`OnLayoutChanged` 발행)으로 먼저 도입했고, F06에서 배치·교체를 추가한다.) 기능 목록, 선행 관계, 권장 순서, 진행 절차는 [task-list.md](task-list.md) 참고.

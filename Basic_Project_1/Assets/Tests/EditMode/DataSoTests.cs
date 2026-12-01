@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -105,5 +106,36 @@ public class DataSoTests
         Assert.AreEqual(15f, banner.Buffs[0].Percent);
         Assert.AreEqual(StatType.ATTACK_SPEED, banner.Buffs[1].Stat);
         Assert.AreEqual(10f, banner.Buffs[1].Percent);
+    }
+
+    [Test]
+    public void 빙고_규칙은_기획서_초안_단계를_가진다()
+    {
+        BingoRuleSO rule = Load<BingoRuleSO>("BingoRule.asset");
+
+        Assert.AreEqual(4, rule.Tiers.Count);
+        BingoTier top = rule.Tiers[3];
+        Assert.AreEqual(4, top.Lines);
+        Assert.AreEqual(StatType.ATTACK, top.Buffs[0].Stat);
+        Assert.AreEqual(20f, top.Buffs[0].Percent);
+        Assert.AreEqual(StatType.ATTACK_SPEED, top.Buffs[1].Stat);
+        Assert.AreEqual(10f, top.Buffs[1].Percent);
+        Assert.AreEqual(1, rule.ExtraLineBuffs.Count);
+        Assert.AreEqual(StatType.ATTACK, rule.ExtraLineBuffs[0].Stat);
+        Assert.AreEqual(5f, rule.ExtraLineBuffs[0].Percent);
+    }
+
+    [Test]
+    public void 빙고_규칙_에셋으로_5줄이면_공격력_25퍼센트다()
+    {
+        BingoRuleSO rule = Load<BingoRuleSO>("BingoRule.asset");
+
+        IReadOnlyList<StatBuff> buffs = BingoEvaluator.GetBuffs(5, rule);
+
+        Assert.AreEqual(2, buffs.Count);
+        Assert.AreEqual(StatType.ATTACK, buffs[0].Stat);
+        Assert.AreEqual(25f, buffs[0].Percent);
+        Assert.AreEqual(StatType.ATTACK_SPEED, buffs[1].Stat);
+        Assert.AreEqual(10f, buffs[1].Percent);
     }
 }

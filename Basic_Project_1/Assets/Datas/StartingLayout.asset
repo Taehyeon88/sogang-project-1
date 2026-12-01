@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbb5b6a075661384d9f11662dbe56ae6, type: 3}
+  m_Name: StartingLayout
+  m_EditorClassIdentifier: Game::StartingLayoutSO
+  <LockedCells>k__BackingField:
+  - {x: 7, y: 7}
+  - {x: 0, y: 7}
+  <Placements>k__BackingField:
+  - <Item>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
+    <Position>k__BackingField: {x: 0, y: 0}
+    <Rotation>k__BackingField: 0
+  - <Item>k__BackingField: {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
+    <Position>k__BackingField: {x: 2, y: 0}
+    <Rotation>k__BackingField: 0
+  - <Item>k__BackingField: {fileID: 11400000, guid: b49bdb6de5eff184e9dbfe99849e2d4a, type: 2}
+    <Position>k__BackingField: {x: 4, y: 0}
+    <Rotation>k__BackingField: 0
+  - <Item>k__BackingField: {fileID: 11400000, guid: 4e9683a91cd3e4e468b0c4bbb296a20b, type: 2}
+    <Position>k__BackingField: {x: 2, y: 2}
+    <Rotation>k__BackingField: 0
+  - <Item>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
+    <Position>k__BackingField: {x: 0, y: 5}
+    <Rotation>k__BackingField: 1

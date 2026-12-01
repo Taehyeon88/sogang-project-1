@@ -33,11 +33,14 @@ public static class TestSoFactory
     }
 
     public static WeaponItemSO Weapon(IList<Vector2Int> shape, UnitClassSO unit, AttackModeSO vertical = null,
-        AttackModeSO horizontal = null, bool orientationLocked = false, float grade = 1f)
+        AttackModeSO horizontal = null, bool orientationLocked = false, float grade = 1f,
+        string displayName = null, Color? tint = null)
     {
         WeaponItemSO so = ScriptableObject.CreateInstance<WeaponItemSO>();
         SerializedObject obj = new(so);
         SetShape(obj, shape);
+        if (displayName != null) obj.FindProperty("<DisplayName>k__BackingField").stringValue = displayName;
+        if (tint.HasValue) obj.FindProperty("<TintColor>k__BackingField").colorValue = tint.Value;
         obj.FindProperty("<UnitClass>k__BackingField").objectReferenceValue = unit;
         obj.FindProperty("<VerticalMode>k__BackingField").objectReferenceValue = vertical;
         obj.FindProperty("<HorizontalMode>k__BackingField").objectReferenceValue = horizontal;
@@ -82,6 +85,63 @@ public static class TestSoFactory
         }
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
+    }
+
+    public static BingoRuleSO BingoRule((int lines, (StatType stat, float percent)[] buffs)[] tiers,
+        params (StatType stat, float percent)[] extraLineBuffs)
+    {
+        BingoRuleSO so = ScriptableObject.CreateInstance<BingoRuleSO>();
+        SerializedObject obj = new(so);
+
+        SerializedProperty tierList = obj.FindProperty("<Tiers>k__BackingField");
+        tierList.arraySize = tiers.Length;
+        for (int i = 0; i < tiers.Length; i++)
+        {
+            SerializedProperty tier = tierList.GetArrayElementAtIndex(i);
+            tier.FindPropertyRelative("<Lines>k__BackingField").intValue = tiers[i].lines;
+            SetBuffs(tier.FindPropertyRelative("<Buffs>k__BackingField"), tiers[i].buffs);
+        }
+
+        SetBuffs(obj.FindProperty("<ExtraLineBuffs>k__BackingField"), extraLineBuffs);
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    public static StartingLayoutSO StartingLayout(IList<Vector2Int> lockedCells,
+        params (ItemDataSO item, Vector2Int position, int rotation)[] placements)
+    {
+        StartingLayoutSO so = ScriptableObject.CreateInstance<StartingLayoutSO>();
+        SerializedObject obj = new(so);
+
+        SerializedProperty locked = obj.FindProperty("<LockedCells>k__BackingField");
+        locked.arraySize = lockedCells.Count;
+        for (int i = 0; i < lockedCells.Count; i++)
+        {
+            locked.GetArrayElementAtIndex(i).vector2IntValue = lockedCells[i];
+        }
+
+        SerializedProperty list = obj.FindProperty("<Placements>k__BackingField");
+        list.arraySize = placements.Length;
+        for (int i = 0; i < placements.Length; i++)
+        {
+            SerializedProperty element = list.GetArrayElementAtIndex(i);
+            element.FindPropertyRelative("<Item>k__BackingField").objectReferenceValue = placements[i].item;
+            element.FindPropertyRelative("<Position>k__BackingField").vector2IntValue = placements[i].position;
+            element.FindPropertyRelative("<Rotation>k__BackingField").intValue = placements[i].rotation;
+        }
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    private static void SetBuffs(SerializedProperty list, (StatType stat, float percent)[] buffs)
+    {
+        list.arraySize = buffs.Length;
+        for (int i = 0; i < buffs.Length; i++)
+        {
+            SerializedProperty element = list.GetArrayElementAtIndex(i);
+            element.FindPropertyRelative("<Stat>k__BackingField").enumValueIndex = (int)buffs[i].stat;
+            element.FindPropertyRelative("<Percent>k__BackingField").floatValue = buffs[i].percent;
+        }
     }
 
     private static void SetShape(SerializedObject obj, IList<Vector2Int> shape)

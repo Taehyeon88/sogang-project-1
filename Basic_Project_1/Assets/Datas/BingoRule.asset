@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c99c968a4fbb0c43980d6250e57546f, type: 3}
+  m_Name: BingoRule
+  m_EditorClassIdentifier: Game::BingoRuleSO
+  <Tiers>k__BackingField:
+  - <Lines>k__BackingField: 1
+    <Buffs>k__BackingField:
+    - <Stat>k__BackingField: 0
+      <Percent>k__BackingField: 5
+  - <Lines>k__BackingField: 2
+    <Buffs>k__BackingField:
+    - <Stat>k__BackingField: 0
+      <Percent>k__BackingField: 10
+  - <Lines>k__BackingField: 3
+    <Buffs>k__BackingField:
+    - <Stat>k__BackingField: 0
+      <Percent>k__BackingField: 15
+    - <Stat>k__BackingField: 3
+      <Percent>k__BackingField: 5
+  - <Lines>k__BackingField: 4
+    <Buffs>k__BackingField:
+    - <Stat>k__BackingField: 0
+      <Percent>k__BackingField: 20
+    - <Stat>k__BackingField: 3
+      <Percent>k__BackingField: 10
+  <ExtraLineBuffs>k__BackingField:
+  - <Stat>k__BackingField: 0
+    <Percent>k__BackingField: 5

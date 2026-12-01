@@ -1,10 +1,12 @@
-# 11. 데이터 SO (F02 범위)
+# 11. 데이터 SO (F02·F04·F05 범위)
 
-> 기획서 9장 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md) 9절. 상태: **(일부 구현됨: F02 범위)**
+> 기획서 9장 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md) 9절. 상태: **(일부 구현됨: F02·F04·F05 범위)**
 
 ## 범위
 - **F02**: `ItemDataSO` 계열, `UnitClassSO`, `AttackModeSO`, 테스트용 에셋.
-- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `BingoRuleSO`(F04), `DropTableSO`(F11). `GameBalanceSO`는 F00에서 완료.
+- **F04에서 추가**: `BingoRuleSO`, `BingoTier`(아래 "빙고" 항목).
+- **F05에서 추가**: `StartingLayoutSO`, `StartingPlacement`(아래 "시작 배치" 항목).
+- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`(F11). `GameBalanceSO`는 F00에서 완료.
 - SO는 데이터만 가진다(동작 금지). 스프라이트·프리팹은 SO가 참조해 아트 교체에 대비한다.
 
 ## Enums
@@ -39,6 +41,12 @@
 ### SupportItemSO
 `Area`(SupportAreaType), `Buffs`(`List<StatBuff>`). `StatBuff` = `Stat`, `Percent`.
 
+### BingoRuleSO / BingoTier (F04)
+`BingoTier` = `Lines`, `Buffs`(`List<StatBuff>`). `BingoRuleSO` = `Tiers`, `ExtraLineBuffs`(마지막 단계 줄 수를 넘는 줄 하나당 추가). 자세한 규칙은 [06_bingo.md](06_bingo.md).
+
+### StartingLayoutSO / StartingPlacement (F05)
+`StartingLayoutSO` = `LockedCells`(`List<Vector2Int>`), `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`. `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
+
 ## 테스트용 에셋 (`Assets/Datas/`, 임시 수치)
 | 경로 | 내용 |
 |---|---|
@@ -48,6 +56,8 @@
 | `Items/Sword` (1×3), `Items/Bow` (2×2) | 무기 |
 | `Items/RelicNurture` (1×2) | 유물. 표식 +1 두 개, −1 한 개 |
 | `Items/SupportBanner` (1×1) | 지원 "기수". `ADJACENT`, 공격력 +15%, 공속 +10% (기획서 7.3) |
+| `StartingLayout` | 임시 시작 배치: 검 2개(세로·가로), 활, 유물 양육, 기수, 잠긴 칸 (7,7)·(0,7) |
+| `BingoRule` | 기획서 7.4 초안: 1줄 공격력 5%, 2줄 10%, 3줄 15%·공속 5%, 4줄 20%·공속 10%, 초과 줄당 공격력 5% |
 
 - 아이콘·스프라이트는 비워 둔다(임시 에셋 방침).
 - 궁수 공격력은 기획서 시너지 예시(12 × 1.25 = 15) 재현을 위해 12로 고정한다.

@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+
+//F05 GridUI 검증. 셀 생성 수, 빈칸·잠긴 칸·아이템 칸 색, 라벨 수·문구, 좌표 변환, 재렌더링을 확인한다.
+public class GridUITests
+{
+    private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
+    private static readonly Color tint = new Color(1f, 0.85f, 0.2f, 1f);
+
+    private readonly List<GameObject> created = new();
+
+    [TearDown]
+    public void TearDown()
+    {
+        foreach (GameObject go in created)
+        {
+            if (go != null) Object.DestroyImmediate(go);
+        }
+        created.Clear();
+    }
+
+    private GridUI MakeGridUI()
+    {
+        GameObject go = new("GridUITest", typeof(RectTransform));
+        created.Add(go);
+        return go.AddComponent<GridUI>();
+    }
+
+    private static LayoutSnapshot Snapshot(GridModel grid)
+    {
+        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid, 4),
+            new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
+    }
+
+    private static PlacedItem Bow(int id, int x, int y, string name = "활")
+    {
+        WeaponItemSO bow = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(), displayName: name, tint: tint);
+        return new PlacedItem(id, new ItemShape(bow.ShapeCells), new Vector2Int(x, y), 0, bow);
+    }
+
+    [Test]
+    public void Initialize하면_가로_곱하기_세로_셀이_만들어진다()
+    {
+        GridUI ui = MakeGridUI();
+
+        ui.Initialize(8, 8);
+
+        Assert.AreEqual(64, ui.transform.childCount);
+    }
+
+    [Test]
+    public void 빈칸_잠긴_칸_아이템_칸의_색이_구분된다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.SetLocked(new Vector2Int(7, 7));
+        grid.Place(Bow(1, 2, 2));
+
+        ui.Render(Snapshot(grid));
+
+        Color empty = ui.GetCellImage(new Vector2Int(0, 0)).color;
+        Color locked = ui.GetCellImage(new Vector2Int(7, 7)).color;
+        Assert.AreNotEqual(empty, locked);
+        Assert.AreEqual(tint, ui.GetCellImage(new Vector2Int(2, 2)).color);
+        Assert.AreEqual(tint, ui.GetCellImage(new Vector2Int(3, 3)).color);
+        Assert.AreNotEqual(tint, empty);
+    }
+
+    [Test]
+    public void 아이템마다_라벨_한_개가_생기고_문구는_이름이다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(Bow(1, 0, 0, "활"));
+        grid.Place(Bow(2, 4, 4, "검"));
+
+        ui.Render(Snapshot(grid));
+
+        Assert.AreEqual(2, ui.LabelCount);
+        Text label = ui.GetCellImage(new Vector2Int(0, 0)).GetComponentInChildren<Text>();
+        Assert.IsNotNull(label);
+        Assert.AreEqual("활", label.text);
+    }
+
+    [Test]
+    public void 다시_그려도_라벨이_중복되지_않는다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(Bow(1, 0, 0));
+
+        ui.Render(Snapshot(grid));
+        ui.Render(Snapshot(grid));
+
+        Assert.AreEqual(1, ui.LabelCount);
+        Assert.AreEqual(1, ui.GetCellImage(new Vector2Int(0, 0)).GetComponentsInChildren<Text>().Length);
+    }
+
+    [Test]
+    public void 아이템을_제거한_스냅샷을_그리면_칸이_다시_빈칸_색이_된다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(Bow(1, 2, 2));
+        ui.Render(Snapshot(grid));
+
+        grid.Remove(1);
+        ui.Render(Snapshot(grid));
+
+        Assert.AreNotEqual(tint, ui.GetCellImage(new Vector2Int(2, 2)).color);
+        Assert.AreEqual(0, ui.LabelCount);
+    }
+
+    [Test]
+    public void 격자_크기가_바뀌면_셀을_다시_만든다()
+    {
+        GridUI ui = MakeGridUI();
+
+        ui.Render(Snapshot(new GridModel(8, 8)));
+        ui.Render(Snapshot(new GridModel(4, 3)));
+
+        Assert.AreEqual(12, ui.transform.childCount);
+    }
+
+    [Test]
+    public void 셀_좌표는_왼쪽_아래가_원점이고_y가_위로_증가한다()
+    {
+        GridUI ui = MakeGridUI();
+
+        Vector2 origin = ui.CellToAnchoredPosition(new Vector2Int(0, 0));
+        Vector2 right = ui.CellToAnchoredPosition(new Vector2Int(1, 0));
+        Vector2 up = ui.CellToAnchoredPosition(new Vector2Int(0, 1));
+
+        Assert.AreEqual(Vector2.zero, origin);
+        Assert.Greater(right.x, origin.x);
+        Assert.AreEqual(origin.y, right.y);
+        Assert.Greater(up.y, origin.y);
+        Assert.AreEqual(origin.x, up.x);
+    }
+
+    [Test]
+    public void 라벨은_점유_셀_중_가장_아래_왼쪽_셀에_붙는다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(Bow(1, 3, 2));
+
+        ui.Render(Snapshot(grid));
+
+        Assert.AreEqual(1, ui.GetCellImage(new Vector2Int(3, 2)).GetComponentsInChildren<Text>().Length);
+        Assert.AreEqual(0, ui.GetCellImage(new Vector2Int(4, 3)).GetComponentsInChildren<Text>().Length);
+    }
+}

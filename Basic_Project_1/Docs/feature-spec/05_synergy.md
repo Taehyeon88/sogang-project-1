@@ -27,7 +27,7 @@
 | `SynergyEffect` | `EffectType`(`HEADCOUNT`/`STAT_PERCENT`), `SourceType`(`RELIC`/`SUPPORT`/`GLOBAL`), `SourceInstanceId`(전역은 −1), `Stat`, `Value`, `Count` |
 | `UnitStats` | `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `AttackRange`, `MoveSpeed` |
 
-- `globalBuffs`는 빙고 등 전역 버프가 들어오는 자리다. F04에서 `BingoEvaluator` 결과를 넘긴다.
+- `globalBuffs`는 빙고 등 전역 버프가 들어오는 자리다. F04의 `BingoEvaluator.Evaluate(...).Buffs`를 넘기면 되며 연결 테스트(12×1.25=15)로 확인했다. 호출 연결은 F06 `InventorySystem`이 한다.
 - 상한은 `GameBalanceSO`를 직접 읽지 않고 인자로 받는다(Logic은 에셋 없이 테스트 가능). 호출자(F06 `InventorySystem`)가 `GameBalanceSO.MaxUnitsPerWeapon`을 넘긴다.
 - 드래그 미리보기는 `GridModel.Clone()`한 격자로 `Resolve`를 호출한다(F06).
 

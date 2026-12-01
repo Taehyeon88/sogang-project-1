@@ -21,5 +21,6 @@ Assets/
 └─ Tests/            # Logic 단위 테스트 (EditMode)
 ```
 
+- 씬 계층 관례: `--- SYSTEMS ---`(System 오브젝트), `--- UI ---`(Canvas). 월드 오브젝트용 카테고리는 필요할 때 추가한다.
 - asmdef: `Scripts/Game.asmdef`(Scripts 전체), `Tests/EditMode/Tests.EditMode.asmdef`(EditMode 테스트, `Game` 참조).
 - 분류 기준: Canvas 안이면 `UI/`, 월드 오브젝트면 `Views/`, Unity 의존 없는 계산이면 `Logic/`.
