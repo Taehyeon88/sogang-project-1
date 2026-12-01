@@ -9,6 +9,9 @@ public abstract class CombatantView : MonoBehaviour
     public float HpFillRatio => hpFill != null ? hpFill.localScale.x / hpBarWidth : 0f;
     public bool IsVisible => visualRoot != null && visualRoot.gameObject.activeSelf;
 
+    protected Transform VisualRoot => visualRoot;
+    protected SpriteRenderer Body => body;
+
     private const float hpBarWidth = 0.5f;
     private const float hpBarHeight = 0.06f;
     private const float hpBarGap = 0.08f;

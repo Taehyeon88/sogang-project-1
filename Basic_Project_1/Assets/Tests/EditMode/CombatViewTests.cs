@@ -75,6 +75,30 @@ public class CombatViewTests
     }
 
     [Test]
+    public void UnitView는_SourceWeaponId를_보관하고_기본값은_음수다()
+    {
+        UnitView linked = MakeView<UnitView>();
+        linked.Initialize(Actor(0f), TestSoFactory.UnitClass(className: "검사"), -4.6f, 7);
+        UnitView unlinked = MakeView<UnitView>();
+        unlinked.Initialize(Actor(0f), TestSoFactory.UnitClass(className: "검사"), -4.6f);
+
+        Assert.AreEqual(7, linked.SourceWeaponId);
+        Assert.AreEqual(-1, unlinked.SourceWeaponId);
+    }
+
+    [Test]
+    public void PlayChangeGlow는_재생_횟수를_센다()
+    {
+        UnitView view = MakeView<UnitView>();
+        view.Initialize(Actor(0f), TestSoFactory.UnitClass(className: "검사"), -4.6f);
+
+        view.PlayChangeGlow();
+        view.PlayChangeGlow();
+
+        Assert.AreEqual(2, view.GlowPlayCount);
+    }
+
+    [Test]
     public void EnemyView는_적_이름을_라벨로_쓴다()
     {
         EnemyView view = MakeView<EnemyView>();

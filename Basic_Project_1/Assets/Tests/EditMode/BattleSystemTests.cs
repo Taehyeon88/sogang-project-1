@@ -13,6 +13,7 @@ public class BattleSystemTests
 
     private readonly List<GameObject> created = new();
     private InventorySystem inventory;
+    private SquadSystem squad;
     private BattleSystem battle;
 
     [TearDown]
@@ -44,6 +45,15 @@ public class BattleSystemTests
         inventorySo.ApplyModifiedPropertiesWithoutUndo();
         inventory.Initialize();
 
+        GameObject squadObject = new("SquadForBattle");
+        created.Add(squadObject);
+        squad = squadObject.AddComponent<SquadSystem>();
+        SerializedObject squadSo = new(squad);
+        squadSo.FindProperty("inventory").objectReferenceValue = inventory;
+        squadSo.ApplyModifiedPropertiesWithoutUndo();
+        inventory.OnLayoutChanged += squad.Apply; //EditMode에서는 OnEnable이 호출되지 않으므로 직접 구독
+        squad.Apply(inventory.Current);
+
         EnemyDataSO scarecrow = TestSoFactory.EnemyData(maxHP: 20f, defense: 8f);
         WaveDataSO wave = TestSoFactory.WaveData(1.2f, scarecrow, scarecrow, scarecrow);
 
@@ -51,7 +61,7 @@ public class BattleSystemTests
         created.Add(battleObject);
         battle = battleObject.AddComponent<BattleSystem>();
         SerializedObject battleSo = new(battle);
-        battleSo.FindProperty("inventory").objectReferenceValue = inventory;
+        battleSo.FindProperty("squad").objectReferenceValue = squad;
         battleSo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
         battleSo.FindProperty("wave").objectReferenceValue = wave;
         battleSo.ApplyModifiedPropertiesWithoutUndo();
@@ -181,18 +191,37 @@ public class BattleSystemTests
     }
 
     [Test]
-    public void 배치가_바뀌면_다음_웨이브부터_유닛_수가_바뀐다()
+    public void 배치가_바뀌면_웨이브_도중에도_유닛_수가_즉시_바뀐다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
         battle.StartWave();
         Assert.AreEqual(3, battle.Units.Count);
-        TickUntil(() => battle.State == WaveStateType.NEXT);
+        battle.Tick(0.1f);
+        Assert.AreEqual(WaveStateType.ENGAGE, battle.State);
 
         Assert.IsTrue(inventory.TryMove(2, new Vector2Int(6, 6), 0));
-        TickUntil(() => battle.State == WaveStateType.ENGAGE, maxTicks: 50);
 
-        Assert.AreEqual(2, battle.WaveIndex);
         Assert.AreEqual(1, battle.Units.Count);
+        Assert.AreEqual(1, battle.WaveIndex);
+        Assert.AreEqual(WaveStateType.ENGAGE, battle.State);
+    }
+
+    [Test]
+    public void 유닛이_없던_웨이브도_유닛이_생기면_진행되어_클리어된다()
+    {
+        RelicItemSO minus = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), -1));
+        Setup((Bow(), new Vector2Int(3, 3), 0), (minus, new Vector2Int(2, 3), 0));
+        battle.StartWave();
+        WaveResult? received = null;
+        battle.OnWaveCleared += result => received = result;
+        for (int i = 0; i < 20; i++) battle.Tick(0.1f);
+        Assert.IsFalse(received.HasValue);
+
+        Assert.IsTrue(inventory.TryMove(2, new Vector2Int(6, 6), 0));
+        bool cleared = TickUntil(() => received.HasValue);
+
+        Assert.IsTrue(cleared);
+        Assert.AreEqual(1, received.Value.UnitCount);
     }
 
     //예외

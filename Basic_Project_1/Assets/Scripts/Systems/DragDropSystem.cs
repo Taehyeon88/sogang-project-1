@@ -2,13 +2,14 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//드래그 앤 드롭 시스템. 마우스·키보드 입력을 읽어 아이템 집기·회전·놓기·취소를 처리하고, 미리보기 변화를 이벤트로 알린다.
+//드래그 앤 드롭 시스템. 마우스·키보드 입력을 읽어 아이템 집기·회전·놓기를 처리하고, 미리보기 변화를 이벤트로 알린다. 취소(Esc 등)는 WindowSystem이 Cancel()로 요청한다.
 [DefaultExecutionOrder(-100)]
 public class DragDropSystem : Singleton<DragDropSystem>
 {
     public event Action<bool> OnDragStateChanged;
     public event Action<PlacementPreview> OnPreviewChanged;
     public bool IsDragging => session != null;
+    public bool InputEnabled { get; private set; } = true;
 
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private GridUI gridUI;
@@ -79,9 +80,17 @@ public class DragDropSystem : Singleton<DragDropSystem>
         EndDrag();
     }
 
+    //마우스·키보드 입력 읽기 켜기/끄기(인벤토리 창이 열려 있을 때만 켠다). 공개 메서드(BeginDrag 등)는 영향받지 않는다
+    public void SetInputEnabled(bool enabled)
+    {
+        InputEnabled = enabled;
+    }
+
     //Privates
     private void ReadInput()
     {
+        if (!InputEnabled) return;
+
         Mouse mouse = Mouse.current;
         if (mouse == null || gridUI == null) return;
 
@@ -91,12 +100,6 @@ public class DragDropSystem : Singleton<DragDropSystem>
         if (!IsDragging)
         {
             if (mouse.leftButton.wasPressedThisFrame) BeginDrag(cell);
-            return;
-        }
-
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-        {
-            Cancel();
             return;
         }
 

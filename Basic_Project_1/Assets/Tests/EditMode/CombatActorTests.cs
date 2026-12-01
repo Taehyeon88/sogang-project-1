@@ -216,4 +216,49 @@ public class CombatActorTests
         Assert.AreSame(left, TargetSelector.FindNearest(unit, new List<CombatActor> { left, right }));
         Assert.AreSame(right, TargetSelector.FindNearest(unit, new List<CombatActor> { right, left }));
     }
+
+    //스탯 갱신
+    [Test]
+    public void UpdateStats는_체력_비율을_유지하고_스탯을_바꾼다()
+    {
+        CombatActor unit = new(100f, 10f, 2f, 1f, 3f, 2f, 1f, 5f);
+        unit.TakeDamage(50f);
+
+        unit.UpdateStats(new UnitStats(20f, 200f, 6f, 2f, 8f, 4f), 1.5f);
+
+        Assert.AreEqual(200f, unit.MaxHP, delta);
+        Assert.AreEqual(100f, unit.HP, delta);
+        Assert.AreEqual(20f, unit.Attack, delta);
+        Assert.AreEqual(6f, unit.Defense, delta);
+        Assert.AreEqual(2f, unit.AttackSpeed, delta);
+        Assert.AreEqual(8f, unit.AttackRange, delta);
+        Assert.AreEqual(4f, unit.MoveSpeed, delta);
+        Assert.AreEqual(1.5f, unit.DamageMultiplier, delta);
+        Assert.AreEqual(5f, unit.X, delta);
+    }
+
+    [Test]
+    public void UpdateStats는_쓰러진_개체를_살리지_않는다()
+    {
+        CombatActor unit = new(100f, 10f, 2f, 1f, 3f, 2f, 1f, 0f);
+        unit.TakeDamage(100f);
+
+        unit.UpdateStats(new UnitStats(10f, 300f, 2f, 1f, 3f, 2f), 1f);
+
+        Assert.IsFalse(unit.IsAlive);
+        Assert.AreEqual(0f, unit.HP, delta);
+    }
+
+    [Test]
+    public void HasStats는_모든_값이_같을_때만_참이다()
+    {
+        CombatActor unit = new(100f, 10f, 2f, 1f, 3f, 2f, 1f, 0f);
+        UnitStats same = new(10f, 100f, 2f, 1f, 3f, 2f);
+
+        Assert.IsTrue(unit.HasStats(same, 1f));
+        Assert.IsFalse(unit.HasStats(same, 1.2f));
+        Assert.IsFalse(unit.HasStats(new UnitStats(11f, 100f, 2f, 1f, 3f, 2f), 1f));
+        Assert.IsFalse(unit.HasStats(new UnitStats(10f, 100f, 2f, 1f, 3f, 2.5f), 1f));
+        Assert.IsTrue(unit.HasStats(new UnitStats(10.00001f, 100f, 2f, 1f, 3f, 2f), 1f));
+    }
 }

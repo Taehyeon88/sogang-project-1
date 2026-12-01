@@ -199,4 +199,26 @@ public class DragDropSystemTests
         Assert.AreEqual(3, item.InstanceId);
         Assert.AreEqual(1, item.Rotation);
     }
+
+    [Test]
+    public void 입력은_기본적으로_켜져_있고_SetInputEnabled로_바꿀_수_있다()
+    {
+        Assert.IsTrue(drag.InputEnabled);
+
+        drag.SetInputEnabled(false);
+        Assert.IsFalse(drag.InputEnabled);
+
+        drag.SetInputEnabled(true);
+        Assert.IsTrue(drag.InputEnabled);
+    }
+
+    [Test]
+    public void 입력을_꺼도_공개_메서드로는_드래그할_수_있다()
+    {
+        drag.SetInputEnabled(false);
+
+        Assert.IsTrue(drag.BeginDrag(new Vector2Int(3, 3)));
+        drag.MoveCursor(new Vector2Int(0, 6));
+        Assert.IsTrue(drag.Confirm());
+    }
 }

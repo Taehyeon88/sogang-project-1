@@ -5,16 +5,17 @@ public class CombatActor
 {
     public float X { get; private set; }
     public float HP { get; private set; }
-    public float MaxHP { get; }
-    public float Attack { get; }
-    public float Defense { get; }
-    public float AttackSpeed { get; }
-    public float AttackRange { get; }
-    public float MoveSpeed { get; }
-    public float DamageMultiplier { get; }
+    public float MaxHP { get; private set; }
+    public float Attack { get; private set; }
+    public float Defense { get; private set; }
+    public float AttackSpeed { get; private set; }
+    public float AttackRange { get; private set; }
+    public float MoveSpeed { get; private set; }
+    public float DamageMultiplier { get; private set; }
     public bool IsAlive => HP > 0f;
 
     private const float rangeTolerance = 0.0001f;
+    private const float statTolerance = 0.0001f;
 
     private float cooldown;
 
@@ -48,6 +49,30 @@ public class CombatActor
         cooldown = 0f;
     }
 
+    //스탯을 새 값으로 바꾼다. 현재 체력은 비율을 유지하고(쓰러진 개체는 0 유지) 위치·쿨다운은 그대로
+    public void UpdateStats(UnitStats stats, float damageMultiplier)
+    {
+        float ratio = MaxHP > 0f ? HP / MaxHP : 0f;
+
+        MaxHP = stats.MaxHP;
+        Attack = stats.Attack;
+        Defense = stats.Defense;
+        AttackSpeed = stats.AttackSpeed;
+        AttackRange = stats.AttackRange;
+        MoveSpeed = stats.MoveSpeed;
+        DamageMultiplier = damageMultiplier;
+        HP = MaxHP * ratio;
+    }
+
+    //현재 스탯이 주어진 값과 같은지(부동소수 오차 허용)
+    public bool HasStats(UnitStats stats, float damageMultiplier)
+    {
+        return Approximately(MaxHP, stats.MaxHP) && Approximately(Attack, stats.Attack)
+            && Approximately(Defense, stats.Defense) && Approximately(AttackSpeed, stats.AttackSpeed)
+            && Approximately(AttackRange, stats.AttackRange) && Approximately(MoveSpeed, stats.MoveSpeed)
+            && Approximately(DamageMultiplier, damageMultiplier);
+    }
+
     //한 틱: 사거리 밖이면 접근하고, 사거리 안이며 쿨다운이 끝났으면 공격한다
     public CombatTickResult Tick(float dt, CombatActor target, int minDamage)
     {
@@ -66,6 +91,11 @@ public class CombatActor
     }
 
     //Privates
+    private static bool Approximately(float a, float b)
+    {
+        return Mathf.Abs(a - b) <= statTolerance;
+    }
+
     private void MoveToward(float dt, CombatActor target)
     {
         float distance = Mathf.Abs(target.X - X);

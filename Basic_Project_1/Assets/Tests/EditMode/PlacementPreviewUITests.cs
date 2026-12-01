@@ -119,20 +119,24 @@ public class PlacementPreviewUITests
     }
 
     [Test]
-    public void 유물을_무기_근처로_옮기면_인원_변화량이_표시된다()
+    public void 유물을_옮길_때_표식은_그려지고_인원_변화량은_부대_패널이_맡아_정보_문구에는_없다()
     {
         previewUI.Show(PreviewOf(2, new Vector2Int(6, 6), new Vector2Int(2, 3)));
 
-        StringAssert.Contains("궁수 1 → 3 (+2)", previewUI.InfoMessage);
         Assert.AreEqual(2, previewUI.ActiveMarkerCount);
+        StringAssert.DoesNotContain("→", previewUI.InfoMessage);
+        StringAssert.DoesNotContain("(+2)", previewUI.InfoMessage);
+        Assert.AreEqual(string.Empty, previewUI.InfoMessage);
     }
 
     [Test]
-    public void 인원_변화가_없는_유물_이동은_변화_없음으로_표시된다()
+    public void 무기를_옮길_때도_인원_변화량은_정보_문구에_들어가지_않는다()
     {
-        previewUI.Show(PreviewOf(2, new Vector2Int(6, 6), new Vector2Int(0, 0)));
+        previewUI.Show(PreviewOf(1, new Vector2Int(3, 3), new Vector2Int(0, 0)));
 
-        StringAssert.Contains("인원 변화 없음", previewUI.InfoMessage);
+        StringAssert.Contains("활 → 궁수 ×1", previewUI.InfoMessage);
+        StringAssert.DoesNotContain("(+", previewUI.InfoMessage);
+        StringAssert.DoesNotContain("(-", previewUI.InfoMessage);
     }
 
     [Test]

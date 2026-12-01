@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 반투명 고스트, 원래 자리 표시, 유물 표식 글자, 인원 변화 정보 문구를 격자 위에 그린다.
+//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 반투명 고스트, 원래 자리 표시, 유물 표식 글자, 무기 요약·불가 사유 정보 문구를 격자 위에 그린다(인원 변화량은 부대 패널이 표시).
 public class PlacementPreviewUI : MonoBehaviour
 {
     public int ActiveChunkCount { get; private set; }
@@ -262,13 +262,6 @@ public class PlacementPreviewUI : MonoBehaviour
             if (self.AttackMode != null) builder.AppendLine($"공격 방식: {self.AttackMode.DisplayName}");
         }
 
-        foreach (HeadcountChange change in preview.HeadcountChanges)
-        {
-            string delta = change.Delta > 0 ? $"+{change.Delta}" : change.Delta.ToString();
-            builder.AppendLine($"{GetClassName(change.Weapon)} {change.Before} → {change.After} ({delta})");
-        }
-
-        if (self == null && preview.HeadcountChanges.Count == 0) builder.Append("인원 변화 없음");
         return builder.ToString().TrimEnd();
     }
 
