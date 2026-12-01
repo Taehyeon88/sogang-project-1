@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//전투 시스템. 웨이브 데이터로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행해 전멸 시 총 피해량과 처치 시간을 기록한다.
+//전투 시스템. 웨이브 데이터로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행해 전멸 시 총 피해량과 처치 시간을 기록한다. 드랍 회수 시스템이 있으면 회수가 끝날 때까지 COLLECT 상태로 기다린다.
 public class BattleSystem : Singleton<BattleSystem>
 {
+    public event Action<int> OnWaveStarted;
     public event Action<WaveResult> OnWaveCleared;
     public event Action<EnemyView> OnEnemyKilled;
     public event Action<float> OnUnitDamaged;
@@ -18,6 +19,7 @@ public class BattleSystem : Singleton<BattleSystem>
     [SerializeField] private GameBalanceSO balance;
     [SerializeField] private WaveDataSO wave;
     [SerializeField] private Transform viewRoot;
+    [SerializeField] private LootSystem loot;
 
     [Header("월드 배치")]
     [SerializeField] private float enemyStartX = 4.5f;
@@ -28,6 +30,19 @@ public class BattleSystem : Singleton<BattleSystem>
     private float elapsed;
     private float waveDamage;
     private float nextWaveTimer;
+    private LootSystem subscribedLoot;
+
+    private void OnEnable()
+    {
+        subscribedLoot = loot;
+        if (subscribedLoot != null) subscribedLoot.OnCollectFinished += OnCollectFinished;
+    }
+
+    private void OnDisable()
+    {
+        if (subscribedLoot != null) subscribedLoot.OnCollectFinished -= OnCollectFinished;
+        subscribedLoot = null;
+    }
 
     private void Start()
     {
@@ -56,6 +71,7 @@ public class BattleSystem : Singleton<BattleSystem>
         elapsed = 0f;
         waveDamage = 0f;
         State = WaveStateType.ENGAGE;
+        OnWaveStarted?.Invoke(WaveIndex);
     }
 
     public void Tick(float dt)
@@ -125,14 +141,23 @@ public class BattleSystem : Singleton<BattleSystem>
         return true;
     }
 
+    //회수 시스템이 있으면 COLLECT로 가서 회수 완료 이벤트를 기다리고, 없으면 바로 다음 웨이브 대기로 간다
     private void ClearWave(int unitCount)
     {
-        State = WaveStateType.NEXT;
+        State = loot != null ? WaveStateType.COLLECT : WaveStateType.NEXT;
         nextWaveTimer = balance.WaveDelay;
 
         WaveResult result = new(WaveIndex, waveDamage, elapsed, unitCount);
         Debug.Log($"[Battle] 웨이브 {result.WaveIndex} 클리어 — 총 피해량 {result.TotalDamage:F1}, 처치 시간 {result.ClearTime:F2}초, 유닛 {result.UnitCount}명");
         OnWaveCleared?.Invoke(result);
+    }
+
+    private void OnCollectFinished()
+    {
+        if (State != WaveStateType.COLLECT) return;
+
+        State = WaveStateType.NEXT;
+        nextWaveTimer = balance.WaveDelay;
     }
 
     private void RefreshViews(IReadOnlyList<UnitView> units)

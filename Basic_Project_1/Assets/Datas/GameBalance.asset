@@ -21,3 +21,8 @@ MonoBehaviour:
   <MinDamage>k__BackingField: 5
   <WaveDelay>k__BackingField: 1
   <PityThreshold>k__BackingField: 15
+  <CollectDuration>k__BackingField: 0.5
+  <WeaponBoostMaxCount>k__BackingField: 2
+  <WeaponBoostMultiplier>k__BackingField: 2
+  <RelicOverWeaponMultiplier>k__BackingField: 0.5
+  <RepeatItemMultiplier>k__BackingField: 0.5

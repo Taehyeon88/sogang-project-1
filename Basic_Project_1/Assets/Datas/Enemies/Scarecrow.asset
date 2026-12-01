@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18adeab634fa87845aa6e4a1530c48b5, type: 3}
   m_Name: Scarecrow
   m_EditorClassIdentifier: Game::EnemyDataSO
+  <Tier>k__BackingField: 0
+  <DropTable>k__BackingField: {fileID: 11400000, guid: 21033c5429791fb4c86fb06da4afb422, type: 2}
   <DisplayName>k__BackingField: "\uD5C8\uC218\uC544\uBE44"
   <BodyColor>k__BackingField: {r: 0.6, g: 0.42, b: 0.25, a: 1}
   <Size>k__BackingField: {x: 0.4, y: 0.8}

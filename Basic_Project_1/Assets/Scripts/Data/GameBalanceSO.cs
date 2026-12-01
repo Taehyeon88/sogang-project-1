@@ -20,4 +20,9 @@ public class GameBalanceSO : ScriptableObject
 
     [Header("드랍")]
     [field: SerializeField] public int PityThreshold { get; private set; } = 15;
+    [field: SerializeField] public float CollectDuration { get; private set; } = 0.5f;
+    [field: SerializeField] public int WeaponBoostMaxCount { get; private set; } = 2;
+    [field: SerializeField] public float WeaponBoostMultiplier { get; private set; } = 2f;
+    [field: SerializeField] public float RelicOverWeaponMultiplier { get; private set; } = 0.5f;
+    [field: SerializeField] public float RepeatItemMultiplier { get; private set; } = 0.5f;
 }

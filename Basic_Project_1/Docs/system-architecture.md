@@ -47,13 +47,12 @@
 |---|---|---|
 | `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·버리기·획득 처리. 변경 시 `SynergyResolver` 실행 후 `OnLayoutChanged` 발행 | `AcquisitionQueue`, `TrayModel` |
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신) | `SquadReconciler` |
-| `BattleSystem` | 웨이브 상태 머신 `SPAWN → ENGAGE → CLEAR → COLLECT → NEXT` | `WaveSpawner`, `TargetingService`, `EnemyDeathHandler` |
-| `LootSystem` | 적 사망 시 드랍 굴림 보관, 웨이브 종료 시 획득 큐로 전달 | `DropRoller`, 천장 카운터 |
+| `BattleSystem` | 웨이브 상태 머신. 초안은 `SPAWN → ENGAGE → CLEAR → COLLECT → NEXT`였으나 구현은 `ENGAGE → COLLECT → NEXT`(`SPAWN`/`CLEAR`는 즉시 지나가는 순간이라 생략, `COLLECT`는 `LootSystem`이 있을 때만) | `TargetSelector`, `CombatActor` |
+| `LootSystem` | 적 사망 시 드랍 굴림·아이콘 보관(천장·직전 아이템 상태 유지), 웨이브 종료 시 회수 연출 후 `Acquire`로 전달 | `DropRoller`, `DropView` |
 | `WindowSystem` | 창 계층, 부속 패널 상태 복원, 일시정지(`timeScale`) | `PauseController` |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
 | `HighlightSystem` | 격자·전투·부대 패널 3자 강조 동기화(`InstanceId` 기반) | — |
 | `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | — |
-| `TestSupplySystem` | **임시**(F10a). `G` 키로 테스트 아이템 지급. F11에서 `LootSystem`으로 대체하며 제거 | — |
 
 ### 2-4. Presentation
 - **`~UI`**: `BattleWindowUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
@@ -104,7 +103,8 @@ WindowSystem ──Pause──▶ BattleSystem
 | `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신 / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 변경 유닛 0.5초 발광 / `PopupSystem` → 열린 팝업 갱신 |
 | `InventorySystem` | `OnItemAcquired(AcquireResult) / OnTrayChanged(슬롯 목록)` / `OnItemDiscarded(ItemDataSO)` (F10a·F10b 구현. 가득 차 버려진 신규 아이템은 `OnItemAcquired`의 `DISCARDED`, 휴지통으로 버린 아이템은 `OnItemDiscarded`) | `ToastSystem`(획득 결과) / `TrayPanelUI`, `BattleWindowUI` 대기 배지(대기 슬롯) |
 | `BattleSystem` | `OnEnemyKilled(enemy)` | `LootSystem` → 드랍 굴림 / `StatsOverlayUI` → 처치 시간 기록 |
-| `BattleSystem` | `OnWaveCleared` | `LootSystem` → 회수 연출 시작, 획득 큐 전달 |
+| `BattleSystem` | `OnWaveCleared`, `OnWaveStarted(int)` | `LootSystem` → 회수 연출 시작·획득 큐 전달 / 새 웨이브 시작 시 잔여 드랍 정리 |
+| `LootSystem` | `OnCollectFinished` | `BattleSystem` → `COLLECT`에서 `NEXT`로 전이 |
 | `BattleSystem` | `OnUnitDamaged(damage)` | `StatsOverlayUI` → 총 피해량 누적 / 피해 숫자 View |
 | `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 강조 해제 / `DragDropSystem` → 드래그 취소 |
 | `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged`, `OnDropTargetChanged(DropTarget, valid, needsConfirm)` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 / `TrayPanelUI` → 놓을 대기 칸·휴지통 강조, 집은 슬롯 어둡게(F10b) |

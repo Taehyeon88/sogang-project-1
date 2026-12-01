@@ -28,7 +28,7 @@
 | `ToastMessages` | `Logic/` | 결과 → 한글 문구 |
 | `InventorySystem` (확장) | `Systems/` | `Acquire(items)`, `TrayItems`, `TrayCount`, `TrayWarningCount`. 이벤트 `OnItemAcquired(AcquireResult)`, `OnTrayChanged(IReadOnlyList<ItemDataSO>)` |
 | `ToastSystem` | `Systems/` | `OnItemAcquired` 구독 → 문구를 `ToastUI`에 전달 |
-| `TestSupplySystem` | `Systems/` | **임시**. `G` 키/`Supply(n)`으로 지급 풀을 순환하며 `Acquire` 호출. F11에서 `LootSystem`이 생기면 제거 |
+| ~~`TestSupplySystem`~~ | `Systems/` | (F11에서 제거됨) F10 시점의 임시 지급 도구(`G` 키). 지금은 `LootSystem`이 `Acquire`를 호출한다([09_loot.md](09_loot.md)) |
 | `TrayPanelUI` | `UI/` | 대기 패널. `OnTrayChanged` 구독, `SetVisible` |
 | `ToastUI` | `UI/` | 토스트 쌓기·수명 관리(`Show`, `Tick`) |
 | `BattleWindowUI`, `InventoryWindowUI` (확장) | `UI/` | 대기 배지, [대기] 버튼 |
@@ -79,5 +79,5 @@
 - **실제 마우스 드래그, 팝업 버튼 클릭, 초록/주황/빨강 강조는 확인하지 못했다**(자동 입력 주입 불가, 에디터에 포커스가 없으면 Game 뷰가 갱신되지 않는다). 사용자가 Play 모드에서 `G` 키로 지급한 뒤 직접 드래그해 보는 것을 권장한다. 특히 대기 칸 위 판정과 팝업 버튼 위치를 확인해 주세요.
 
 ## 미결·후속
-- F11: `LootSystem`이 `InventorySystem.Acquire`를 호출하고 `TestSupplySystem` 제거.
+- (F11에서 완료) `LootSystem`이 `InventorySystem.Acquire`를 호출하고 `TestSupplySystem`은 제거됐다. 이제 아이템은 웨이브를 돌려야 나오며, 검증 시 `G` 키로 즉시 지급할 수는 없다.
 - 대기 슬롯 안에서의 순서 바꾸기는 지원하지 않는다(대기 → 대기 드롭은 취소).

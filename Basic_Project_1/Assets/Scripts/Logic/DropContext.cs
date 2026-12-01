@@ -1,0 +1,16 @@
+//드랍 굴림 입력 상태. 격자의 무기·유물 수(종류 보정), 직전에 나온 아이템(연속 방지), 희귀 이상이 안 나온 연속 횟수(천장).
+public readonly struct DropContext
+{
+    public int WeaponCount { get; }
+    public int RelicCount { get; }
+    public ItemDataSO PreviousItem { get; }
+    public int PityCounter { get; }
+
+    public DropContext(int weaponCount, int relicCount, ItemDataSO previousItem, int pityCounter)
+    {
+        WeaponCount = weaponCount;
+        RelicCount = relicCount;
+        PreviousItem = previousItem;
+        PityCounter = pityCounter;
+    }
+}

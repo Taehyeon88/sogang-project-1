@@ -110,15 +110,59 @@ public static class TestSoFactory
         return so;
     }
 
-    public static EnemyDataSO EnemyData(string displayName = "허수아비", float maxHP = 20f, float defense = 8f)
+    public static EnemyDataSO EnemyData(string displayName = "허수아비", float maxHP = 20f, float defense = 8f,
+        DropTableSO dropTable = null, EnemyTierType tier = EnemyTierType.NORMAL)
     {
         EnemyDataSO so = ScriptableObject.CreateInstance<EnemyDataSO>();
         SerializedObject obj = new(so);
         obj.FindProperty("<DisplayName>k__BackingField").stringValue = displayName;
         obj.FindProperty("<MaxHP>k__BackingField").floatValue = maxHP;
         obj.FindProperty("<Defense>k__BackingField").floatValue = defense;
+        obj.FindProperty("<DropTable>k__BackingField").objectReferenceValue = dropTable;
+        obj.FindProperty("<Tier>k__BackingField").enumValueIndex = (int)tier;
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
+    }
+
+    //드랍 테이블. categoryWeights는 무기·유물·지원, rarityWeights는 일반·고급·희귀·전설 순. 풀의 모든 항목 가중치는 1
+    public static DropTableSO DropTable(float chance, int rolls, float[] categoryWeights, float[] rarityWeights,
+        params ItemDataSO[] pool)
+    {
+        DropTableSO so = ScriptableObject.CreateInstance<DropTableSO>();
+        SerializedObject obj = new(so);
+        obj.FindProperty("<DropChance>k__BackingField").floatValue = chance;
+        obj.FindProperty("<Rolls>k__BackingField").intValue = rolls;
+        SetFloats(obj.FindProperty("<CategoryWeights>k__BackingField"), categoryWeights);
+        SetFloats(obj.FindProperty("<RarityWeights>k__BackingField"), rarityWeights);
+
+        SerializedProperty list = obj.FindProperty("<Pool>k__BackingField");
+        list.arraySize = pool.Length;
+        for (int i = 0; i < pool.Length; i++)
+        {
+            SerializedProperty element = list.GetArrayElementAtIndex(i);
+            element.FindPropertyRelative("<Item>k__BackingField").objectReferenceValue = pool[i];
+            element.FindPropertyRelative("<Weight>k__BackingField").floatValue = 1f;
+        }
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    //이미 만든 아이템 SO의 희귀도를 지정하고 그대로 돌려준다(유물·지원 팩토리에는 희귀도 인자가 없어서 쓴다)
+    public static T WithRarity<T>(T item, RarityType rarity) where T : ItemDataSO
+    {
+        SerializedObject obj = new(item);
+        obj.FindProperty("<Rarity>k__BackingField").enumValueIndex = (int)rarity;
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return item;
+    }
+
+    private static void SetFloats(SerializedProperty list, float[] values)
+    {
+        list.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++)
+        {
+            list.GetArrayElementAtIndex(i).floatValue = values[i];
+        }
     }
 
     public static WaveDataSO WaveData(float spawnSpacing, params EnemyDataSO[] enemies)

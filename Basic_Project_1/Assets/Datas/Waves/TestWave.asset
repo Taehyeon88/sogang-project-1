@@ -15,5 +15,5 @@ MonoBehaviour:
   <Enemies>k__BackingField:
   - {fileID: 11400000, guid: d1fabd70fa3f7fd439fc430a63eeff37, type: 2}
   - {fileID: 11400000, guid: d1fabd70fa3f7fd439fc430a63eeff37, type: 2}
-  - {fileID: 11400000, guid: d1fabd70fa3f7fd439fc430a63eeff37, type: 2}
+  - {fileID: 11400000, guid: c56db1ea575857d41bfea91acc1652ec, type: 2}
   <SpawnSpacing>k__BackingField: 1.2

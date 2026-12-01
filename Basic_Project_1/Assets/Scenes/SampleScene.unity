@@ -154,7 +154,7 @@ Transform:
   - {fileID: 2137671803}
   - {fileID: 733959155}
   - {fileID: 753628505}
-  - {fileID: 1875883379}
+  - {fileID: 748153788}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &166086458
@@ -669,6 +669,7 @@ MonoBehaviour:
   balance: {fileID: 11400000, guid: 49c9fe03258c6894b99b3c32fc5552c3, type: 2}
   wave: {fileID: 11400000, guid: 6f76d5fee5684c84fa298978eb92785f, type: 2}
   viewRoot: {fileID: 1792321438}
+  loot: {fileID: 748153789}
   enemyStartX: 4.5
 --- !u!1 &591586735
 GameObject:
@@ -1314,6 +1315,61 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 744904115}
   m_CullTransparentMesh: 1
+--- !u!1 &748153787
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 748153788}
+  - component: {fileID: 748153789}
+  m_Layer: 0
+  m_Name: LootSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &748153788
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 748153787}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 29465814}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &748153789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 748153787}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8a47f11b5bd9cb459184cf85fc0d8e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::LootSystem
+  battle: {fileID: 490531607}
+  inventory: {fileID: 627000964}
+  squad: {fileID: 2137671804}
+  balance: {fileID: 11400000, guid: 49c9fe03258c6894b99b3c32fc5552c3, type: 2}
+  viewRoot: {fileID: 1792321438}
+  rarityColors:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 0.3, g: 0.9, b: 0.4, a: 1}
+  - {r: 0.3, g: 0.55, b: 1, a: 1}
+  - {r: 1, g: 0.6, b: 0.1, a: 1}
+  iconSpacing: 0.25
 --- !u!1 &753628504
 GameObject:
   m_ObjectHideFlags: 0
@@ -2834,57 +2890,6 @@ RectTransform:
   m_AnchoredPosition: {x: -400, y: 20}
   m_SizeDelta: {x: 440, y: 500}
   m_Pivot: {x: 1, y: 0.5}
---- !u!1 &1875883378
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1875883379}
-  - component: {fileID: 1875883380}
-  m_Layer: 0
-  m_Name: TestSupplySystem
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1875883379
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1875883378}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 29465814}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1875883380
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1875883378}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b683448265bbc09408e6aa67f1181f01, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game::TestSupplySystem
-  inventory: {fileID: 627000964}
-  pool:
-  - {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
-  - {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
-  - {fileID: 11400000, guid: b49bdb6de5eff184e9dbfe99849e2d4a, type: 2}
-  - {fileID: 11400000, guid: 4e9683a91cd3e4e468b0c4bbb296a20b, type: 2}
-  countPerKey: 1
 --- !u!1 &1881311509
 GameObject:
   m_ObjectHideFlags: 0

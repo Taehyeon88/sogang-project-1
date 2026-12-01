@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18adeab634fa87845aa6e4a1530c48b5, type: 3}
+  m_Name: ScarecrowBoss
+  m_EditorClassIdentifier: Game::EnemyDataSO
+  <Tier>k__BackingField: 2
+  <DropTable>k__BackingField: {fileID: 11400000, guid: 1b3dc28650d29c845a2d444881cf8795, type: 2}
+  <DisplayName>k__BackingField: "\uBCF4\uC2A4 \uD5C8\uC218\uC544\uBE44"
+  <BodyColor>k__BackingField: {r: 0.6, g: 0.15, b: 0.15, a: 1}
+  <Size>k__BackingField: {x: 0.7, y: 1.4}
+  <Sprite>k__BackingField: {fileID: 0}
+  <MaxHP>k__BackingField: 800
+  <Defense>k__BackingField: 8

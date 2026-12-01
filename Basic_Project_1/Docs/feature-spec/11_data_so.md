@@ -7,7 +7,7 @@
 - **F04에서 추가**: `BingoRuleSO`, `BingoTier`(아래 "빙고" 항목).
 - **F05에서 추가**: `StartingLayoutSO`, `StartingPlacement`(아래 "시작 배치" 항목).
 - **F07에서 추가**: `EnemyDataSO`, `WaveDataSO`(아래 "적·웨이브" 항목).
-- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`(F11). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 `DiscardConfirmRarity` = `RARE` 추가: 이 희귀도 이상을 휴지통에 버릴 때 확인 팝업).
+- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`·`EnemyDataSO.Tier/DropTable`(F11, [09_loot.md](09_loot.md)). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 `DiscardConfirmRarity` = `RARE` 추가: 이 희귀도 이상을 휴지통에 버릴 때 확인 팝업. F11에서 `CollectDuration` 0.5, `WeaponBoostMaxCount` 2, `WeaponBoostMultiplier` 2, `RelicOverWeaponMultiplier` 0.5, `RepeatItemMultiplier` 0.5 추가, 기존 `PityThreshold` 15 사용 시작).
 - SO는 데이터만 가진다(동작 금지). 스프라이트·프리팹은 SO가 참조해 아트 교체에 대비한다.
 
 ## Enums
@@ -49,7 +49,7 @@
 `StartingLayoutSO` = `LockedCells`(`List<Vector2Int>`), `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`. `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
 
 ### EnemyDataSO / WaveDataSO (F07)
-`EnemyDataSO` = `DisplayName`, `BodyColor`, `Size`(Vector2, 월드 단위), `Sprite`(선택), `MaxHP`, `Defense`. `WaveDataSO` = `Enemies`(`List<EnemyDataSO>`), `SpawnSpacing`. 적 등급·드랍은 F11에서 추가. 자세한 내용은 [08_battle.md](08_battle.md).
+`EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`), `DropTable`, `DisplayName`, `BodyColor`, `Size`(Vector2, 월드 단위), `Sprite`(선택), `MaxHP`, `Defense`. `DropTableSO` = `DropChance`, `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(일반·고급·희귀·전설), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO` = `Enemies`(`List<EnemyDataSO>`), `SpawnSpacing`. 자세한 내용은 [08_battle.md](08_battle.md).
 
 ## 테스트용 에셋 (`Assets/Datas/`, 임시 수치)
 | 경로 | 내용 |
