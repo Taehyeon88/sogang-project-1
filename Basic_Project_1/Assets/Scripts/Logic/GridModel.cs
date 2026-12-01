@@ -4,15 +4,15 @@ using UnityEngine;
 
 public class GridModel
 {
+    public int Width { get; private set; }
+    public int Height { get; private set; }
+    public IReadOnlyCollection<PlacedItem> Items => items.Values;
+
     private const int EMPTY = -1;
 
     private readonly int[,] cells;
     private readonly bool[,] locked;
     private readonly Dictionary<int, PlacedItem> items = new();
-
-    public int Width { get; private set; }
-    public int Height { get; private set; }
-    public IReadOnlyCollection<PlacedItem> Items => items.Values;
 
     public GridModel(int width, int height)
     {

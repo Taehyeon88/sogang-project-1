@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+//아이템 모양. 회전 0(세로) 기준 상대 셀 목록을 들고, 회전·정규화된 셀과 좌표 변환을 제공하는 불변 클래스.
 public class ItemShape
 {
-    private readonly Vector2Int[] baseCells;
-
     public IReadOnlyList<Vector2Int> BaseCells => baseCells;
+
+    private readonly Vector2Int[] baseCells;
 
     public ItemShape(IEnumerable<Vector2Int> cells)
     {
@@ -23,26 +24,26 @@ public class ItemShape
     }
 
     //Publics
+    public static int NormalizeRotation(int rotation)
+    {
+        return ((rotation % 4) + 4) % 4;
+    }
+
     public Vector2Int[] GetCells(int rotation)
     {
-        int turns = NormalizeRotation(rotation);
         Vector2Int[] result = new Vector2Int[baseCells.Length];
-
-        int minX = int.MaxValue;
-        int minY = int.MaxValue;
         for (int i = 0; i < baseCells.Length; i++)
         {
-            Vector2Int cell = Rotate(baseCells[i], turns);
-            result[i] = cell;
-            if (cell.x < minX) minX = cell.x;
-            if (cell.y < minY) minY = cell.y;
-        }
-
-        for (int i = 0; i < result.Length; i++)
-        {
-            result[i] = new Vector2Int(result[i].x - minX, result[i].y - minY);
+            result[i] = TransformCell(baseCells[i], rotation);
         }
         return result;
+    }
+
+    //모양의 로컬 좌표 한 점(예: 유물 표식 오프셋)을 모양과 같은 회전·정규화 이동으로 변환
+    public Vector2Int TransformCell(Vector2Int localCell, int rotation)
+    {
+        int turns = NormalizeRotation(rotation);
+        return Rotate(localCell, turns) - GetMinCorner(turns);
     }
 
     public Vector2Int GetSize(int rotation)
@@ -58,11 +59,6 @@ public class ItemShape
         return new Vector2Int(maxX + 1, maxY + 1);
     }
 
-    public static int NormalizeRotation(int rotation)
-    {
-        return ((rotation % 4) + 4) % 4;
-    }
-
     //Privates
     private static Vector2Int Rotate(Vector2Int cell, int turns)
     {
@@ -71,5 +67,18 @@ public class ItemShape
             cell = new Vector2Int(cell.y, -cell.x);
         }
         return cell;
+    }
+
+    private Vector2Int GetMinCorner(int turns)
+    {
+        int minX = int.MaxValue;
+        int minY = int.MaxValue;
+        foreach (Vector2Int baseCell in baseCells)
+        {
+            Vector2Int cell = Rotate(baseCell, turns);
+            if (cell.x < minX) minX = cell.x;
+            if (cell.y < minY) minY = cell.y;
+        }
+        return new Vector2Int(minX, minY);
     }
 }

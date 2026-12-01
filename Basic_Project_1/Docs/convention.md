@@ -36,11 +36,13 @@
 - 읽기 전용 공개 상태 기본형: `public X Prop { get; private set; }`.
 - `[Header("...")]`로 필드를 그룹핑한다.
 - 필드 케이싱은 camelCase (`[field: SerializeField]` 패턴만 PascalCase). 언더스코어 사용 금지.
+- **배치 순서**: 같은 종류의 데이터(필드·프로퍼티)끼리는 `public`을 `private`보다 위에 둔다. `[Header]`로 묶인 그룹 안에서도 같다.
 
 ## 3. 메서드 구성
 
 - 순서: Unity 라이프사이클(`Awake`/`OnEnable`/`OnDisable`/`Update`) → `//Publics` → `//Privates`. `#region` 금지, 일반 주석 배너로 섹션 구분. 짧은 파일은 생략 가능.
 - `OnEnable`에서 구독/등록한 것은 `OnDisable`에서 **반드시 대칭 해제**한다 (`Button.onClick`, C# 이벤트 포함).
+- 같은 종류의 함수(같은 구역) 안에서도 `public`을 `private`보다 위에 둔다. (`//Publics` → `//Privates` 순서와 같은 원칙)
 - `OnEnable`/`OnDisable`은 `private`.
 - `UnityEvent`/`Button.onClick`은 UI 입력 경계에서만, 게임 로직 간 통신은 C# `Action`/`Action<T>`.
 
@@ -48,6 +50,7 @@
 
 - `async`/`await` 사용 안 함. 순차 처리는 `IEnumerator` 코루틴.
 - XML 문서 주석(`/// <summary>`) 금지. 일반 주석은 한글로 "왜/무엇을"을 짧게.
+- 새로 만드는 `.cs`는 타입(class/enum/struct) 선언 바로 위에 **어떤 기능인지 한두 줄 소개 주석**(`//`, 한글)을 단다. 어트리뷰트(`[CreateAssetMenu]` 등)가 있으면 그 위에 둔다.
 - 관련 없는 기존 죽은 코드를 임의로 지우지 않는다.
 
 ## 5. 폴더 위치

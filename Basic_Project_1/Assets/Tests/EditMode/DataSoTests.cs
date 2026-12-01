@@ -1,0 +1,109 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+//F02 데이터 SO 검증. 테스트용 에셋이 로드되고 필수 참조·모양·표식·버프가 올바른지 확인한다.
+public class DataSoTests
+{
+    private const string datas = "Assets/Datas/";
+
+    private static T Load<T>(string path) where T : Object
+    {
+        T asset = AssetDatabase.LoadAssetAtPath<T>(datas + path);
+        Assert.IsNotNull(asset, $"에셋 없음: {path}");
+        return asset;
+    }
+
+    [Test]
+    public void 공격_방식_에셋이_기획서_예시_타입으로_로드된다()
+    {
+        Assert.AreEqual(AttackModeType.SINGLE, Load<AttackModeSO>("AttackModes/SingleStrike.asset").Type);
+        Assert.AreEqual(AttackModeType.SWEEP, Load<AttackModeSO>("AttackModes/SweepSlash.asset").Type);
+        Assert.AreEqual(AttackModeType.PIERCE, Load<AttackModeSO>("AttackModes/PierceArrow.asset").Type);
+        Assert.AreEqual(AttackModeType.SINGLE, Load<AttackModeSO>("AttackModes/SingleSnipe.asset").Type);
+    }
+
+    [Test]
+    public void 궁수는_기획서_예시_스탯이다()
+    {
+        UnitClassSO archer = Load<UnitClassSO>("Units/Archer.asset");
+
+        Assert.AreEqual("궁수", archer.ClassName);
+        Assert.AreEqual(12f, archer.Attack);
+        Assert.AreEqual(80f, archer.MaxHP);
+        Assert.AreEqual(5f, archer.Defense);
+        Assert.AreEqual(1.2f, archer.AttackSpeed, 0.0001f);
+        Assert.AreEqual(6f, archer.AttackRange);
+        Assert.AreEqual(2.5f, archer.MoveSpeed, 0.0001f);
+        Assert.IsNotNull(archer.DefaultAttackMode);
+    }
+
+    [Test]
+    public void 직업은_기본_공격_방식을_참조한다()
+    {
+        Assert.IsNotNull(Load<UnitClassSO>("Units/Swordsman.asset").DefaultAttackMode);
+    }
+
+    [Test]
+    public void 무기는_직업과_방향별_공격_방식을_참조한다()
+    {
+        foreach (string path in new[] { "Items/Sword.asset", "Items/Bow.asset" })
+        {
+            WeaponItemSO weapon = Load<WeaponItemSO>(path);
+            Assert.IsNotNull(weapon.UnitClass, path);
+            Assert.IsNotNull(weapon.VerticalMode, path);
+            Assert.IsNotNull(weapon.HorizontalMode, path);
+        }
+    }
+
+    [Test]
+    public void 모든_아이템_모양은_ItemShape로_변환된다()
+    {
+        foreach (string path in new[]
+        {
+            "Items/Sword.asset", "Items/Bow.asset", "Items/RelicNurture.asset", "Items/SupportBanner.asset"
+        })
+        {
+            ItemDataSO item = Load<ItemDataSO>(path);
+            Assert.Greater(item.ShapeCells.Count, 0, path);
+            Assert.DoesNotThrow(() => new ItemShape(item.ShapeCells), path);
+        }
+    }
+
+    [Test]
+    public void 아이템_모양_크기가_기획서_계획과_같다()
+    {
+        Assert.AreEqual(new Vector2Int(1, 3), new ItemShape(Load<ItemDataSO>("Items/Sword.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 2), new ItemShape(Load<ItemDataSO>("Items/Bow.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(1, 2), new ItemShape(Load<ItemDataSO>("Items/RelicNurture.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(1, 1), new ItemShape(Load<ItemDataSO>("Items/SupportBanner.asset").ShapeCells).GetSize(0));
+    }
+
+    [Test]
+    public void 유물은_표식_세_개이고_값은_플러스_마이너스_1이다()
+    {
+        RelicItemSO relic = Load<RelicItemSO>("Items/RelicNurture.asset");
+
+        Assert.AreEqual(3, relic.Markers.Count);
+        int sum = 0;
+        foreach (RelicMarker marker in relic.Markers)
+        {
+            Assert.IsTrue(marker.Value == 1 || marker.Value == -1);
+            sum += marker.Value;
+        }
+        Assert.AreEqual(1, sum);
+    }
+
+    [Test]
+    public void 기수는_이웃_범위에_공격력_공속_버프를_가진다()
+    {
+        SupportItemSO banner = Load<SupportItemSO>("Items/SupportBanner.asset");
+
+        Assert.AreEqual(SupportAreaType.ADJACENT, banner.Area);
+        Assert.AreEqual(2, banner.Buffs.Count);
+        Assert.AreEqual(StatType.ATTACK, banner.Buffs[0].Stat);
+        Assert.AreEqual(15f, banner.Buffs[0].Percent);
+        Assert.AreEqual(StatType.ATTACK_SPEED, banner.Buffs[1].Stat);
+        Assert.AreEqual(10f, banner.Buffs[1].Percent);
+    }
+}

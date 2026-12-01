@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c972f97e0237ffe48879ba5469092711, type: 3}
+  m_Name: Archer
+  m_EditorClassIdentifier: Game::UnitClassSO
+  <ClassName>k__BackingField: "\uAD81\uC218"
+  <BodyColor>k__BackingField: {r: 1, g: 0.85, b: 0.2, a: 1}
+  <Sprite>k__BackingField: {fileID: 0}
+  <Attack>k__BackingField: 12
+  <MaxHP>k__BackingField: 80
+  <Defense>k__BackingField: 5
+  <AttackSpeed>k__BackingField: 1.2
+  <AttackRange>k__BackingField: 6
+  <MoveSpeed>k__BackingField: 2.5
+  <DefaultAttackMode>k__BackingField: {fileID: 11400000, guid: 8107c43833ea0f949b89b63c084add7d, type: 2}

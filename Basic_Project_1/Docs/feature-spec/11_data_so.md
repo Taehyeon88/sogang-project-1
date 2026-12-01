@@ -1,0 +1,57 @@
+# 11. 데이터 SO (F02 범위)
+
+> 기획서 9장 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md) 9절. 상태: **(일부 구현됨: F02 범위)**
+
+## 범위
+- **F02**: `ItemDataSO` 계열, `UnitClassSO`, `AttackModeSO`, 테스트용 에셋.
+- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `BingoRuleSO`(F04), `DropTableSO`(F11). `GameBalanceSO`는 F00에서 완료.
+- SO는 데이터만 가진다(동작 금지). 스프라이트·프리팹은 SO가 참조해 아트 교체에 대비한다.
+
+## Enums
+| 이름 | 멤버 | 쓰이는 곳 |
+|---|---|---|
+| `RarityType` | `COMMON`(일반), `UNCOMMON`(고급), `RARE`(희귀), `LEGENDARY`(전설) | `ItemDataSO.Rarity` |
+| `AttackModeType` | `SINGLE`, `PIERCE`, `SWEEP`, `AREA`, `MULTI_HIT` | `AttackModeSO.Type` |
+| `StatType` | `ATTACK`, `MAX_HP`, `DEFENSE`, `ATTACK_SPEED` | `StatBuff.Stat` |
+| `SupportAreaType` | `ADJACENT`, `GLOBAL` | `SupportItemSO.Area` |
+
+## SO 필드
+모든 필드는 `[field: SerializeField] public X Prop { get; private set; }`.
+
+### UnitClassSO (직업)
+`ClassName`, `BodyColor`, `Sprite`(선택), `AttackRange`, `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `MoveSpeed`, `DefaultAttackMode`(AttackModeSO, 무기가 방향별 방식을 정하지 않았을 때 사용).
+- 기획서의 `dps`는 SO에서 제외한다(SO는 데이터만). 필요하면 Logic에서 `Attack × AttackSpeed`로 계산한다.
+
+### AttackModeSO (공격 방식)
+`DisplayName`, `Type`, `DamageMultiplier`, `MaxTargets`(0 = 무제한), `Radius`, `Angle`, `HitCount`, `HitInterval`, `UseProjectile`.
+
+### ItemDataSO (추상, 공통)
+`Id`, `DisplayName`, `Description`, `Icon`, `Rarity`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준), `TintColor`.
+- 모양 변환은 호출자가 `new ItemShape(item.ShapeCells)`로 한다.
+
+### WeaponItemSO
+`UnitClass`, `VerticalMode`, `HorizontalMode`(AttackModeSO), `OrientationLocked`, `GradeMultiplier`.
+- `OrientationLocked`가 true이면 `VerticalMode` 하나만 사용한다(기획서 3.3, 6.3).
+
+### RelicItemSO
+`Markers`(`List<RelicMarker>`). `RelicMarker` = `Offset`(Vector2Int, 유물 기준점 기준, 회전 적용 대상), `Value`(int, +1/−1).
+
+### SupportItemSO
+`Area`(SupportAreaType), `Buffs`(`List<StatBuff>`). `StatBuff` = `Stat`, `Percent`.
+
+## 테스트용 에셋 (`Assets/Datas/`, 임시 수치)
+| 경로 | 내용 |
+|---|---|
+| `AttackModes/SingleStrike`, `SweepSlash`, `PierceArrow`, `SingleSnipe` | 기획서 6.3 예시 이름(단일 베기, 광역 베기, 관통 화살, 단일 저격) |
+| `Units/Archer` | 기획서 9.1 예시: 공격력 12, 체력 80, 방어력 5, 공속 1.2, 사거리 6, 이속 2.5 |
+| `Units/Swordsman` | 임시: 공격력 15, 체력 120, 방어력 8, 공속 1.0, 사거리 1.5, 이속 3 |
+| `Items/Sword` (1×3), `Items/Bow` (2×2) | 무기 |
+| `Items/RelicNurture` (1×2) | 유물. 표식 +1 두 개, −1 한 개 |
+| `Items/SupportBanner` (1×1) | 지원 "기수". `ADJACENT`, 공격력 +15%, 공속 +10% (기획서 7.3) |
+
+- 아이콘·스프라이트는 비워 둔다(임시 에셋 방침).
+- 궁수 공격력은 기획서 시너지 예시(12 × 1.25 = 15) 재현을 위해 12로 고정한다.
+
+## 미결·후속
+- `PlacedItem`에 아이템 SO 참조를 붙이는 작업은 F03에서 한다.
+- 사거리·이동 속도 등 `StatType` 확장은 해당 스탯을 버프하는 기능이 생길 때 추가한다.

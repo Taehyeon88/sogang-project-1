@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c972f97e0237ffe48879ba5469092711, type: 3}
+  m_Name: Swordsman
+  m_EditorClassIdentifier: Game::UnitClassSO
+  <ClassName>k__BackingField: "\uAC80\uC0AC"
+  <BodyColor>k__BackingField: {r: 0.3, g: 0.55, b: 1, a: 1}
+  <Sprite>k__BackingField: {fileID: 0}
+  <Attack>k__BackingField: 15
+  <MaxHP>k__BackingField: 120
+  <Defense>k__BackingField: 8
+  <AttackSpeed>k__BackingField: 1
+  <AttackRange>k__BackingField: 1.5
+  <MoveSpeed>k__BackingField: 3
+  <DefaultAttackMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}

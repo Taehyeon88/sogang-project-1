@@ -107,4 +107,31 @@ public class ItemShapeTests
         Assert.Throws<ArgumentException>(() =>
             new ItemShape(new[] { new Vector2Int(0, 0), new Vector2Int(0, 0) }));
     }
+
+    [Test]
+    public void TransformCell은_모양_셀과_같은_변환을_적용한다()
+    {
+        ItemShape shape = LShape();
+
+        for (int rotation = 0; rotation < 4; rotation++)
+        {
+            Vector2Int[] expected = shape.GetCells(rotation);
+            for (int i = 0; i < shape.BaseCells.Count; i++)
+            {
+                Assert.AreEqual(expected[i], shape.TransformCell(shape.BaseCells[i], rotation), $"회전 {rotation} 셀 {i}");
+            }
+        }
+    }
+
+    [Test]
+    public void TransformCell은_표식_오프셋을_회전하고_정규화_이동한다()
+    {
+        ItemShape bar2 = Bar(2);
+        Vector2Int marker = new Vector2Int(1, 0);
+
+        Assert.AreEqual(new Vector2Int(1, 0), bar2.TransformCell(marker, 0));
+        Assert.AreEqual(new Vector2Int(0, -1), bar2.TransformCell(marker, 1));
+        Assert.AreEqual(new Vector2Int(-1, 1), bar2.TransformCell(marker, 2));
+        Assert.AreEqual(new Vector2Int(1, 1), bar2.TransformCell(marker, 3));
+    }
 }

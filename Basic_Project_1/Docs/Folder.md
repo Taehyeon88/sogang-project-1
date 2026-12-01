@@ -13,7 +13,7 @@ Assets/
 │  ├─ Enums/
 │  ├─ Interfaces/
 │  └─ General/       # Singleton 등 공용
-├─ Datas/            # .asset 인스턴스 (직업, 아이템, 적 등)
+├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (적·드랍 등은 이후 추가)
 ├─ Scenes/
 ├─ Prefabs/
 ├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체

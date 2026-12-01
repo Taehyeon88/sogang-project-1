@@ -129,8 +129,8 @@ WindowSystem ──Pause──▶ BattleSystem
 
 | # | 항목 | 상태 |
 |---|---|---|
-| 1 | 인원 상한 4와 1인당 스탯 분배 여부 (기획서 11.2) — `SynergyResolver` 출력 형태가 달라짐 | (결정 필요) |
-| 2 | `SynergyResult`에 `damageMultiplier` 필드 필요 (7.1 인원 계산과 8.4 배율→방어력 순서 연결) | (반영 필요) |
+| 1 | 인원 상한 4, 1인당 스탯 분배 없음 (기획서 11.2) | (확정, F03) |
+| 2 | `SynergyResult`에 `damageMultiplier` 필드 필요 (7.1 인원 계산과 8.4 배율→방어력 순서 연결) | (반영됨, F03: `WeaponSynergy.DamageMultiplier`) |
 | 3 | 교체 판정을 `CanPlace`와 분리한 `CanReplace`로 함수화 (대기 슬롯 가득 찬 경우의 불가 판단은 `InventorySystem` 몫) | (반영됨, F01) |
 | 4 | `GridModel` 복제(스냅샷) 기능 — 기획서에 명시 없음 | (반영됨, F01) |
 | 5 | 기획서 4장 도입 문단이 중복되어 있음 | 기획서 정리 대상 |
