@@ -31,6 +31,7 @@ public class WindowUITests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     private Button MakeButton(string name)
@@ -116,10 +117,8 @@ public class WindowUITests
         GameObject go = new("InventoryForBadge");
         created.Add(go);
         InventorySystem inventory = go.AddComponent<InventorySystem>();
-        SerializedObject so = new(inventory);
-        so.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        so.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created);
+        TestDataSystem.Start(inventory);
         return inventory;
     }
 

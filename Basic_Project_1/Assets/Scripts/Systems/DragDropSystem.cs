@@ -191,7 +191,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
 
         if (target.Type == DropTargetType.GRID)
         {
-            OnPreviewChanged?.Invoke(session.Preview(target.Cell, inventory.MaxUnitsPerWeapon, inventory.TrayHasRoom));
+            OnPreviewChanged?.Invoke(PreviewAt(session, target.Cell));
         }
         else
         {
@@ -210,7 +210,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
             case DropTargetType.TRAY_SLOT:
                 return session.Source == DragSourceType.GRID && inventory.TrayHasRoom;
             case DropTargetType.TRASH:
-                needsConfirm = inventory.RequiresDiscardConfirm(session.Original.Item);
+                needsConfirm = RequiresDiscardConfirm(session.Original.Item);
                 return true;
             default:
                 return false;
@@ -219,7 +219,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
 
     private bool ConfirmGrid(DragSession finished, Vector2Int cell)
     {
-        PlacementPreview preview = finished.Preview(cell, inventory.MaxUnitsPerWeapon, inventory.TrayHasRoom);
+        PlacementPreview preview = PreviewAt(finished, cell);
         if (!preview.CanDrop) return false;
 
         PlacedItem candidate = preview.Candidate;
@@ -248,10 +248,23 @@ public class DragDropSystem : Singleton<DragDropSystem>
         bool fromGrid = finished.Source == DragSourceType.GRID;
 
         Func<bool> discard = () => fromGrid ? inventory.DiscardFromGrid(instanceId) : inventory.DiscardFromTray(slotIndex);
-        if (popup == null || !inventory.RequiresDiscardConfirm(item)) return discard();
+        if (popup == null || !RequiresDiscardConfirm(item)) return discard();
 
         popup.Show(ToastMessages.DiscardConfirm(item.Data), () => discard());
         return false;
+    }
+
+    //실제 격자와 같은 규칙(빙고·인원 상한·희귀도)으로 격자 미리보기를 만든다
+    private PlacementPreview PreviewAt(DragSession dragSession, Vector2Int cell)
+    {
+        DataSystem data = DataSystem.Instance;
+        return dragSession.Preview(cell, data.BingoRule, data.Balance.MaxUnitsPerWeapon, data.RarityTable, inventory.TrayHasRoom);
+    }
+
+    //휴지통에 버릴 때 확인 팝업이 필요한 등급인지(GameBalanceSO.DiscardConfirmRarity 이상)
+    private static bool RequiresDiscardConfirm(ItemInstance item)
+    {
+        return item != null && item.Rarity >= DataSystem.Instance.Balance.DiscardConfirmRarity;
     }
 
     private void EndDrag()

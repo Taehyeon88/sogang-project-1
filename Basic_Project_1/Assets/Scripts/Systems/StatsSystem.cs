@@ -16,18 +16,19 @@ public class StatsSystem : Singleton<StatsSystem>
     [Header("참조")]
     [SerializeField] private BattleSystem battle;
     [SerializeField] private InventorySystem inventory;
-    [SerializeField] private GameBalanceSO balance;
 
     private WaveStatsLog log;
     private BattleSystem subscribedBattle;
     private InventorySystem subscribedInventory;
     private bool layoutChanged;
 
+    private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
+
     private WaveStatsLog Log
     {
         get
         {
-            log ??= new WaveStatsLog(balance != null ? Mathf.Max(1, balance.StatsHistoryCount) : DEFAULT_HISTORY);
+            log ??= new WaveStatsLog(Balance != null ? Mathf.Max(1, Balance.StatsHistoryCount) : DEFAULT_HISTORY);
             return log;
         }
     }

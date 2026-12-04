@@ -37,13 +37,10 @@ public class PopupSystemTests
         GameObject inventoryObject = new("InventoryForPopup");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
         GameBalanceSO balance = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.FindProperty("balance").objectReferenceValue = balance;
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0],
-            (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(6, 6), 0), (banner, new Vector2Int(0, 0), 0));
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+            (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(6, 6), 0), (banner, new Vector2Int(0, 0), 0)));
+        TestDataSystem.Start(inventory);
         inventory.MoveToTray(3);
 
         GameObject dragObject = new("DragForPopup");
@@ -72,7 +69,6 @@ public class PopupSystemTests
         popupSo.FindProperty("inventory").objectReferenceValue = inventory;
         popupSo.FindProperty("dragDrop").objectReferenceValue = drag;
         popupSo.FindProperty("window").objectReferenceValue = window;
-        popupSo.FindProperty("balance").objectReferenceValue = balance;
         popupSo.FindProperty("hoverPopup").objectReferenceValue = hoverPopup;
         popupSo.FindProperty("pinnedPopup").objectReferenceValue = pinnedPopup;
         popupSo.ApplyModifiedPropertiesWithoutUndo();
@@ -88,6 +84,7 @@ public class PopupSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     private static void Rename(ItemDataSO item, string name)

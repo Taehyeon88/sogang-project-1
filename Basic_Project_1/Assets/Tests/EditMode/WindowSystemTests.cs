@@ -28,12 +28,9 @@ public class WindowSystemTests
         GameObject inventoryObject = new("InventoryForWindow");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0],
-            (TestSoFactory.Weapon(square2, TestSoFactory.UnitClass()), new Vector2Int(3, 3), 0));
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+            (TestSoFactory.Weapon(square2, TestSoFactory.UnitClass()), new Vector2Int(3, 3), 0)));
+        TestDataSystem.Start(inventory);
 
         GameObject dragObject = new("DragForWindow");
         created.Add(dragObject);
@@ -73,6 +70,7 @@ public class WindowSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     //열기·닫기
@@ -369,12 +367,10 @@ public class WindowSystemTests
     public void 일시정지_중에도_배치를_바꾸면_스냅샷과_인원이_즉시_갱신된다()
     {
         RelicItemSO relic = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1));
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
             (TestSoFactory.Weapon(square2, TestSoFactory.UnitClass()), new Vector2Int(3, 3), 0),
-            (relic, new Vector2Int(6, 6), 0));
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+            (relic, new Vector2Int(6, 6), 0)));
+        TestDataSystem.Start(inventory);
 
         window.OpenInventory();
         Assert.AreEqual(0f, Time.timeScale);

@@ -22,10 +22,8 @@ public class CheatSystemTests
         GameObject inventoryObject = new("InventoryForCheat");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created);
+        TestDataSystem.Start(inventory);
         inventory.OnItemAcquired += results.Add;
 
         wanted = new List<WeaponItemSO>();
@@ -45,6 +43,7 @@ public class CheatSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     private void SetCheat(InventorySystem inventoryRef, params ItemDataSO[] items)

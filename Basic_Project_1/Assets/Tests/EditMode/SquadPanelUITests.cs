@@ -173,7 +173,7 @@ public class SquadPanelUITests
     private PlacementPreview PreviewOf(GridModel grid, int draggedId, Vector2Int grabbed, Vector2Int cursor)
     {
         DragSession session = new(Snapshot(grid), draggedId, grabbed);
-        return session.Preview(cursor, maxUnits);
+        return session.Preview(cursor, null, maxUnits, null);
     }
 
     [Test]

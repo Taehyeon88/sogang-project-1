@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-//F05 InventorySystem(읽기 전용 버전) 검증. 격자 생성, 잠긴 칸·시작 배치 적용, 이벤트 발행, 스냅샷 독립성, 시너지·빙고 포함을 확인한다.
+//F05 InventorySystem 검증. 격자 생성, 이벤트 발행, 스냅샷 독립성, 시너지·빙고 포함, 이동·획득·교체·버리기를 확인한다. 시작 배치 적용은 StartSettingSystemTests, 경험치 지급은 GrowthSystemTests.
 public class InventorySystemTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -20,6 +20,7 @@ public class InventorySystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     private InventorySystem Make(StartingLayoutSO layout)
@@ -28,10 +29,7 @@ public class InventorySystemTests
         created.Add(go);
         InventorySystem system = go.AddComponent<InventorySystem>();
 
-        SerializedObject obj = new(system);
-        obj.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        obj.FindProperty("startingLayout").objectReferenceValue = layout;
-        obj.ApplyModifiedPropertiesWithoutUndo();
+        TestDataSystem.Make(created, startingLayout: layout);
         return system;
     }
 
@@ -45,52 +43,11 @@ public class InventorySystemTests
     {
         InventorySystem system = Make(null);
 
-        system.Initialize();
+        TestDataSystem.Start(system);
 
         Assert.AreEqual(8, system.Current.Grid.Width);
         Assert.AreEqual(8, system.Current.Grid.Height);
         Assert.AreEqual(0, system.Current.Grid.Items.Count);
-    }
-
-    [Test]
-    public void 잠긴_칸이_적용된다()
-    {
-        InventorySystem system = Make(TestSoFactory.StartingLayout(new[] { new Vector2Int(7, 7), new Vector2Int(0, 7) }));
-
-        system.Initialize();
-
-        Assert.IsTrue(system.Current.Grid.IsLocked(new Vector2Int(7, 7)));
-        Assert.IsTrue(system.Current.Grid.IsLocked(new Vector2Int(0, 7)));
-        Assert.IsFalse(system.Current.Grid.IsLocked(new Vector2Int(1, 1)));
-    }
-
-    [Test]
-    public void 시작_배치_아이템이_격자에_놓인다()
-    {
-        WeaponItemSO bow = Bow();
-        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (bow, new Vector2Int(2, 2), 0)));
-
-        system.Initialize();
-
-        PlacedItem placed = system.Current.Grid.GetItemAt(new Vector2Int(3, 3));
-        Assert.IsNotNull(placed);
-        Assert.AreSame(bow, placed.Data);
-        Assert.AreEqual(1, placed.InstanceId);
-    }
-
-    [Test]
-    public void 잘못된_시작_배치는_건너뛰고_나머지는_정상_배치된다()
-    {
-        WeaponItemSO bow = Bow();
-        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0],
-            (bow, new Vector2Int(7, 7), 0),
-            (bow, new Vector2Int(0, 0), 0)));
-
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("시작 배치 실패"));
-        system.Initialize();
-
-        Assert.AreEqual(1, system.Current.Grid.Items.Count);
-        Assert.IsNotNull(system.Current.Grid.GetItemAt(new Vector2Int(0, 0)));
     }
 
     [Test]
@@ -105,7 +62,7 @@ public class InventorySystemTests
             received = snapshot;
         };
 
-        system.Initialize();
+        TestDataSystem.Start(system);
 
         Assert.AreEqual(1, raised);
         Assert.AreSame(system.Current, received);
@@ -119,7 +76,7 @@ public class InventorySystemTests
     public void 스냅샷의_격자를_바꿔도_원본에_영향이_없다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (Bow(), new Vector2Int(0, 0), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
         LayoutSnapshot first = system.Current;
 
         first.Grid.Remove(1);
@@ -138,7 +95,7 @@ public class InventorySystemTests
             (bow, new Vector2Int(3, 3), 0),
             (relic, new Vector2Int(2, 3), 0)));
 
-        system.Initialize();
+        TestDataSystem.Start(system);
 
         Assert.AreEqual(3, system.Current.Synergy.Get(1).Headcount);
         Assert.AreEqual(0, system.Current.Bingo.Count);
@@ -161,7 +118,7 @@ public class InventorySystemTests
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0],
             (Bow(), new Vector2Int(3, 3), 0),
             (relic, new Vector2Int(6, 6), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
         int raised = 0;
         system.OnLayoutChanged += _ => raised++;
 
@@ -180,7 +137,7 @@ public class InventorySystemTests
         InventorySystem system = Make(TestSoFactory.StartingLayout(new[] { new Vector2Int(7, 7) },
             (Bow(), new Vector2Int(0, 0), 0),
             (Bow(), new Vector2Int(4, 4), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
         int raised = 0;
         system.OnLayoutChanged += _ => raised++;
 
@@ -197,7 +154,7 @@ public class InventorySystemTests
     public void TryMove가_같은_위치_회전이면_성공하지만_이벤트가_없다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (Bow(), new Vector2Int(2, 2), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
         int raised = 0;
         system.OnLayoutChanged += _ => raised++;
 
@@ -211,7 +168,7 @@ public class InventorySystemTests
     {
         WeaponItemSO bar = TestSoFactory.Weapon(new[] { new Vector2Int(0, 0), new Vector2Int(0, 1) }, TestSoFactory.UnitClass());
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (bar, new Vector2Int(2, 2), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
         int raised = 0;
         system.OnLayoutChanged += _ => raised++;
 
@@ -225,7 +182,7 @@ public class InventorySystemTests
     public void TryMove는_없는_InstanceId면_실패한다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (Bow(), new Vector2Int(2, 2), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
 
         Assert.IsFalse(system.TryMove(99, new Vector2Int(0, 0), 0));
     }
@@ -240,7 +197,7 @@ public class InventorySystemTests
     private InventorySystem MakeFull()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
 
         List<ItemDataSO> fillers = new();
         for (int i = 0; i < 64; i++) fillers.Add(Cell());
@@ -252,7 +209,7 @@ public class InventorySystemTests
     public void 획득하면_빈칸에_자동_배치되고_이벤트가_발행된다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
         List<AcquireResult> results = new();
         int layoutRaised = 0;
         system.OnItemAcquired += results.Add;
@@ -272,7 +229,7 @@ public class InventorySystemTests
     public void 여러_개를_한_번에_획득해도_레이아웃_이벤트는_한_번이다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
         int layoutRaised = 0;
         system.OnLayoutChanged += _ => layoutRaised++;
 
@@ -324,7 +281,7 @@ public class InventorySystemTests
     public void 등급_높은_아이템이_먼저_배치된다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
         WeaponItemSO common = Cell();
         WeaponItemSO epic = Cell();
 
@@ -340,7 +297,7 @@ public class InventorySystemTests
     {
         //격자를 1칸만 남기고 채운 뒤, 2×2(희귀)와 1칸(일반)을 함께 획득 — 희귀한 큰 아이템이 먼저 처리되어 대기로 가고, 1칸 아이템은 남은 칸에 들어간다
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
         system.Acquire(TestSoFactory.Specs(FillAllButOne()));
         Assert.AreEqual(63, system.Current.Grid.Items.Count);
         List<AcquireResult> results = new();
@@ -364,7 +321,7 @@ public class InventorySystemTests
     {
         WeaponItemSO existing = Bow();
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0], (existing, new Vector2Int(0, 0), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
 
         system.Acquire(TestSoFactory.Specs(new ItemDataSO[] { Cell() }));
 
@@ -378,7 +335,7 @@ public class InventorySystemTests
     public void 획득한_무기가_시너지에_반영된다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
         Assert.AreEqual(0, system.Current.Synergy.Weapons.Count);
 
         system.Acquire(TestSoFactory.Specs(new ItemDataSO[] { Bow() }));
@@ -393,7 +350,7 @@ public class InventorySystemTests
         system.Acquire(TestSoFactory.Specs(new ItemDataSO[] { Cell(), Cell() }));
         Assert.AreEqual(2, system.TrayCount);
 
-        system.Initialize();
+        TestDataSystem.Start(system);
 
         Assert.AreEqual(0, system.TrayCount);
     }
@@ -402,7 +359,7 @@ public class InventorySystemTests
     public void 모양이_빈_아이템은_오류를_남기고_건너뛴다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
         WeaponItemSO empty = TestSoFactory.Weapon(new Vector2Int[0], TestSoFactory.UnitClass());
         int raised = 0;
         system.OnItemAcquired += _ => raised++;
@@ -411,14 +368,6 @@ public class InventorySystemTests
         system.Acquire(TestSoFactory.Specs(new ItemDataSO[] { empty }));
 
         Assert.AreEqual(0, raised);
-    }
-
-    [Test]
-    public void TrayWarningCount가_GameBalanceSO_값을_노출한다()
-    {
-        InventorySystem system = Make(null);
-
-        Assert.AreEqual(5, system.TrayWarningCount);
     }
 
     //교체·대기 이동·버리기 (F10b)
@@ -430,7 +379,7 @@ public class InventorySystemTests
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0],
             (bow, new Vector2Int(0, 0), 0),
             (single, new Vector2Int(4, 4), 0)));
-        system.Initialize();
+        TestDataSystem.Start(system);
         return system;
     }
 
@@ -620,76 +569,21 @@ public class InventorySystemTests
         Assert.IsFalse(system.DiscardFromTray(99));
     }
 
-    [Test]
-    public void 확인이_필요한_등급은_GameBalanceSO_기준_이상이다()
-    {
-        InventorySystem system = Make(null);
-
-        Assert.IsFalse(system.RequiresDiscardConfirm(new ItemInstance(1, Cell(), null, RarityType.COMMON)));
-        Assert.IsTrue(system.RequiresDiscardConfirm(new ItemInstance(1, Cell(), null, RarityType.RARE)));
-        Assert.IsTrue(system.RequiresDiscardConfirm(new ItemInstance(1, Cell(), null, RarityType.EPIC)));
-        Assert.IsFalse(system.RequiresDiscardConfirm(null));
-    }
-
-    //경험치·개체 유지
+    //개체 유지
     private static GenerationSO Gen(int cap = 10)
     {
         return TestSoFactory.Generation(1, 1, cap, 100f, 4f, 0.79f, 10, 13, 15, 18, 20, 23, 25, 28, 30);
     }
 
     [Test]
-    public void GrantExp는_격자의_부대원_있는_무기에_경험치를_주고_레이아웃_이벤트를_낸다()
-    {
-        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
-        system.Acquire(new List<ItemSpec> { new(Bow(), Gen()) });
-        ItemInstance item = System.Linq.Enumerable.First(system.Current.Grid.Items).Item;
-        int layoutRaised = 0;
-        system.OnLayoutChanged += _ => layoutRaised++;
-
-        system.GrantExp(15);
-
-        Assert.AreEqual(2, item.Level);
-        Assert.AreEqual(5, item.Exp);
-        Assert.AreEqual(1, layoutRaised);
-    }
-
-    [Test]
-    public void GrantExp는_대기_슬롯의_무기에는_주지_않는다()
-    {
-        InventorySystem system = MakeFull();
-        system.Acquire(new List<ItemSpec> { new(Cell(), Gen()) });
-        ItemInstance trayItem = system.TrayItems[0];
-
-        system.GrantExp(100);
-
-        Assert.AreEqual(1, trayItem.Level);
-        Assert.AreEqual(0, trayItem.Exp);
-    }
-
-    [Test]
-    public void GrantExp는_레벨_상한에서_남은_경험치를_버린다()
-    {
-        InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
-        system.Acquire(new List<ItemSpec> { new(Bow(), Gen(3)) });
-        ItemInstance item = System.Linq.Enumerable.First(system.Current.Grid.Items).Item;
-
-        system.GrantExp(1000);
-
-        Assert.AreEqual(3, item.Level);
-        Assert.AreEqual(0, item.Exp);
-    }
-
-    [Test]
     public void 격자에서_대기로_갔다가_돌아와도_같은_개체와_ID를_유지한다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout(new Vector2Int[0]));
-        system.Initialize();
+        TestDataSystem.Start(system);
         system.Acquire(new List<ItemSpec> { new(Bow(), Gen(), RarityType.EPIC) });
         PlacedItem placed = System.Linq.Enumerable.First(system.Current.Grid.Items);
         ItemInstance item = placed.Item;
-        system.GrantExp(15);
+        item.SetProgress(2, 5);
 
         Assert.IsTrue(system.MoveToTray(placed.InstanceId));
         Assert.AreSame(item, system.TrayItems[0]);

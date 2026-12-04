@@ -22,12 +22,9 @@ public class GridHighlightUITests
         GameObject inventoryObject = new("InventoryForGridHighlight");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0],
-            (bow, new Vector2Int(3, 3), 0));
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+            (bow, new Vector2Int(3, 3), 0)));
+        TestDataSystem.Start(inventory);
 
         GameObject gridObject = new("GridForGridHighlight", typeof(RectTransform));
         created.Add(gridObject);
@@ -57,6 +54,7 @@ public class GridHighlightUITests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     private static List<BingoLine> RowLine(int index)

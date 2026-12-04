@@ -33,11 +33,8 @@ public class DragDropSystemTests
         GameObject inventoryObject = new("InventoryForDrag");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = layout;
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, startingLayout: layout);
+        TestDataSystem.Start(inventory);
 
         GameObject dragObject = new("DragDropForTest");
         created.Add(dragObject);
@@ -58,6 +55,7 @@ public class DragDropSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     [Test]

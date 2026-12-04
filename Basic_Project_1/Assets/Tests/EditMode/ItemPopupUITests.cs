@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//F12 ItemPopupUI 검증. 줄 종류별 색 태그, 머리말 희귀도 색·굵게, 고정 머리말, 표시/숨김, 고정 플래그를 확인한다.
+//F12 ItemPopupUI 검증. 줄마다 Text 생성(빈 줄은 간격만), 제목 좌우 정렬·등급 색, 스탯 값 열, 숫자만 색칠, 설명 줄바꿈·투명도, 위에서부터 쌓기, 줄 재사용, 고정 제목, 표시/숨김을 확인한다.
 public class ItemPopupUITests
 {
     private readonly List<GameObject> created = new();
@@ -36,52 +36,122 @@ public class ItemPopupUITests
         created.Clear();
     }
 
+    //이미지 레이아웃 축약: 제목 / 빈 줄 / 스탯 / 부대원 / 설명
     private static PopupContent Content(RarityType rarity = RarityType.COMMON, Color? headColor = null)
     {
         return new PopupContent(new List<PopupLine>
         {
-            new(PopupLineType.HEAD, "활 · 일반 · 무기"),
-            new(PopupLineType.POSITIVE, "인원 +2"),
-            new(PopupLineType.NEGATIVE, "인원 -1"),
-            new(PopupLineType.NEUTRAL, "효과 없음"),
-            new(PopupLineType.RESULT, "인원 ×3"),
-            new(PopupLineType.DESCRIPTION, "설명")
+            new(PopupLineType.HEAD, "활", PopupLineStyle.TITLE, "일반", PopupLineType.HEAD),
+            new(PopupLineType.INFO, string.Empty, PopupLineStyle.SPACER),
+            new(PopupLineType.INFO, "공격력", PopupLineStyle.STAT, "40", PopupLineType.POSITIVE, "(30)"),
+            new(PopupLineType.INFO, "부대원 ", PopupLineStyle.BODY, "3", PopupLineType.POSITIVE, "명 활성화"),
+            new(PopupLineType.DESCRIPTION, "설명", PopupLineStyle.DESCRIPTION)
         }, rarity, headColor);
     }
 
-    [Test]
-    public void 줄_종류마다_다른_색_태그가_붙고_줄은_개행으로_이어진다()
+    private Text[] ActiveTexts()
     {
-        string text = popup.Build(Content(), false);
-        string[] lines = text.Split('\n');
+        return popup.GetComponentsInChildren<Text>(false);
+    }
 
-        Assert.AreEqual(6, lines.Length);
-        StringAssert.Contains("#4cff6a", lines[1]);
-        StringAssert.Contains("#ff5a5a", lines[2]);
-        StringAssert.Contains("#9a9a9a", lines[3]);
-        StringAssert.Contains("#ffe680", lines[4]);
-        StringAssert.Contains("#b8c4d8", lines[5]);
+    private Text TextContaining(string part)
+    {
+        foreach (Text text in ActiveTexts())
+        {
+            if (text.text.Contains(part)) return text;
+        }
+        Assert.Fail($"'{part}' 글 없음");
+        return null;
     }
 
     [Test]
-    public void 머리말은_굵게_등급_색으로_표시된다()
+    public void 줄마다_Text가_생기고_빈_줄은_Text_없이_간격만_둔다()
     {
-        string common = popup.Build(Content(RarityType.COMMON), false).Split('\n')[0];
-        string epic = popup.Build(Content(RarityType.EPIC, Color.red), false).Split('\n')[0];
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
 
-        StringAssert.Contains("<b>활 · 일반 · 무기</b>", common);
-        StringAssert.Contains("#FFFFFF", common);
-        StringAssert.Contains("#FF0000", epic);
+        //제목(왼쪽·오른쪽) + 스탯(이름·값) + 부대원 + 설명
+        Assert.AreEqual(6, ActiveTexts().Length);
+        Assert.IsFalse(body.gameObject.activeSelf);
     }
 
     [Test]
-    public void 고정이면_머리말에_고정이_붙는다()
+    public void 제목은_굵게_등급은_오른쪽_정렬로_등급_색이다()
     {
-        string pinned = popup.Build(Content(), true).Split('\n')[0];
-        string normal = popup.Build(Content(), false).Split('\n')[0];
+        popup.Show(Content(RarityType.EPIC, Color.red), new Rect(0f, 0f, 10f, 10f));
 
-        StringAssert.Contains("(고정)", pinned);
-        StringAssert.DoesNotContain("(고정)", normal);
+        Text left = TextContaining("<b>활</b>");
+        Text right = TextContaining("일반");
+        Assert.AreEqual(TextAnchor.UpperLeft, left.alignment);
+        Assert.AreEqual(TextAnchor.UpperRight, right.alignment);
+        StringAssert.Contains("#FF0000", right.text);
+        Assert.Greater(left.fontSize, TextContaining("공격력").fontSize);
+    }
+
+    [Test]
+    public void 스탯_값은_값_열에_값_색과_기본값으로_나온다()
+    {
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
+
+        Text label = TextContaining("공격력");
+        Text value = TextContaining("40");
+        Assert.Greater(value.rectTransform.anchoredPosition.x, label.rectTransform.anchoredPosition.x);
+        Assert.AreEqual(label.rectTransform.anchoredPosition.y, value.rectTransform.anchoredPosition.y, 0.001f);
+        StringAssert.Contains("<color=#4cff6a>40</color>", value.text);
+        StringAssert.Contains("(30)", value.text);
+    }
+
+    [Test]
+    public void 본문_값은_같은_줄_안에서_숫자만_색칠한다()
+    {
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
+
+        StringAssert.Contains("부대원 <color=#4cff6a>3</color>명 활성화", TextContaining("부대원").text);
+    }
+
+    [Test]
+    public void 설명은_줄바꿈되고_투명도가_적용된다()
+    {
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
+
+        Text description = TextContaining("설명");
+        Assert.AreEqual(HorizontalWrapMode.Wrap, description.horizontalOverflow);
+        StringAssert.Contains("#B8C4D8BF", description.text);
+    }
+
+    [Test]
+    public void 줄은_위에서부터_쌓이고_팝업_높이에_반영된다()
+    {
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
+
+        float titleY = TextContaining("<b>활</b>").rectTransform.anchoredPosition.y;
+        float statY = TextContaining("공격력").rectTransform.anchoredPosition.y;
+        float descriptionY = TextContaining("설명").rectTransform.anchoredPosition.y;
+        Assert.Greater(titleY, statY);
+        Assert.Greater(statY, descriptionY);
+        Assert.Greater(((RectTransform)popup.transform).sizeDelta.y, -descriptionY);
+    }
+
+    [Test]
+    public void 다시_그리면_만든_줄을_재사용하고_남는_줄은_숨긴다()
+    {
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
+        int created = popup.GetComponentsInChildren<Text>(true).Length;
+
+        PopupContent shorter = new(new List<PopupLine> { new(PopupLineType.HEAD, "검", PopupLineStyle.TITLE, "희귀", PopupLineType.HEAD) });
+        popup.Show(shorter, new Rect(0f, 0f, 10f, 10f));
+
+        Assert.AreEqual(created, popup.GetComponentsInChildren<Text>(true).Length);
+        Assert.AreEqual(2, ActiveTexts().Length);
+    }
+
+    [Test]
+    public void 고정이면_제목에_고정이_붙는다()
+    {
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f), true);
+        StringAssert.Contains("(고정)", TextContaining("<b>활").text);
+
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f), false);
+        StringAssert.DoesNotContain("(고정)", TextContaining("<b>활").text);
     }
 
     [Test]
@@ -91,7 +161,8 @@ public class ItemPopupUITests
 
         Assert.IsTrue(popup.IsVisible);
         Assert.IsTrue(popup.IsPinned);
-        StringAssert.Contains("인원 +2", popup.BodyText);
+        StringAssert.Contains("부대원 3명 활성화", popup.BodyText);
+        StringAssert.Contains("공격력 40(30)", popup.BodyText);
 
         popup.Hide();
         Assert.IsFalse(popup.IsVisible);

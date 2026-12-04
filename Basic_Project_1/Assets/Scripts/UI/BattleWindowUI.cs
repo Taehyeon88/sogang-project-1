@@ -66,6 +66,6 @@ public class BattleWindowUI : MonoBehaviour
 
         trayBadgeText.gameObject.SetActive(count > 0);
         trayBadgeText.text = $"대기 {count}";
-        trayBadgeText.color = count >= inventory.TrayWarningCount ? warningBadgeColor : normalBadgeColor;
+        trayBadgeText.color = count >= DataSystem.Instance.Balance.TrayWarningCount ? warningBadgeColor : normalBadgeColor;
     }
 }

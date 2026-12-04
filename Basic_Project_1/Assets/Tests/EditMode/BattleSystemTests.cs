@@ -24,6 +24,7 @@ public class BattleSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     //사거리가 길어 이동 없이 바로 공격하는 궁수형 무기(체력 20 · 방어력 8인 허수아비 3개 → 한 마리당 피해 5)
@@ -39,11 +40,8 @@ public class BattleSystemTests
         GameObject inventoryObject = new("InventoryForBattle");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0], placements);
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], placements));
+        TestDataSystem.Start(inventory);
 
         GameObject squadObject = new("SquadForBattle");
         created.Add(squadObject);
@@ -64,7 +62,6 @@ public class BattleSystemTests
         battle = battleObject.AddComponent<BattleSystem>();
         SerializedObject battleSo = new(battle);
         battleSo.FindProperty("squad").objectReferenceValue = squad;
-        battleSo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
         battleSo.FindProperty("wave").objectReferenceValue = wave;
         battleSo.FindProperty("unitCreator").objectReferenceValue = creator;
         battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);

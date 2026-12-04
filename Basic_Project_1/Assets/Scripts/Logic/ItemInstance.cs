@@ -1,4 +1,4 @@
-//아이템 개체 하나. 같은 아이템 SO라도 개체마다 다른 세대·등급·레벨·경험치를 가진다. ID는 InventorySystem이 발급하며 격자↔대기 슬롯을 오가도 유지된다. 레벨·경험치는 InventorySystem만 바꾼다.
+//아이템 개체 하나. 같은 아이템 SO라도 개체마다 다른 세대·등급·레벨·경험치를 가진다. ID는 InventorySystem이 발급하며 격자↔대기 슬롯을 오가도 유지된다. 레벨·경험치는 GrowthSystem만 바꾼다.
 public class ItemInstance
 {
     public int Id { get; }

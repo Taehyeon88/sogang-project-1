@@ -24,6 +24,7 @@ public class LootSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     //항상 무기(일반)만 나오는 드랍 테이블
@@ -45,12 +46,9 @@ public class LootSystemTests
         GameObject inventoryObject = new("InventoryForLoot");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = balance;
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0],
-            (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(2, 3), 0));
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+            (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(2, 3), 0)));
+        TestDataSystem.Start(inventory);
 
         GameObject squadObject = new("SquadForLoot");
         created.Add(squadObject);
@@ -71,7 +69,6 @@ public class LootSystemTests
         battle = battleObject.AddComponent<BattleSystem>();
         SerializedObject battleSo = new(battle);
         battleSo.FindProperty("squad").objectReferenceValue = squad;
-        battleSo.FindProperty("balance").objectReferenceValue = balance;
         battleSo.FindProperty("wave").objectReferenceValue = wave;
         battleSo.FindProperty("unitCreator").objectReferenceValue = unitCreator;
         battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);
@@ -86,7 +83,6 @@ public class LootSystemTests
         lootSo.FindProperty("battle").objectReferenceValue = battle;
         lootSo.FindProperty("inventory").objectReferenceValue = inventory;
         lootSo.FindProperty("squad").objectReferenceValue = squad;
-        lootSo.FindProperty("balance").objectReferenceValue = balance;
         lootSo.FindProperty("dropCreator").objectReferenceValue = TestCreators.Drop(created);
         lootSo.ApplyModifiedPropertiesWithoutUndo();
         loot.SetRandom(() => 0f);

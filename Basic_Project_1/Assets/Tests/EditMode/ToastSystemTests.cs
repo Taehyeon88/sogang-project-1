@@ -19,10 +19,8 @@ public class ToastSystemTests
         GameObject inventoryObject = new("InventoryForToast");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created);
+        TestDataSystem.Start(inventory);
 
         GameObject toastObject = new("ToastUIForTest", typeof(RectTransform));
         created.Add(toastObject);
@@ -45,6 +43,7 @@ public class ToastSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     private static ItemDataSO[] Bow()

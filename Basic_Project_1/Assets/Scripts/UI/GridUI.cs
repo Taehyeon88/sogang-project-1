@@ -130,14 +130,14 @@ public class GridUI : MonoBehaviour
         return IsInside(cell);
     }
 
-    //아이템이 차지한 셀 전체를 감싸는 화면 사각형(팝업 위치용)
     //아이템 칸 색 = 등급 색(등급 표가 없으면 기본 아이템 색)
     public Color GetItemColor(PlacedItem item)
     {
-        RarityTableSO rarityTable = subscribed != null ? subscribed.RarityTable : null;
+        RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
         return item.Item != null ? RarityLookup.GetColor(rarityTable, item.Item.Rarity, defaultItemColor) : defaultItemColor;
     }
 
+    //아이템이 차지한 셀 전체를 감싸는 화면 사각형(팝업 위치용)
     public Rect GetItemScreenRect(PlacedItem item)
     {
         RectTransform root = (RectTransform)transform;

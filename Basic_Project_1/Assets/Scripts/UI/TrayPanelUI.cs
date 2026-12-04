@@ -297,7 +297,7 @@ public class TrayPanelUI : MonoBehaviour
     //등급 색(등급 표가 없으면 흰색)
     private Color GetItemColor(ItemInstance item)
     {
-        RarityTableSO rarityTable = subscribedInventory != null ? subscribedInventory.RarityTable : null;
+        RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
         return RarityLookup.GetColor(rarityTable, item.Rarity, Color.white);
     }
 

@@ -27,6 +27,7 @@ public class TrayPanelUITests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     private static ItemInstance[] Slots(int capacity, params ItemDataSO[] items)
@@ -89,10 +90,8 @@ public class TrayPanelUITests
         GameObject inventoryObject = new("InventoryForTrayPanel");
         created.Add(inventoryObject);
         InventorySystem inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created);
+        TestDataSystem.Start(inventory);
 
         SerializedObject panelSo = new(panel);
         panelSo.FindProperty("inventory").objectReferenceValue = inventory;

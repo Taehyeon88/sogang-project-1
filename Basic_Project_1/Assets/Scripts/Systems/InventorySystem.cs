@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//인벤토리 시스템. 격자와 대기 슬롯(아이템 개체)을 소유하고, 시작 배치·아이템 이동·획득(자동 배치 → 대기 → 버림)·무기 경험치 지급 후 빙고·시너지를 계산해 이벤트로 알린다. 개체 ID는 여기서만 발급하며 격자↔대기를 오가도 유지된다.
+//인벤토리 시스템. 격자와 대기 슬롯(아이템 개체)을 소유하고, 아이템 이동·획득(자동 배치 → 대기 → 버림)을 처리한 뒤 LayoutCalculator로 빙고·시너지를 계산해 이벤트로 알린다. 개체 ID는 여기서만 발급하며 격자↔대기를 오가도 유지된다. 초기화와 시작 배치 실행은 StartSettingSystem이 요청한다.
 [DefaultExecutionOrder(-100)]
 public class InventorySystem : Singleton<InventorySystem>
 {
@@ -14,41 +14,45 @@ public class InventorySystem : Singleton<InventorySystem>
     public bool TrayHasRoom => tray != null && tray.HasRoom;
     public IReadOnlyList<ItemInstance> TrayItems => tray != null ? tray.Slots : null;
     public int TrayCount => tray != null ? tray.Count : 0;
-    public int TrayWarningCount => balance.TrayWarningCount;
-    public int MaxUnitsPerWeapon => balance.MaxUnitsPerWeapon;
-    public RarityTableSO RarityTable => rarityTable;
-
-    [SerializeField] private GameBalanceSO balance;
-    [SerializeField] private BingoRuleSO bingoRule;
-    [SerializeField] private StartingLayoutSO startingLayout;
-    [SerializeField] private RarityTableSO rarityTable;
 
     private readonly AcquisitionQueue queue = new();
     private GridModel grid;
     private TrayModel tray;
     private int nextInstanceId = 1;
 
-    private void Start()
-    {
-        if (cannotInitialize) return;
-        Initialize();
-    }
-
     //Publics
+    //빈 격자·대기 슬롯으로 초기화하고 레이아웃·대기 이벤트를 한 번씩 발행한다
     public void Initialize()
     {
+        GameBalanceSO balance = DataSystem.Instance.Balance;
         grid = new GridModel(balance.GridWidth, balance.GridHeight);
         tray = new TrayModel(balance.TrayCapacity);
         nextInstanceId = 1;
 
-        if (startingLayout != null)
-        {
-            ApplyLockedCells(startingLayout);
-            ApplyPlacements(startingLayout);
-        }
-
         Recalculate();
         OnTrayChanged?.Invoke(tray.Slots);
+    }
+
+    //칸을 잠근다(시작 배치용). 격자 밖이면 false. 이벤트는 발행하지 않으므로 끝나면 Recalculate를 호출해야 한다
+    public bool LockCell(Vector2Int cell)
+    {
+        if (grid == null || !grid.IsInside(cell)) return false;
+
+        grid.SetLocked(cell);
+        return true;
+    }
+
+    //새 아이템을 지정한 위치·회전에 바로 놓는다(시작 배치용). 성공할 때만 개체 ID를 발급하며, 이벤트는 발행하지 않으므로 끝나면 Recalculate를 호출해야 한다
+    public bool TryPlaceNew(ItemSpec spec, Vector2Int position, int rotation)
+    {
+        if (grid == null || spec.Data == null) return false;
+
+        ItemInstance instance = spec.ToInstance(nextInstanceId);
+        PlacedItem item = new(nextInstanceId, new ItemShape(spec.Data.ShapeCells), position, rotation, instance);
+        if (!grid.Place(item)) return false;
+
+        nextInstanceId++;
+        return true;
     }
 
     //아이템을 획득한다. 등급 높은 순으로 처리해 개체 ID를 붙이고 자동 배치(빈칸에만) → 실패 시 대기 슬롯 → 가득 차면 버림.
@@ -114,12 +118,6 @@ public class InventorySystem : Singleton<InventorySystem>
         bool changed = moved.Position != removed.Position || moved.Rotation != removed.Rotation;
         if (changed) Recalculate();
         return true;
-    }
-
-    //휴지통에 버릴 때 확인 팝업이 필요한 등급인지(GameBalanceSO.DiscardConfirmRarity 이상)
-    public bool RequiresDiscardConfirm(ItemInstance item)
-    {
-        return item != null && item.Rarity >= balance.DiscardConfirmRarity;
     }
 
     //격자 아이템을 다른 아이템 위로 옮겨 교체한다. 밀려난 아이템은 대기 슬롯으로 가며, 대기 슬롯이 가득 차 있으면 실패(상태 불변)
@@ -212,34 +210,14 @@ public class InventorySystem : Singleton<InventorySystem>
         return true;
     }
 
+    //현재 격자로 빙고·시너지를 다시 계산해 스냅샷을 갱신하고 알린다. 아이템 개체 상태(레벨 등)를 바꾼 쪽도 이걸로 반영을 요청한다
     public void Recalculate()
     {
-        BingoResult bingo = BingoEvaluator.Evaluate(grid, bingoRule);
-        SynergyResult synergy = SynergyResolver.Resolve(grid, balance.MaxUnitsPerWeapon, bingo.Buffs, rarityTable);
+        if (grid == null) return;
 
-        Current = new LayoutSnapshot(grid.Clone(), synergy, bingo);
+        DataSystem data = DataSystem.Instance;
+        Current = LayoutCalculator.Calculate(grid.Clone(), data.BingoRule, data.Balance.MaxUnitsPerWeapon, data.RarityTable);
         OnLayoutChanged?.Invoke(Current);
-    }
-
-    //부대원이 1명 이상인 격자 무기에 같은 양의 경험치를 준다(세대가 없는 무기·레벨 상한 무기 제외, 상한에서 남는 경험치는 버림). 바뀐 무기가 있으면 다시 계산한다
-    public void GrantExp(int amount)
-    {
-        if (grid == null || Current == null || amount <= 0) return;
-
-        bool changed = false;
-        foreach (WeaponSynergy weapon in Current.Synergy.Weapons)
-        {
-            ItemInstance item = weapon.Weapon.Item;
-            if (weapon.Headcount < 1 || item == null || item.Generation == null) continue;
-
-            LevelProgress progress = ItemLeveling.AddExp(item.Generation, item.Level, item.Exp, amount);
-            if (progress.Level == item.Level && progress.Exp == item.Exp) continue;
-
-            item.SetProgress(progress.Level, progress.Exp);
-            changed = true;
-        }
-
-        if (changed) Recalculate();
     }
 
     //Privates
@@ -250,40 +228,5 @@ public class InventorySystem : Singleton<InventorySystem>
         Recalculate();
         OnItemAcquired?.Invoke(AcquireResult.Tray(displaced.Item, slotIndex));
         OnTrayChanged?.Invoke(tray.Slots);
-    }
-
-    private void ApplyLockedCells(StartingLayoutSO layout)
-    {
-        foreach (Vector2Int cell in layout.LockedCells)
-        {
-            if (!grid.IsInside(cell))
-            {
-                Debug.LogError($"[InventorySystem] 잠긴 칸이 격자 밖: {cell}");
-                continue;
-            }
-            grid.SetLocked(cell);
-        }
-    }
-
-    private void ApplyPlacements(StartingLayoutSO layout)
-    {
-        foreach (StartingPlacement placement in layout.Placements)
-        {
-            if (placement.Item == null)
-            {
-                Debug.LogError("[InventorySystem] 시작 배치에 아이템이 비어 있음");
-                continue;
-            }
-
-            ItemInstance instance = new ItemSpec(placement.Item, placement.Generation, placement.Rarity).ToInstance(nextInstanceId);
-            PlacedItem item = new(nextInstanceId, new ItemShape(placement.Item.ShapeCells),
-                placement.Position, placement.Rotation, instance);
-            if (!grid.Place(item))
-            {
-                Debug.LogError($"[InventorySystem] 시작 배치 실패: {placement.Item.name} {placement.Position} 회전 {placement.Rotation}");
-                continue;
-            }
-            nextInstanceId++;
-        }
     }
 }

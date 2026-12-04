@@ -14,7 +14,6 @@ public class PopupSystem : Singleton<PopupSystem>
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private DragDropSystem dragDrop;
     [SerializeField] private WindowSystem window;
-    [SerializeField] private GameBalanceSO balance;
     [SerializeField] private ItemPopupUI hoverPopup;
     [SerializeField] private ItemPopupUI pinnedPopup;
 
@@ -27,6 +26,8 @@ public class PopupSystem : Singleton<PopupSystem>
     private bool hoverShown;
     private bool hoverPinned;
     private float hoverTimer;
+
+    private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
 
     private void OnEnable()
     {
@@ -76,7 +77,7 @@ public class PopupSystem : Singleton<PopupSystem>
         if (hovered.IsNone || hoverShown || hoverPinned) return;
 
         hoverTimer += deltaTime;
-        float delay = balance != null ? balance.PopupDelay : 0f;
+        float delay = Balance != null ? Balance.PopupDelay : 0f;
         if (hoverTimer >= delay) ShowHover();
     }
 
@@ -137,12 +138,12 @@ public class PopupSystem : Singleton<PopupSystem>
             case HoverTargetType.UNIT:
             case HoverTargetType.SQUAD_ROW:
                 return inventory != null && inventory.Current != null
-                    ? PopupContentBuilder.ForPlaced(inventory.Current, target.InstanceId, inventory.RarityTable)
+                    ? PopupContentBuilder.ForPlaced(inventory.Current, target.InstanceId, DataSystem.Instance.RarityTable)
                     : null;
             case HoverTargetType.TRAY_ITEM:
                 IReadOnlyList<ItemInstance> items = inventory != null ? inventory.TrayItems : null;
                 return items != null && target.SlotIndex < items.Count
-                    ? PopupContentBuilder.ForTray(items[target.SlotIndex], inventory.RarityTable)
+                    ? PopupContentBuilder.ForTray(items[target.SlotIndex], DataSystem.Instance.RarityTable)
                     : null;
             default:
                 return null;

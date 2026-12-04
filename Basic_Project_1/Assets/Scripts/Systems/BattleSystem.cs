@@ -18,7 +18,6 @@ public class BattleSystem : Singleton<BattleSystem>
 
     [Header("참조")]
     [SerializeField] private SquadSystem squad;
-    [SerializeField] private GameBalanceSO balance;
     [SerializeField] private WaveDataSO wave;
     [SerializeField] private UnitCreator unitCreator;
     [SerializeField] private DamageTextCreator damageTextCreator;
@@ -34,6 +33,8 @@ public class BattleSystem : Singleton<BattleSystem>
     private float waveDamage;
     private float nextWaveTimer;
     private LootSystem subscribedLoot;
+
+    private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
 
     private void OnEnable()
     {
@@ -61,7 +62,7 @@ public class BattleSystem : Singleton<BattleSystem>
     //Publics
     public void StartWave()
     {
-        if (squad == null || balance == null || wave == null || unitCreator == null || damageTextCreator == null)
+        if (squad == null || Balance == null || wave == null || unitCreator == null || damageTextCreator == null)
         {
             Debug.LogError("[BattleSystem] 참조가 비어 있음(squad / balance / wave / unitCreator / damageTextCreator)");
             return;
@@ -123,7 +124,7 @@ public class BattleSystem : Singleton<BattleSystem>
         CombatActor target = TargetSelector.FindNearest(actor, enemyActors);
         if (target == null) return;
 
-        CombatTickResult result = actor.Tick(dt, target, balance.MinDamage);
+        CombatTickResult result = actor.Tick(dt, target, Balance.MinDamage);
         if (!result.Attacked) return;
 
         waveDamage += result.AppliedDamage;
@@ -149,7 +150,7 @@ public class BattleSystem : Singleton<BattleSystem>
     private void ClearWave(int unitCount)
     {
         State = loot != null ? WaveStateType.COLLECT : WaveStateType.NEXT;
-        nextWaveTimer = balance.WaveDelay;
+        nextWaveTimer = Balance.WaveDelay;
 
         WaveResult result = new(WaveIndex, waveDamage, elapsed, unitCount);
         Debug.Log($"[Battle] 웨이브 {result.WaveIndex} 클리어 — 총 피해량 {result.TotalDamage:F1}, 처치 시간 {result.ClearTime:F2}초, 유닛 {result.UnitCount}명");
@@ -161,7 +162,7 @@ public class BattleSystem : Singleton<BattleSystem>
         if (State != WaveStateType.COLLECT) return;
 
         State = WaveStateType.NEXT;
-        nextWaveTimer = balance.WaveDelay;
+        nextWaveTimer = Balance.WaveDelay;
     }
 
     private void RefreshViews(IReadOnlyList<UnitView> units)

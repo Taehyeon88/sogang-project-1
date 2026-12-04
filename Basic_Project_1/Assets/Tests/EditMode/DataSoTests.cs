@@ -168,22 +168,21 @@ public class DataSoTests
         }
     }
 
-    //시작 배치 회귀: 아이템 모양을 바꿔도 시작 배치가 충돌 없이 모두 적용되어야 한다(충돌하면 InventorySystem이 오류 로그를 남겨 테스트가 실패한다)
+    //시작 배치 회귀: 아이템 모양을 바꿔도 시작 배치가 충돌 없이 모두 적용되어야 한다(충돌하면 StartSettingSystem이 오류 로그를 남겨 테스트가 실패한다)
     [Test]
     public void 시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다()
     {
         StartingLayoutSO layout = Load<StartingLayoutSO>("StartingLayout.asset");
+        List<GameObject> created = new();
         GameObject go = new("InventoryForStartingLayout");
+        created.Add(go);
         try
         {
             InventorySystem system = go.AddComponent<InventorySystem>();
-            SerializedObject so = new(system);
-            so.FindProperty("balance").objectReferenceValue = Load<GameBalanceSO>("GameBalance.asset");
-            so.FindProperty("bingoRule").objectReferenceValue = Load<BingoRuleSO>("BingoRule.asset");
-            so.FindProperty("startingLayout").objectReferenceValue = layout;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            TestDataSystem.Make(created, balance: Load<GameBalanceSO>("GameBalance.asset"),
+                bingoRule: Load<BingoRuleSO>("BingoRule.asset"), startingLayout: layout);
 
-            system.Initialize();
+            TestDataSystem.Start(system);
 
             Assert.AreEqual(layout.Placements.Count, system.Current.Grid.Items.Count);
             WeaponItemSO bow = Load<WeaponItemSO>("Items/Bow.asset");
@@ -197,7 +196,8 @@ public class DataSoTests
         }
         finally
         {
-            Object.DestroyImmediate(go);
+            foreach (GameObject createdObject in created) Object.DestroyImmediate(createdObject);
+            TestDataSystem.Clear();
         }
     }
 

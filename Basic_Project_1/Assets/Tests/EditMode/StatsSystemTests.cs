@@ -27,12 +27,9 @@ public class StatsSystemTests
         GameObject inventoryObject = new("InventoryForStats");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = balance;
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0],
-            (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(6, 6), 0));
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+            (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(6, 6), 0)));
+        TestDataSystem.Start(inventory);
 
         GameObject squadObject = new("SquadForStats");
         created.Add(squadObject);
@@ -53,7 +50,6 @@ public class StatsSystemTests
         battle = battleObject.AddComponent<BattleSystem>();
         SerializedObject battleSo = new(battle);
         battleSo.FindProperty("squad").objectReferenceValue = squad;
-        battleSo.FindProperty("balance").objectReferenceValue = balance;
         battleSo.FindProperty("wave").objectReferenceValue = wave;
         battleSo.FindProperty("unitCreator").objectReferenceValue = creator;
         battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);
@@ -65,7 +61,6 @@ public class StatsSystemTests
         SerializedObject statsSo = new(stats);
         statsSo.FindProperty("battle").objectReferenceValue = battle;
         statsSo.FindProperty("inventory").objectReferenceValue = inventory;
-        statsSo.FindProperty("balance").objectReferenceValue = balance;
         statsSo.ApplyModifiedPropertiesWithoutUndo();
 
         TestLifecycle.Enable(stats);
@@ -80,6 +75,7 @@ public class StatsSystemTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     //기록이 targetCount개가 될 때까지 전투를 진행한다(웨이브 사이 대기 후 다음 웨이브도 자동 시작)
@@ -110,7 +106,7 @@ public class StatsSystemTests
     [Test]
     public void 첫_웨이브_전의_초기_배치는_배치_변경으로_치지_않는다()
     {
-        inventory.Initialize();
+        TestDataSystem.Start(inventory);
         battle.StartWave();
 
         RunUntilRecords(1);

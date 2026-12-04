@@ -16,7 +16,6 @@ public class LootSystem : Singleton<LootSystem>
     [SerializeField] private BattleSystem battle;
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private SquadSystem squad;
-    [SerializeField] private GameBalanceSO balance;
     [SerializeField] private DropCreator dropCreator;
 
     [Header("드랍 세대 (임시: 스테이지 시스템 전까지 고정)")]
@@ -30,6 +29,8 @@ public class LootSystem : Singleton<LootSystem>
     private Func<float> random = () => UnityEngine.Random.value;
     private BattleSystem subscribedBattle;
     private float collectTimer;
+
+    private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
 
     private void OnEnable()
     {
@@ -78,10 +79,10 @@ public class LootSystem : Singleton<LootSystem>
     //Privates
     private void OnEnemyKilled(EnemyView enemy)
     {
-        if (enemy == null || enemy.Data == null || enemy.Data.DropTable == null || balance == null) return;
+        if (enemy == null || enemy.Data == null || enemy.Data.DropTable == null || Balance == null) return;
 
         DropContext context = BuildContext();
-        DropRules rules = DropRules.From(balance);
+        DropRules rules = DropRules.From(Balance);
         DropRollResult result = DropRoller.Roll(enemy.Data.DropTable, context, rules, false, random);
 
         //웨이브 보장: 정상 굴림에서도 웨이브 전체에 드랍이 하나도 없으면 마지막 적이 1개를 확정 드랍한다
@@ -108,7 +109,7 @@ public class LootSystem : Singleton<LootSystem>
         }
 
         IsCollecting = true;
-        collectTimer = balance != null ? balance.CollectDuration : 0f;
+        collectTimer = Balance != null ? Balance.CollectDuration : 0f;
         Vector3 target = GetCollectTarget();
         foreach (DropView view in views) view.StartCollect(target, collectTimer);
     }
@@ -171,7 +172,7 @@ public class LootSystem : Singleton<LootSystem>
 
     private DropView CreateView(ItemSpec item, Vector3 position)
     {
-        RarityTableSO rarityTable = inventory != null ? inventory.RarityTable : null;
+        RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
         DropView view = dropCreator.GetDrop();
         view.Initialize(item.Data, ItemVisuals.GetIcon(item.Data, item.Generation),
             RarityLookup.GetColor(rarityTable, item.Rarity, Color.white), position);

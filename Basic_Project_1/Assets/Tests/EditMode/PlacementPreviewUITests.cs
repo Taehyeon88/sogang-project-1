@@ -75,7 +75,7 @@ public class PlacementPreviewUITests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1)), 6, 6);
         DragSession session = new(Snapshot(grid), draggedId, grabbed);
-        return session.Preview(cursor, maxUnits, trayHasRoom);
+        return session.Preview(cursor, null, maxUnits, null, trayHasRoom);
     }
 
     [Test]
@@ -129,7 +129,7 @@ public class PlacementPreviewUITests
         Put(grid, 1, Bow(), 3, 3);
         DragSession session = new(Snapshot(grid), new ItemInstance(99, Bow()), 0);
 
-        previewUI.Show(session.Preview(new Vector2Int(0, 0), maxUnits));
+        previewUI.Show(session.Preview(new Vector2Int(0, 0), null, maxUnits, null));
 
         Assert.AreEqual(0, previewUI.ActiveOriginCount);
         Assert.AreEqual(4, previewUI.ActiveChunkCount);

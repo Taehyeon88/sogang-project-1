@@ -3,7 +3,7 @@ using System.Globalization;
 using UnityEngine;
 
 //아이템 팝업 내용 생성기(순수 함수). 격자의 아이템은 스냅샷(시너지 결과·빙고 포함)으로, 대기 슬롯의 아이템은 개체 정보만으로 줄 목록을 만든다. 숫자는 SynergyResolver 결과를 그대로 쓴다.
-//무기 순서: 머리(이름·레벨·등급) / 세대·최대 레벨 / 무기 공격력 / 열린 등급 추가 수치(잠긴 줄은 숨김) / 직업 / 스탯 최종(기본) / 방향 2줄 / 효과 출처 / 부대원 수 / 설명
+//무기 순서(기획 이미지): 제목(이름 Lv | 등급) / 부제(세대 - 종류 | 최대 레벨) / 무기 공격력 / 열린 등급 추가 수치(잠긴 줄은 숨김) / 스탯 최종(기본) / 방향 2줄 / 부대원 수 / 설명. 버프 출처는 보여 주지 않고 수치로만 나타낸다.
 public static class PopupContentBuilder
 {
     //Publics
@@ -35,10 +35,17 @@ public static class PopupContentBuilder
         switch (item.Data)
         {
             case WeaponItemSO weapon: AddTrayWeapon(lines, item, weapon, rarityTable); break;
-            case RelicItemSO relic: lines.Add(new PopupLine(PopupLineType.INFO, DescribeMarkers(relic))); break;
-            case SupportItemSO support: AddSupportInfo(lines, item, support, rarityTable); break;
+            case RelicItemSO relic:
+                AddSpacer(lines);
+                lines.Add(new PopupLine(PopupLineType.INFO, DescribeMarkers(relic)));
+                AddTrayNotice(lines);
+                break;
+            case SupportItemSO support:
+                AddSpacer(lines);
+                AddSupportInfo(lines, item, support, rarityTable);
+                AddTrayNotice(lines);
+                break;
         }
-        lines.Add(new PopupLine(PopupLineType.NEUTRAL, "대기 중 — 격자에 놓으면 효과가 계산됩니다"));
         AddDescription(lines, item.Data);
         return Build(lines, item, rarityTable);
     }
@@ -71,38 +78,62 @@ public static class PopupContentBuilder
         return null;
     }
 
-    //머리(이름 Lv.N · 등급 · 종류)와 세대가 있으면 세대·최대 레벨 줄
+    //제목(이름 Lv.N | 등급, 등급은 머리말 색)과 부제(N세대 - 종류 | 최대 레벨 - NLv). 세대가 없으면 레벨·세대·최대 레벨 없이 종류만
     private static void AddHead(List<PopupLine> lines, ItemInstance item)
     {
         string level = item.Generation != null ? $" Lv.{item.Level}" : string.Empty;
-        string category = GetCategoryName(item.Data);
-        lines.Add(new PopupLine(PopupLineType.HEAD, $"{GetName(item.Data)}{level} · {RarityLookup.GetName(item.Rarity)} · {category}"));
+        lines.Add(new PopupLine(PopupLineType.HEAD, $"{GetName(item.Data)}{level}", PopupLineStyle.TITLE,
+            RarityLookup.GetName(item.Rarity), PopupLineType.HEAD));
 
+        string category = GetCategoryName(item.Data);
         if (item.Generation != null)
         {
-            lines.Add(new PopupLine(PopupLineType.INFO, $"{item.Generation.Number}세대 - {category} · 최대 레벨 {item.Generation.LevelCap}"));
+            lines.Add(new PopupLine(PopupLineType.NEUTRAL, $"{item.Generation.Number}세대 - {category}", PopupLineStyle.SUBTITLE,
+                $"최대 레벨 - {item.Generation.LevelCap}Lv", PopupLineType.NEUTRAL));
+        }
+        else
+        {
+            lines.Add(new PopupLine(PopupLineType.NEUTRAL, category, PopupLineStyle.SUBTITLE));
         }
     }
 
     private static void AddDescription(List<PopupLine> lines, ItemDataSO data)
     {
-        if (!string.IsNullOrEmpty(data.Description)) lines.Add(new PopupLine(PopupLineType.DESCRIPTION, data.Description));
+        if (string.IsNullOrEmpty(data.Description)) return;
+
+        AddSpacer(lines);
+        lines.Add(new PopupLine(PopupLineType.DESCRIPTION, data.Description, PopupLineStyle.DESCRIPTION));
     }
 
-    //무기 공통: 무기 공격력(세대가 있을 때), 열린 등급 추가 수치, 직업
+    private static void AddSpacer(List<PopupLine> lines)
+    {
+        lines.Add(new PopupLine(PopupLineType.INFO, string.Empty, PopupLineStyle.SPACER));
+    }
+
+    private static void AddTrayNotice(List<PopupLine> lines)
+    {
+        lines.Add(new PopupLine(PopupLineType.NEUTRAL, "대기 중 — 격자에 놓으면 효과가 계산됩니다"));
+    }
+
+    //무기 공통 앞부분: 무기 공격력(세대가 있을 때), 열린 등급 추가 수치
     private static void AddWeaponInfo(List<PopupLine> lines, ItemInstance item, WeaponItemSO weapon, RarityTableSO rarityTable)
     {
         if (item.Generation != null)
         {
-            lines.Add(new PopupLine(PopupLineType.INFO, $"무기 공격력 {ItemLevelCurve.GetAttack(item.Generation, item.Level)}"));
+            AddSpacer(lines);
+            lines.Add(new PopupLine(PopupLineType.INFO, "무기 공격력", PopupLineStyle.BIG_LABEL));
+            lines.Add(new PopupLine(PopupLineType.INFO, ItemLevelCurve.GetAttack(item.Generation, item.Level).ToString(CultureInfo.InvariantCulture),
+                PopupLineStyle.BIG_VALUE));
         }
 
-        foreach (StatBuff line in ItemStatCalculator.GetUnlockedLines(weapon.RarityLines, item.Rarity, rarityTable))
+        List<StatBuff> unlocked = ItemStatCalculator.GetUnlockedLines(weapon.RarityLines, item.Rarity, rarityTable);
+        if (unlocked.Count == 0) return;
+
+        AddSpacer(lines);
+        foreach (StatBuff line in unlocked)
         {
-            lines.Add(new PopupLine(PopupLineType.POSITIVE, $"{GetStatName(line.Stat)} {Signed(line.Percent)}%"));
+            lines.Add(new PopupLine(PopupLineType.INFO, $"{GetStatName(line.Stat)} {Signed(line.Percent)}%"));
         }
-
-        lines.Add(new PopupLine(PopupLineType.INFO, $"직업: {GetClassName(weapon)}"));
     }
 
     //격자의 무기
@@ -116,15 +147,10 @@ public static class PopupContentBuilder
         AddStats(lines, synergy.FinalStats, synergy.BaseStats);
         AddOrientations(lines, weapon, synergy.IsHorizontal, true);
 
-        int effectCount = 0;
-        foreach (SynergyEffect effect in synergy.Effects)
-        {
-            lines.Add(DescribeEffect(effect, snapshot));
-            effectCount++;
-        }
-        if (effectCount == 0) lines.Add(new PopupLine(PopupLineType.NEUTRAL, "적용 중인 효과 없음"));
-
-        lines.Add(new PopupLine(PopupLineType.RESULT, $"부대원 {synergy.Headcount}명 활성화"));
+        AddSpacer(lines);
+        PopupLineType countType = synergy.Headcount > 0 ? PopupLineType.POSITIVE : PopupLineType.NEGATIVE;
+        lines.Add(new PopupLine(PopupLineType.INFO, "부대원 ", PopupLineStyle.BODY,
+            synergy.Headcount.ToString(CultureInfo.InvariantCulture), countType, "명 활성화"));
     }
 
     //대기 슬롯의 무기: 기본 스탯만, 방향은 둘 다 비활성, 부대원 줄 없음
@@ -137,37 +163,41 @@ public static class PopupContentBuilder
         AddOrientations(lines, weapon, false, false);
     }
 
-    //스탯 줄. baseline이 있으면 "최종(기본)"이며 기본보다 오르면 초록, 내리면 빨강
+    //스탯 구역. baseline이 있으면 값 = 최종(기본보다 오르면 초록, 내리면 빨강)이고 뒤에 (기본)
     private static void AddStats(List<PopupLine> lines, UnitStats stats, UnitStats? baseline)
     {
-        lines.Add(new PopupLine(PopupLineType.INFO, "스탯"));
-        lines.Add(StatLine("공격력", stats.Attack, baseline?.Attack, string.Empty));
-        lines.Add(StatLine("공격 속도", stats.AttackSpeed, baseline?.AttackSpeed, string.Empty));
-        lines.Add(StatLine("치명타 확률", stats.CritChance, baseline?.CritChance, "%"));
-        lines.Add(StatLine("치명타 피해", stats.CritDamage, baseline?.CritDamage, "%"));
-        lines.Add(StatLine("사거리", stats.AttackRange, null, string.Empty));
+        AddSpacer(lines);
+        lines.Add(new PopupLine(PopupLineType.INFO, "스탯", PopupLineStyle.SECTION));
+        lines.Add(StatLine("공격력", stats.Attack, baseline?.Attack));
+        lines.Add(StatLine("공격 속도", stats.AttackSpeed, baseline?.AttackSpeed));
+        lines.Add(StatLine("치명타 확률", stats.CritChance, baseline?.CritChance));
+        lines.Add(StatLine("치명타 피해", stats.CritDamage, baseline?.CritDamage));
+        lines.Add(StatLine("사거리", stats.AttackRange, null));
     }
 
-    private static PopupLine StatLine(string name, float value, float? baseline, string unit)
+    private static PopupLine StatLine(string name, float value, float? baseline)
     {
-        if (!baseline.HasValue) return new PopupLine(PopupLineType.INFO, $"{name} {Number(value)}{unit}");
+        if (!baseline.HasValue) return new PopupLine(PopupLineType.INFO, name, PopupLineStyle.STAT, Number(value));
 
         float delta = value - baseline.Value;
         PopupLineType type = Mathf.Abs(delta) < 0.0001f ? PopupLineType.INFO : GetSignType(delta);
-        return new PopupLine(type, $"{name} {Number(value)}{unit}({Number(baseline.Value)}{unit})");
+        return new PopupLine(PopupLineType.INFO, name, PopupLineStyle.STAT, Number(value), type, $"({Number(baseline.Value)})");
     }
 
-    //방향 줄. 배치 중이면 현재 방향만 활성(나머지 회색), 대기 중이면 둘 다 회색. 방향 고정 무기는 세로 한 줄
+    //방향 줄(가로 → 세로). 배치 중이면 현재 방향만 활성(나머지 회색), 대기 중이면 둘 다 회색. 방향 고정 무기는 세로 한 줄
     private static void AddOrientations(List<PopupLine> lines, WeaponItemSO weapon, bool isHorizontal, bool placed)
     {
-        bool verticalActive = placed && !isHorizontal;
+        AddSpacer(lines);
+        if (!weapon.OrientationLocked)
+        {
+            bool horizontalActive = placed && isHorizontal;
+            lines.Add(new PopupLine(horizontalActive ? PopupLineType.INFO : PopupLineType.NEUTRAL,
+                $"가로 - {GetModeName(weapon.HorizontalMode, weapon)}"));
+        }
+
+        bool verticalActive = placed && (!isHorizontal || weapon.OrientationLocked);
         lines.Add(new PopupLine(verticalActive ? PopupLineType.INFO : PopupLineType.NEUTRAL,
             $"세로 - {GetModeName(weapon.VerticalMode, weapon)}"));
-        if (weapon.OrientationLocked) return;
-
-        bool horizontalActive = placed && isHorizontal;
-        lines.Add(new PopupLine(horizontalActive ? PopupLineType.INFO : PopupLineType.NEUTRAL,
-            $"가로 - {GetModeName(weapon.HorizontalMode, weapon)}"));
     }
 
     //무기에 방향별 방식이 없으면 직업 기본 방식
@@ -177,32 +207,10 @@ public static class PopupContentBuilder
         return mode != null ? mode.DisplayName : "-";
     }
 
-    private static PopupLine DescribeEffect(SynergyEffect effect, LayoutSnapshot snapshot)
-    {
-        if (effect.EffectType == SynergyEffectType.HEADCOUNT)
-        {
-            string relicName = GetPlacedName(snapshot.Grid, effect.SourceInstanceId);
-            return new PopupLine(GetSignType(effect.Value), $"인원 {Signed(effect.Value)} · 유물 '{relicName}' 표식 ×{effect.Count}");
-        }
-
-        string stat = GetStatName(effect.Stat);
-        string source = DescribeStatSource(effect, snapshot);
-        return new PopupLine(GetSignType(effect.Value), $"{stat} {Signed(effect.Value)}% · {source}");
-    }
-
-    private static string DescribeStatSource(SynergyEffect effect, LayoutSnapshot snapshot)
-    {
-        if (effect.SourceType == SynergySourceType.GLOBAL) return $"빙고 {snapshot.Bingo.Count}줄";
-
-        PlacedItem source = FindItem(snapshot.Grid, effect.SourceInstanceId);
-        string name = source != null ? GetName(source.Data) : "?";
-        string area = source != null && source.Data is SupportItemSO support && support.Area == SupportAreaType.GLOBAL ? "전체" : "인접";
-        return $"'{name}' {area}";
-    }
-
     //격자의 유물
     private static void AddPlacedRelic(List<PopupLine> lines, LayoutSnapshot snapshot, PlacedItem item, RelicItemSO relic)
     {
+        AddSpacer(lines);
         lines.Add(new PopupLine(PopupLineType.INFO, DescribeMarkers(relic)));
 
         foreach (RelicMarker marker in relic.Markers)
@@ -225,6 +233,7 @@ public static class PopupContentBuilder
     private static void AddPlacedSupport(List<PopupLine> lines, LayoutSnapshot snapshot, PlacedItem item, SupportItemSO support,
         RarityTableSO rarityTable)
     {
+        AddSpacer(lines);
         AddSupportInfo(lines, item.Item, support, rarityTable);
 
         int receivers = 0;
@@ -295,18 +304,6 @@ public static class PopupContentBuilder
     {
         if (data == null) return "?";
         return string.IsNullOrEmpty(data.DisplayName) ? data.Id : data.DisplayName;
-    }
-
-    private static string GetPlacedName(GridModel grid, int instanceId)
-    {
-        PlacedItem item = FindItem(grid, instanceId);
-        return item != null ? GetName(item.Data) : "?";
-    }
-
-    private static string GetClassName(WeaponItemSO weapon)
-    {
-        if (weapon.UnitClass != null && !string.IsNullOrEmpty(weapon.UnitClass.ClassName)) return weapon.UnitClass.ClassName;
-        return GetName(weapon);
     }
 
     private static string GetCategoryName(ItemDataSO data)

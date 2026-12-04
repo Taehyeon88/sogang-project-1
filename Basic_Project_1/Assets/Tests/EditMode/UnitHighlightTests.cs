@@ -23,6 +23,7 @@ public class UnitHighlightTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        TestDataSystem.Clear();
     }
 
     //UnitView
@@ -117,12 +118,8 @@ public class UnitHighlightTests
         GameObject inventoryObject = new("InventoryForUnitHighlight");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        SerializedObject inventorySo = new(inventory);
-        inventorySo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
-        inventorySo.FindProperty("bingoRule").objectReferenceValue = rule;
-        inventorySo.FindProperty("startingLayout").objectReferenceValue = TestSoFactory.StartingLayout(new Vector2Int[0], placements);
-        inventorySo.ApplyModifiedPropertiesWithoutUndo();
-        inventory.Initialize();
+        TestDataSystem.Make(created, bingoRule: rule, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], placements));
+        TestDataSystem.Start(inventory);
 
         GameObject highlightObject = new("HighlightForSquad");
         created.Add(highlightObject);

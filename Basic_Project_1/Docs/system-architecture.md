@@ -43,13 +43,17 @@
 | `AutoPlacer` | 빈칸에만 배치(회전 0→270°, 왼쪽 아래부터 행 우선) |
 | `SynergyResolver` | 격자 → 무기별 `SynergyResult`(인원, 최종 스탯, 효과 목록(출처·스탯·값)) |
 | `BingoEvaluator` | 18줄 판정, 완성 줄 수 → 전체 버프 |
+| `LayoutCalculator` | 배치 계산 단일 진입점: 격자 → `BingoEvaluator` → `SynergyResolver`(빙고 버프·희귀도 포함) → `LayoutSnapshot`. 실제 격자(`InventorySystem`)와 드래그 미리보기(`DragSession`)가 같이 쓴다 |
 | `DamageCalculator` | `max(5, 공격력×배율×치명타 배율 − 방어력)` |
 | `DropRoller` | 드랍 여부 → 종류 → 아이템 → 등급 굴림 + 천장·종류 보정·연속 방지 (난수 주입), 결과는 `ItemSpec` |
 
 ### 2-3. Orchestration (`~System`)
 | System | 역할 / 소유 상태 | 부속 |
 |---|---|---|
-| `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·버리기·획득 처리. 변경 시 `SynergyResolver` 실행 후 `OnLayoutChanged` 발행 | `AcquisitionQueue`, `TrayModel` |
+| `DataSystem` | 공용 SO(`GameBalanceSO`·`BingoRuleSO`·`RarityTableSO`·`StartingLayoutSO`)를 한곳에 할당해 읽기 전용으로 제공. 실행 순서 -200(가장 먼저) | — |
+| `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·버리기·획득 처리, 개체 ID 발급. 변경 시 `LayoutCalculator` 실행 후 `OnLayoutChanged` 발행. 스스로 초기화하지 않는다(`StartSettingSystem`이 요청) | `AcquisitionQueue`, `TrayModel` |
+| `StartSettingSystem` | 게임 시작 시 `InventorySystem.Initialize` → 시작 배치(`LockCell`·`TryPlaceNew`) → `Recalculate` 순으로 요청. 실제 잠금·배치 처리는 `InventorySystem` 몫. 실행 순서 -90 | — |
+| `GrowthSystem` | 웨이브 클리어마다 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신) | `SquadReconciler` |
 | `BattleSystem` | 웨이브 상태 머신. 초안은 `SPAWN → ENGAGE → CLEAR → COLLECT → NEXT`였으나 구현은 `ENGAGE → COLLECT → NEXT`(`SPAWN`/`CLEAR`는 즉시 지나가는 순간이라 생략, `COLLECT`는 `LootSystem`이 있을 때만) | `TargetSelector`, `CombatActor` |
 | `LootSystem` | 적 사망 시 드랍 굴림·아이콘 보관(천장·직전 아이템 상태 유지), 웨이브 종료 시 회수 연출 후 `Acquire`로 전달 | `DropRoller`, `DropView` |
@@ -95,7 +99,7 @@ WindowSystem ──Pause──▶ BattleSystem
 규칙
 1. `SynergyResolver`가 유일한 계산 출처다. 미리보기·팝업·부대 패널·전투 스탯이 모두 같은 `SynergyResult`를 읽는다(팝업 숫자 = 전투 숫자).
 2. `GridModel`은 `InventorySystem`만 변경한다. 나머지는 이벤트와 읽기 전용 스냅샷만 쓴다.
-3. 드래그 미리보기는 격자 복제본에 `SynergyResolver`를 돌려 계산한다. 실제 격자는 드롭 확정 때만 바뀐다.
+3. 드래그 미리보기는 격자 복제본에 `LayoutCalculator`를 돌려 계산한다(실제 격자와 같은 빙고·희귀도 규칙). 실제 격자는 드롭 확정 때만 바뀐다.
 4. 격자와 유닛은 `PlacedItem.InstanceId` ↔ `UnitView.SourceWeaponId`로 서로 강조한다.
 5. 인원·스탯은 `PlacedItem`에 저장하지 않고 `SynergyResult`로만 보관한다(파생값 중복 방지).
 6. SO의 `dps`는 읽기 전용 표시값이다. 버프가 적용된 런타임 스탯은 별도 `UnitStats` 구조체에 둔다.
@@ -110,12 +114,14 @@ WindowSystem ──Pause──▶ BattleSystem
 | `DragDropSystem` | `InventorySystem.Instance` | `TryMove / TryReplace / PlaceFromTray / MoveToTray / DiscardFromGrid / DiscardFromTray` (F10b 구현명) | 성공·실패·교체 결과를 반환값으로 받아야 함 |
 | `DragDropSystem` | `ConfirmPopupUI` | `Show(message, onConfirm) / Cancel` | 희귀 이상 아이템 휴지통 확인 요청 |
 | `LootSystem` | `InventorySystem.Instance` | `Acquire(items)` (F10a 구현명. 초안은 `Enqueue`) | 웨이브 종료 시 획득 큐 전달 요청 |
+| `StartSettingSystem` | `InventorySystem` | `Initialize / LockCell / TryPlaceNew / Recalculate` | 시작 배치 실행 요청(참조는 `[SerializeField]`) |
+| `GrowthSystem` | `InventorySystem` | `Recalculate()` | 무기 레벨·경험치를 바꾼 뒤 재계산 요청 |
 | `WindowSystem` | `BattleSystem.Instance` | `SetPaused(bool)` | 일시정지 명령 |
-| `InventorySystem` | Logic (`SynergyResolver` 등) | 계산 함수 호출 | Logic은 아래 계층 |
+| `InventorySystem`, `DragDropSystem` | Logic (`LayoutCalculator` 등) | 계산 함수 호출 | Logic은 아래 계층 |
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
 | `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청(피격 깜빡임은 `EnemyView.PlayHitFlash`) |
 | `LootSystem` | `DropCreator` | `GetDrop / ReleaseDrop` | 위와 같음 |
-| 모든 System | `GameBalanceSO` | 읽기 전용 수치 조회 | 데이터 조회 |
+| 모든 System·UI | `DataSystem.Instance` | `Balance / BingoRule / RarityTable / StartingLayout` 읽기 전용 조회 | 공용 SO는 `DataSystem`에만 할당한다. 시스템마다 다른 SO(`WaveDataSO`, 드랍·치트용 `GenerationSO`)는 각 System의 `[SerializeField]` |
 | System | `~UI` / `~View` | `Show / Refresh / Highlight` | 표시 갱신 요청 |
 
 ### 4-2. 이벤트 (아래 → 위 알림)
@@ -142,6 +148,7 @@ WindowSystem ──Pause──▶ BattleSystem
 - 이벤트 선언은 `public event Action<...> OnXxx;`, 외부에서 `Invoke` 금지. 이벤트 종류마다 발행자는 한 곳.
 - 구독자끼리 실행 순서에 의존하지 않는다. 순서가 중요하면 한 System이 순서대로 호출한다.
 - `Awake`에서 다른 System의 `.Instance`를 쓰지 않는다(`Start`/`OnEnable` 이후).
+- `DataSystem`은 `[DefaultExecutionOrder(-200)]`로 다른 System보다 먼저 Instance가 준비된다. 씬에 반드시 하나 있어야 한다.
 - 드래그 중에는 `OnLayoutChanged`를 매 프레임 발행하지 않는다. 미리보기는 `DragDropSystem`이 복제 격자로 계산하고, 실제 이벤트는 드롭 확정 때만 발행한다.
 
 ## 5. 전체 흐름
