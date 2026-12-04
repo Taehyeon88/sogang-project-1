@@ -23,9 +23,7 @@ public class DropViewTests
     private DropView Make(Vector3 position, Color color)
     {
         WeaponItemSO item = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "활");
-        GameObject go = new("DropViewTest");
-        created.Add(go);
-        DropView view = go.AddComponent<DropView>();
+        DropView view = TestViews.Make<DropView>(created);
         view.Initialize(item, color, position);
         return view;
     }

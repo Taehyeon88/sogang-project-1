@@ -48,8 +48,10 @@ public class BattleSystemTests
         GameObject squadObject = new("SquadForBattle");
         created.Add(squadObject);
         squad = squadObject.AddComponent<SquadSystem>();
+        UnitCreator creator = TestCreators.Unit(created);
         SerializedObject squadSo = new(squad);
         squadSo.FindProperty("inventory").objectReferenceValue = inventory;
+        squadSo.FindProperty("unitCreator").objectReferenceValue = creator;
         squadSo.ApplyModifiedPropertiesWithoutUndo();
         inventory.OnLayoutChanged += squad.Apply; //EditMode에서는 OnEnable이 호출되지 않으므로 직접 구독
         squad.Apply(inventory.Current);
@@ -64,6 +66,8 @@ public class BattleSystemTests
         battleSo.FindProperty("squad").objectReferenceValue = squad;
         battleSo.FindProperty("balance").objectReferenceValue = ScriptableObject.CreateInstance<GameBalanceSO>();
         battleSo.FindProperty("wave").objectReferenceValue = wave;
+        battleSo.FindProperty("unitCreator").objectReferenceValue = creator;
+        battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);
         battleSo.ApplyModifiedPropertiesWithoutUndo();
     }
 
@@ -229,6 +233,24 @@ public class BattleSystemTests
         Assert.AreEqual(2, battle.WaveIndex);
         Assert.AreEqual(3, battle.Enemies.Count);
         foreach (EnemyView enemy in battle.Enemies) Assert.IsTrue(enemy.Actor.IsAlive);
+    }
+
+    [Test]
+    public void 다음_웨이브의_적은_이전_웨이브의_적_오브젝트를_재사용한다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        battle.StartWave();
+        List<EnemyView> first = new(battle.Enemies);
+        TickUntil(() => battle.State == WaveStateType.NEXT);
+
+        battle.StartWave();
+
+        foreach (EnemyView enemy in battle.Enemies)
+        {
+            CollectionAssert.Contains(first, enemy);
+            Assert.IsTrue(enemy.gameObject.activeSelf);
+            Assert.IsTrue(enemy.IsVisible);
+        }
     }
 
     [Test]

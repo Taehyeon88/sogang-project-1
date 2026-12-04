@@ -21,6 +21,8 @@
 ## 1. 네이밍
 
 - **MonoBehaviour 오케스트레이터**: `~System` 접미사, `Singleton<T>` 상속. 예: `BoardSystem`, `BattleSystem`.
+- **`~Creator`**: View 프리팹 생성·풀링 전담 MonoBehaviour. `Singleton<T>` 상속이지만 `~System`이 아니다. 예: `UnitCreator`, `DropCreator`. View 프리팹은 Creator만 참조하고, 풀은 Unity 내장 `UnityEngine.Pool.ObjectPool<T>`를 쓴다(직접 구현 금지). `Get~()`으로 꺼내고 `Release~()`로 반납하며, 꺼낸 View의 `Initialize`는 요청한 System이 한다. 이벤트를 발행하지 않고 System을 참조하지 않는다.
+  - **예외 — 일회성 연출 View**: System이 띄운 뒤 다시 관리하지 않고 정해진 시간이 지나면 스스로 끝나는 View(예: `DamageTextView`)는 Creator가 `Show~(...)` 한 번으로 꺼내 표시값까지 넣고, 연출이 끝나면 View의 완료 콜백(`Action<T>`)을 받아 스스로 반납해도 된다. 이 경우 공개 `Get~()`/`Release~()`는 두지 않는다. 예: `DamageTextCreator.Show(위치, 숫자, 색)`.
 - **`~UI`**: Canvas 하위에 있는 시각 UI. 예: `InventoryWindowUI`, `GridUI`, `ItemPopupUI`.
 - **`~View`**: Canvas가 아닌 월드의 게임 오브젝트 시각 요소. 예: `UnitView`, `EnemyView`, `ArrowView`. 판별 기준은 "Canvas 안이면 `~UI`, 아니면 `~View`".
 - `~UI`/`~View`는 계산하지 않고 System 이벤트를 받아 표시만 한다. 입력은 System에 요청으로 전달한다.
@@ -65,7 +67,7 @@
 
 ### 통신 규칙 (상세 표는 [system-architecture.md](system-architecture.md) 4절)
 
-- **요청**("~해줘", 결과를 받아야 함): 위 → 아래 방향으로만 `.Instance` 직접 호출. 계층 순서는 `~UI`/`~View` → `~System` → Logic → Data.
+- **요청**("~해줘", 결과를 받아야 함): 위 → 아래 방향으로만 `.Instance` 직접 호출. 계층 순서는 `~UI`/`~View` → `~System` → `~Creator` → Logic → Data. (`~System` → `~Creator`는 View 생성·반납 요청만)
 - **알림**("~됐다", 발행자는 구독자를 모름): C# `Action` 이벤트. 아래 계층이 위로 알릴 때는 이벤트만 쓴다.
 - 이벤트 선언은 `public event Action<...> OnXxx;`. 외부에서 `Invoke`하지 않고, 이벤트 종류마다 발행자는 한 곳이다.
 - 구독은 `OnEnable`, 해제는 `OnDisable`에서 대칭으로 한다.
@@ -91,7 +93,7 @@
 - 클래스명은 `~SO` 접미사. 예: `UnitClassSO`, `WeaponItemSO`.
 - `[CreateAssetMenu(menuName = "Data/...")]` + `[field: SerializeField] public X Prop { get; private set; }`.
 - **SO는 데이터만 들고 동작은 넣지 않는다.**
-- 스프라이트·프리팹은 SO가 참조한다 (아트 교체 대비).
+- 스프라이트·프리팹은 SO가 참조한다 (아트 교체 대비). 단, 풀링되는 월드 View 프리팹(`UnitView`·`EnemyView`·`DropView`·`DamageTextView`)은 종류당 1개 공용으로 `~Creator`가 참조하고, 직업·적별 외형은 SO의 `Sprite`가 담당한다(색·크기는 이미지에 담음).
 - 스크립트 정의와 `.asset` 인스턴스 폴더는 분리한다.
 
 ## 10. 위반 사례 체크리스트

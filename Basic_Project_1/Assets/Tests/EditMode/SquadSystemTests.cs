@@ -14,6 +14,7 @@ public class SquadSystemTests
     private readonly List<GameObject> created = new();
     private InventorySystem inventory;
     private SquadSystem squad;
+    private UnitCreator creator;
 
     [TearDown]
     public void TearDown()
@@ -49,8 +50,10 @@ public class SquadSystemTests
         GameObject squadObject = new("SquadForTest");
         created.Add(squadObject);
         squad = squadObject.AddComponent<SquadSystem>();
+        creator = TestCreators.Unit(created);
         SerializedObject squadSo = new(squad);
         squadSo.FindProperty("inventory").objectReferenceValue = inventory;
+        squadSo.FindProperty("unitCreator").objectReferenceValue = creator;
         squadSo.ApplyModifiedPropertiesWithoutUndo();
 
         inventory.OnLayoutChanged += squad.Apply; //EditMode에서는 OnEnable이 호출되지 않으므로 직접 구독
@@ -116,14 +119,30 @@ public class SquadSystemTests
     }
 
     [Test]
-    public void 제거된_유닛의_게임오브젝트는_파괴된다()
+    public void 제거된_유닛은_비활성으로_풀에_반납된다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
         UnitView extra = squad.Units[2];
 
         inventory.TryMove(2, new Vector2Int(6, 6), 0);
 
-        Assert.IsTrue(extra == null);
+        Assert.IsFalse(extra.gameObject.activeSelf);
+        Assert.AreSame(TestCreators.Root(creator, "Pool"), extra.transform.parent);
+    }
+
+    [Test]
+    public void 인원이_다시_늘면_반납된_유닛을_재사용한다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        UnitView extra = squad.Units[2];
+        inventory.TryMove(2, new Vector2Int(6, 6), 0);
+
+        inventory.TryMove(2, new Vector2Int(2, 3), 0);
+
+        Assert.AreEqual(3, squad.Units.Count);
+        CollectionAssert.Contains(new List<UnitView>(squad.Units), extra);
+        Assert.IsTrue(extra.gameObject.activeSelf);
+        Assert.AreEqual(1, extra.GlowPlayCount);
     }
 
     [Test]

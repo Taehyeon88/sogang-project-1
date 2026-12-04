@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::UnitClassSO
   <ClassName>k__BackingField: "\uAD11\uC804\uC0AC"
   <BodyColor>k__BackingField: {r: 0.9, g: 0.35, b: 0.2, a: 1}
-  <Sprite>k__BackingField: {fileID: 0}
+  <Sprite>k__BackingField: {fileID: 21300000, guid: 8cfa9656017e5f641b93cd70d21e15b3, type: 3}
   <Attack>k__BackingField: 18
   <MaxHP>k__BackingField: 110
   <Defense>k__BackingField: 4

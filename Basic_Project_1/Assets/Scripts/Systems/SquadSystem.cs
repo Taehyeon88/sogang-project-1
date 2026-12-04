@@ -10,7 +10,7 @@ public class SquadSystem : Singleton<SquadSystem>
     [Header("참조")]
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private HighlightSystem highlight;
-    [SerializeField] private Transform viewRoot;
+    [SerializeField] private UnitCreator unitCreator;
 
     [Header("월드 배치")]
     [SerializeField] private float groundY = -4.6f;
@@ -85,7 +85,7 @@ public class SquadSystem : Singleton<SquadSystem>
         {
             UnitView view = viewByActor[member.Actor];
             units.Remove(view);
-            DestroyObject(view.gameObject);
+            unitCreator.ReleaseUnit(view);
         }
     }
 
@@ -117,7 +117,7 @@ public class SquadSystem : Singleton<SquadSystem>
                 CombatActor actor = new(stats.MaxHP, stats.Attack, stats.Defense, stats.AttackSpeed,
                     stats.AttackRange, stats.MoveSpeed, spawn.Synergy.DamageMultiplier, x);
 
-                UnitView view = CreateView();
+                UnitView view = unitCreator.GetUnit();
                 view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);
                 view.SetAttackBuffed(IsAttackBuffed(spawn.Synergy));
                 view.SetHighlighted(highlightedWeaponId >= 0 && view.SourceWeaponId == highlightedWeaponId);
@@ -147,20 +147,5 @@ public class SquadSystem : Singleton<SquadSystem>
     private void OnBingoCompleted(IReadOnlyList<BingoLine> lines)
     {
         foreach (UnitView unit in units) unit.PlayBuffEffect();
-    }
-
-    private UnitView CreateView()
-    {
-        GameObject viewObject = new("Unit");
-        if (viewRoot != null) viewObject.transform.SetParent(viewRoot, false);
-        return viewObject.AddComponent<UnitView>();
-    }
-
-    private static void DestroyObject(GameObject target)
-    {
-        if (target == null) return;
-
-        if (Application.isPlaying) Destroy(target);
-        else DestroyImmediate(target);
     }
 }

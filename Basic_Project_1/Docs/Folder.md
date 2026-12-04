@@ -6,6 +6,7 @@
 Assets/
 ├─ Scripts/
 │  ├─ Systems/       # ~System (Singleton<T>) — InventorySystem, BattleSystem 등
+│  ├─ Creators/      # ~Creator (Singleton<T>) — View 프리팹 생성·풀링. UnitCreator, DropCreator, DamageTextCreator
 │  ├─ Logic/         # 순수 C# (MonoBehaviour 무의존) — GridModel, SynergyResolver 등. 접미사 없음
 │  ├─ UI/            # ~UI — Canvas 하위 시각 UI
 │  ├─ Views/         # ~View — 월드의 게임 오브젝트 시각 요소 (UnitView, EnemyView 등)
@@ -16,11 +17,22 @@ Assets/
 ├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/, Enemies/, Waves/, Drops/ (등급별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/
-├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체
+│  └─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView
+├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체 (PPU 100, 피벗 하단 중앙)
+│  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조
+│  ├─ Enemies/       # 적별 몸체 스프라이트 — EnemyDataSO.Sprite가 참조 (크기·색은 이미지가 담당)
+│  └─ Placeholder/   # 프리팹 공용 흰 사각형(체력 바·강조·발광·피격 깜빡임)
 ├─ Audio/
 └─ Tests/            # Logic 단위 테스트 (EditMode)
 ```
 
-- 씬 계층 관례: `--- SYSTEMS ---`(System 오브젝트), `--- UI ---`(Canvas), `--- WORLD ---`(전투 유닛·적 뷰의 부모), `EventSystem`(루트). `Canvas` 아래 `BattleWindow`(항상 표시), `InventoryWindow`(`GridPanel`·`PreviewInfoText` 포함, 시작 시 비활성), `SquadPanel`(시작 시 비활성). 카메라는 직교(크기 5.4)로 1920×1080 기준 1px = 0.01 단위.
+- 씬 계층 관례 (루트 6개):
+  - `--- SETUP ---`: Main Camera, Directional Light, Global Volume, EventSystem
+  - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot), `Feedback`(Popup·Toast·Stats), `Debug`(Cheat) 하위 그룹
+  - `--- INTERACTIONS ---`: 입력 담당 System(DragDrop·Highlight·Window)
+  - `--- CREATORS ---`: UnitCreator, DropCreator, DamageTextCreator
+  - `--- VIEWS ---`: 런타임 스폰 부모 `Units`·`Enemies`·`Drops`·`DamageTexts`, 반납된(비활성) View 보관 `Pool`. 편집 시엔 비어 있음
+  - `--- UI ---`: Canvas
+- `Canvas` 아래 `BattleWindow`(항상 표시), `InventoryWindow`(`GridPanel`·`PreviewInfoText` 포함, 시작 시 비활성), `SquadPanel`(시작 시 비활성). 카메라는 직교(크기 5.4)로 1920×1080 기준 1px = 0.01 단위.
 - asmdef: `Scripts/Game.asmdef`(Scripts 전체), `Tests/EditMode/Tests.EditMode.asmdef`(EditMode 테스트, `Game` 참조).
 - 분류 기준: Canvas 안이면 `UI/`, 월드 오브젝트면 `Views/`, Unity 의존 없는 계산이면 `Logic/`.

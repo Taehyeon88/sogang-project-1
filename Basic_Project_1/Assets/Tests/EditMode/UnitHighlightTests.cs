@@ -30,9 +30,7 @@ public class UnitHighlightTests
     {
         UnitClassSO unitClass = TestSoFactory.UnitClass(className: "궁수");
         CombatActor actor = new(80f, 12f, 5f, 1.2f, 6f, 2.5f, 1f, 0f);
-        GameObject go = new("UnitViewTest");
-        created.Add(go);
-        UnitView view = go.AddComponent<UnitView>();
+        UnitView view = TestViews.Make<UnitView>(created);
         view.Initialize(actor, unitClass, 0f, sourceWeaponId);
         return view;
     }
@@ -140,6 +138,7 @@ public class UnitHighlightTests
         SerializedObject squadSo = new(squad);
         squadSo.FindProperty("inventory").objectReferenceValue = inventory;
         squadSo.FindProperty("highlight").objectReferenceValue = highlight;
+        squadSo.FindProperty("unitCreator").objectReferenceValue = TestCreators.Unit(created);
         squadSo.ApplyModifiedPropertiesWithoutUndo();
         TestLifecycle.Enable(squad);
     }

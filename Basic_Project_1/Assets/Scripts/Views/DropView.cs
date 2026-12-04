@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//드랍 아이콘 표시. 적이 쓰러진 자리에 희귀도 색 정사각형과 아이템 이름을 띄우고, 회수가 시작되면 목표(부대) 쪽으로 정해진 시간 동안 이동한다.
+//드랍 아이콘 표시. 적이 쓰러진 자리에 희귀도 색 아이콘과 아이템 이름을 띄우고, 회수가 시작되면 목표(부대) 쪽으로 정해진 시간 동안 이동한다. 아이콘·이름은 프리팹에 미리 만든 자식을 쓴다.
 public class DropView : MonoBehaviour
 {
     public ItemDataSO Item { get; private set; }
@@ -8,33 +8,35 @@ public class DropView : MonoBehaviour
     public bool IsCollected => IsCollecting && elapsed >= duration;
     public Color IconColor => icon != null ? icon.color : Color.clear;
 
-    private const float iconSize = 0.22f;
-    private const float labelGap = 0.08f;
+    [Header("부품")]
+    [SerializeField] private SpriteRenderer icon;
+    [SerializeField] private TextMesh label;
 
-    private SpriteRenderer icon;
+    private Sprite defaultIcon;
     private Vector3 start;
     private Vector3 target;
     private float duration;
     private float elapsed;
 
     //Publics
+    //아이템 아이콘(없으면 프리팹 기본 아이콘)·희귀도 색·이름을 넣고 위치를 잡는다
     public void Initialize(ItemDataSO item, Color color, Vector3 position)
     {
         Item = item;
         transform.position = position;
 
-        GameObject iconObject = new("Icon", typeof(SpriteRenderer));
-        iconObject.transform.SetParent(transform, false);
-        iconObject.transform.localScale = new Vector3(iconSize, iconSize, 1f);
-
-        icon = iconObject.GetComponent<SpriteRenderer>();
-        icon.sprite = item != null && item.Icon != null ? item.Icon : PlaceholderSprites.White;
+        if (defaultIcon == null) defaultIcon = icon.sprite;
+        icon.sprite = item != null && item.Icon != null ? item.Icon : defaultIcon;
         icon.color = color;
-        icon.sortingOrder = 5;
+        label.text = item == null ? "?" : string.IsNullOrEmpty(item.DisplayName) ? item.Id : item.DisplayName;
+    }
 
-        string label = item == null ? "?" : string.IsNullOrEmpty(item.DisplayName) ? item.Id : item.DisplayName;
-        TextMesh text = PlaceholderSprites.CreateText(transform, "Name", label, 0.02f, Color.white, 6);
-        text.transform.localPosition = new Vector3(0f, iconSize + labelGap, 0f);
+    //풀 반납 시 회수 진행 상태를 지운다
+    public void ResetForReuse()
+    {
+        IsCollecting = false;
+        elapsed = 0f;
+        duration = 0f;
     }
 
     public void StartCollect(Vector3 targetPosition, float seconds)

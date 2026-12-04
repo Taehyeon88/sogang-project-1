@@ -14,6 +14,7 @@
 |---|---|---|
 | Presentation | `~UI`: Canvas 하위 시각 요소 / `~View`: 월드의 게임 오브젝트 시각 요소 | 표시·입력만. 계산 금지 |
 | Orchestration | `~System` (Singleton MonoBehaviour) | 상태 보유, 흐름 조율, 이벤트 발행 |
+| Creation | `~Creator` (Singleton MonoBehaviour) | View 프리팹 생성·풀링만. System을 모르고 이벤트 없음 |
 | Logic | 순수 C# 클래스 | MonoBehaviour 무의존, 단위 테스트 대상 |
 | Data | ScriptableObject | 정의만. 런타임 변경 금지 |
 
@@ -56,9 +57,20 @@
 | `CheatSystem` | **임시 디버그 도구**: C 키로 지정한 아이템 중 없는 것만 `InventorySystem.Acquire`로 획득(항상 켜짐, 시연 빌드 전에 오브젝트 제거). 이벤트 없음 | `CheatItemFilter` |
 | `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위, F12 구현: 0.3초 지연·우클릭 고정), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | `PopupContentBuilder`, `PopupPlacer` |
 
+### 2-3a. Creation (`~Creator`)
+| Creator | 역할 | 사용처 |
+|---|---|---|
+| `UnitCreator` | `UnitView`·`EnemyView` 프리팹을 `ObjectPool<T>`에서 꺼내(`GetUnit/GetEnemy`) 활성 루트(`VIEWS/Units`·`Enemies`)에 두고, 반납(`ReleaseUnit/ReleaseEnemy`) 시 `ResetForReuse` 후 비활성으로 `VIEWS/Pool`에 보관 | `SquadSystem`(유닛 스폰·제거), `BattleSystem`(웨이브 적 생성·정리) |
+| `DropCreator` | `DropView` 프리팹을 같은 방식으로 관리(`GetDrop/ReleaseDrop`, 활성 루트 `VIEWS/Drops`) | `LootSystem` |
+| `DamageTextCreator` | `DamageTextView` 프리팹을 `Show(위치, 숫자, 색)`으로 띄우고, 연출이 끝나면 스스로 `VIEWS/Pool`에 반납(활성 루트 `VIEWS/DamageTexts`) | `BattleSystem`(피격 시) |
+
+흐름: System이 `Get~()` 요청 → Creator가 풀에서 꺼내거나 새로 생성 → View 반환 → System이 `Initialize(...)`. 제거는 `Destroy` 대신 `Release~()`.
+
+View 프리팹(`Assets/Prefabs/Views/`)은 **종류당 1개 공용**이고 자식(몸체·피격 깜빡임·체력 바·이름·강조 등)을 미리 구성해 두며, View는 `[SerializeField]`로 참조만 한다(런타임에 자식을 만들지 않음). 직업·적별 외형은 각 SO의 `Sprite`(`Assets/Art/Units|Enemies/`)가 담당하고, 초기화 때 몸체 `SpriteRenderer`에 넣는다. 색·크기는 이미지 자체에 담는다.
+
 ### 2-4. Presentation
 - **`~UI`**: `BattleWindowUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
-- **`~View`**: `UnitView`, `EnemyView`, `ArrowView` 등 투사체 View, `DropView`
+- **`~View`**: `UnitView`, `EnemyView`, `ArrowView` 등 투사체 View, `DropView`, `DamageTextView`
 
 ## 3. 참조 관계
 
@@ -96,6 +108,9 @@ WindowSystem ──Pause──▶ BattleSystem
 | `LootSystem` | `InventorySystem.Instance` | `Acquire(items)` (F10a 구현명. 초안은 `Enqueue`) | 웨이브 종료 시 획득 큐 전달 요청 |
 | `WindowSystem` | `BattleSystem.Instance` | `SetPaused(bool)` | 일시정지 명령 |
 | `InventorySystem` | Logic (`SynergyResolver` 등) | 계산 함수 호출 | Logic은 아래 계층 |
+| `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
+| `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청(피격 깜빡임은 `EnemyView.PlayHitFlash`) |
+| `LootSystem` | `DropCreator` | `GetDrop / ReleaseDrop` | 위와 같음 |
 | 모든 System | `GameBalanceSO` | 읽기 전용 수치 조회 | 데이터 조회 |
 | System | `~UI` / `~View` | `Show / Refresh / Highlight` | 표시 갱신 요청 |
 

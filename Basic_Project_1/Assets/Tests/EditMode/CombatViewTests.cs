@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 //F07 UnitView·EnemyView 검증. 위치·체력 바 비율·이름 라벨·쓰러짐 시 숨김을 확인한다(재생 연출은 Play 모드에서만 동작).
@@ -21,9 +22,7 @@ public class CombatViewTests
 
     private T MakeView<T>() where T : CombatantView
     {
-        GameObject go = new("ViewForTest");
-        created.Add(go);
-        return go.AddComponent<T>();
+        return TestViews.Make<T>(created);
     }
 
     private static CombatActor Actor(float x, float hp = 100f)
@@ -109,16 +108,48 @@ public class CombatViewTests
     }
 
     [Test]
-    public void 몸체는_스프라이트_렌더러로_그려지고_색이_적용된다()
+    public void 몸체에는_직업_SO의_스프라이트가_들어간다()
+    {
+        UnitClassSO archer = AssetDatabase.LoadAssetAtPath<UnitClassSO>("Assets/Datas/Units/Archer.asset");
+        UnitView view = MakeView<UnitView>();
+
+        view.Initialize(Actor(0f), archer, -4.6f);
+
+        Assert.IsNotNull(archer.Sprite);
+        Assert.AreSame(archer.Sprite, view.BodySprite);
+    }
+
+    [Test]
+    public void 적_몸체에는_적_SO의_스프라이트가_들어간다()
+    {
+        EnemyDataSO boss = AssetDatabase.LoadAssetAtPath<EnemyDataSO>("Assets/Datas/Enemies/ScarecrowBoss.asset");
+        EnemyView view = MakeView<EnemyView>();
+
+        view.Initialize(Actor(5f), boss, -4.6f);
+
+        Assert.IsNotNull(boss.Sprite);
+        Assert.AreSame(boss.Sprite, view.BodySprite);
+    }
+
+    [Test]
+    public void SO에_스프라이트가_없으면_프리팹_기본_스프라이트를_쓴다()
     {
         UnitView view = MakeView<UnitView>();
+
         view.Initialize(Actor(0f), TestSoFactory.UnitClass(className: "검사"), -4.6f);
 
-        SpriteRenderer body = view.transform.Find("Visual/Body").GetComponent<SpriteRenderer>();
+        Assert.IsNotNull(view.BodySprite);
+    }
 
-        Assert.IsNotNull(body.sprite);
-        Assert.AreEqual(PlaceholderSprites.DefaultBodySize.x, body.transform.localScale.x, delta);
-        Assert.AreEqual(PlaceholderSprites.DefaultBodySize.y, body.transform.localScale.y, delta);
-        Assert.AreEqual(2f, body.transform.localScale.y / body.transform.localScale.x, delta);
+    [Test]
+    public void 체력_바는_몸체_스프라이트_높이_위에_놓인다()
+    {
+        EnemyDataSO boss = AssetDatabase.LoadAssetAtPath<EnemyDataSO>("Assets/Datas/Enemies/ScarecrowBoss.asset");
+        EnemyView view = MakeView<EnemyView>();
+
+        view.Initialize(Actor(5f), boss, -4.6f);
+
+        Transform hpBack = view.transform.Find("Visual/HpBack");
+        Assert.AreEqual(boss.Sprite.bounds.size.y + 0.08f, hpBack.localPosition.y, delta);
     }
 }

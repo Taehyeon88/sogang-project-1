@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-//아군 유닛 표시. 직업 데이터(이름·색·스프라이트)로 몸체를 그린다. 스프라이트가 없으면 직업 색의 2:1 직사각형을 쓴다. 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 외곽이 강조되며, 빙고가 완성되면 버프 후광이 뜬다.
+//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그린다. 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 외곽이 강조되며, 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다.
 public class UnitView : CombatantView
 {
     public int SourceWeaponId { get; private set; } = -1;
@@ -15,22 +15,23 @@ public class UnitView : CombatantView
     private const float buffSeconds = 0.8f;
     private const float buffRise = 0.4f;
 
-    private static readonly Color hpColor = new Color(0.3f, 0.9f, 0.35f, 1f);
-    private static readonly Color glowColor = new Color(1f, 0.9f, 0.3f, 0.85f);
-    private static readonly Color highlightColor = new Color(1f, 0.95f, 0.2f, 0.9f);
-    private static readonly Color buffColor = new Color(0.4f, 1f, 0.5f, 0.8f);
+    [Header("연출 부품")]
+    [SerializeField] private SpriteRenderer glow;
+    [SerializeField] private SpriteRenderer highlight;
+    [SerializeField] private SpriteRenderer buffAura;
 
-    private SpriteRenderer glow;
-    private SpriteRenderer highlight;
-    private SpriteRenderer buffAura;
+    [Header("연출 색")]
+    [SerializeField] private Color glowColor = new Color(1f, 0.9f, 0.3f, 0.85f);
+    [SerializeField] private Color buffColor = new Color(0.4f, 1f, 0.5f, 0.8f);
+
     private Coroutine glowRoutine;
     private Coroutine buffRoutine;
 
     public void Initialize(CombatActor actor, UnitClassSO unitClass, float groundY, int sourceWeaponId = -1)
     {
         SourceWeaponId = sourceWeaponId;
-        Build(actor, unitClass.ClassName, unitClass.BodyColor, unitClass.Sprite,
-            PlaceholderSprites.DefaultBodySize, groundY, hpColor);
+        Build(actor, unitClass.ClassName, unitClass.Sprite, groundY);
+        FitHighlight();
     }
 
     //Publics
@@ -54,11 +55,26 @@ public class UnitView : CombatantView
         buffRoutine = StartCoroutine(BuffRoutine());
     }
 
-    //호버 강조: 몸체 뒤에 노란 외곽 사각형을 켜고 끈다
+    //호버 강조: 몸체 뒤의 노란 외곽 사각형을 켜고 끈다
     public void SetHighlighted(bool highlighted)
     {
-        if (highlighted) EnsureHighlight();
         if (highlight != null) highlight.gameObject.SetActive(highlighted);
+    }
+
+    //풀 반납 시 발광·후광·강조를 끄고 원본 무기·버프 기록을 지운다
+    public override void ResetForReuse()
+    {
+        base.ResetForReuse();
+        glowRoutine = null;
+        buffRoutine = null;
+        if (glow != null) glow.gameObject.SetActive(false);
+        if (buffAura != null) buffAura.gameObject.SetActive(false);
+        if (highlight != null) highlight.gameObject.SetActive(false);
+
+        SourceWeaponId = -1;
+        IsAttackBuffed = false;
+        GlowPlayCount = 0;
+        BuffEffectPlayCount = 0;
     }
 
     //시너지로 공격력이 기본보다 오른 유닛인지(이 유닛이 낸 피해 숫자의 색을 바꾼다)
@@ -87,56 +103,29 @@ public class UnitView : CombatantView
     }
 
     //Privates
-    private SpriteRenderer CreateBackSprite(string objectName, int sortingOrder)
+    //강조 외곽을 몸체 크기에 맞춘다(스프라이트가 바뀌어도 맞도록 초기화마다)
+    private void FitHighlight()
     {
-        GameObject spriteObject = new(objectName, typeof(SpriteRenderer));
-        spriteObject.transform.SetParent(VisualRoot, false);
+        if (highlight == null) return;
 
-        SpriteRenderer renderer = spriteObject.GetComponent<SpriteRenderer>();
-        renderer.sprite = PlaceholderSprites.White;
-        renderer.sortingOrder = sortingOrder;
-        return renderer;
-    }
-
-    private void EnsureGlow()
-    {
-        if (glow != null) return;
-
-        glow = CreateBackSprite("Glow", -1);
-    }
-
-    private void EnsureHighlight()
-    {
-        if (highlight != null) return;
-
-        highlight = CreateBackSprite("Highlight", -2);
-        highlight.color = highlightColor;
-        Vector3 bodyScale = Body.transform.localScale;
-        highlight.transform.localScale = new Vector3(bodyScale.x * 1.35f, bodyScale.y * 1.12f, 1f);
-        highlight.transform.localPosition = new Vector3(0f, bodyScale.y * -0.04f, 0f);
-        highlight.gameObject.SetActive(false);
-    }
-
-    private void EnsureBuffAura()
-    {
-        if (buffAura != null) return;
-
-        buffAura = CreateBackSprite("BuffAura", -1);
+        Vector2 size = BodySize;
+        highlight.transform.localScale = new Vector3(size.x * 1.35f, size.y * 1.12f, 1f);
+        highlight.transform.localPosition = new Vector3(0f, size.y * -0.04f, 0f);
     }
 
     private IEnumerator GlowRoutine()
     {
-        EnsureGlow();
+        if (glow == null) yield break;
         glow.gameObject.SetActive(true);
 
-        Vector3 baseScale = Body.transform.localScale;
+        Vector2 size = BodySize;
         float elapsed = 0f;
         while (elapsed < glowSeconds)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / glowSeconds);
 
-            glow.transform.localScale = new Vector3(baseScale.x * (1.4f + glowGrow * t), baseScale.y * (1.1f + glowGrow * t * 0.5f), 1f);
+            glow.transform.localScale = new Vector3(size.x * (1.4f + glowGrow * t), size.y * (1.1f + glowGrow * t * 0.5f), 1f);
             Color color = glowColor;
             color.a = glowColor.a * (1f - t);
             glow.color = color;
@@ -149,17 +138,17 @@ public class UnitView : CombatantView
 
     private IEnumerator BuffRoutine()
     {
-        EnsureBuffAura();
+        if (buffAura == null) yield break;
         buffAura.gameObject.SetActive(true);
 
-        Vector3 baseScale = Body.transform.localScale;
+        Vector2 size = BodySize;
         float elapsed = 0f;
         while (elapsed < buffSeconds)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / buffSeconds);
 
-            buffAura.transform.localScale = new Vector3(baseScale.x * 1.5f, baseScale.y * (1.1f + 0.6f * t), 1f);
+            buffAura.transform.localScale = new Vector3(size.x * 1.5f, size.y * (1.1f + 0.6f * t), 1f);
             buffAura.transform.localPosition = new Vector3(0f, buffRise * t, 0f);
             Color color = buffColor;
             color.a = buffColor.a * (1f - t);

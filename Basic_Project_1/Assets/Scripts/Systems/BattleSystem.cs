@@ -20,7 +20,8 @@ public class BattleSystem : Singleton<BattleSystem>
     [SerializeField] private SquadSystem squad;
     [SerializeField] private GameBalanceSO balance;
     [SerializeField] private WaveDataSO wave;
-    [SerializeField] private Transform viewRoot;
+    [SerializeField] private UnitCreator unitCreator;
+    [SerializeField] private DamageTextCreator damageTextCreator;
     [SerializeField] private LootSystem loot;
 
     [Header("월드 배치")]
@@ -60,9 +61,9 @@ public class BattleSystem : Singleton<BattleSystem>
     //Publics
     public void StartWave()
     {
-        if (squad == null || balance == null || wave == null)
+        if (squad == null || balance == null || wave == null || unitCreator == null || damageTextCreator == null)
         {
-            Debug.LogError("[BattleSystem] 참조가 비어 있음(squad / balance / wave)");
+            Debug.LogError("[BattleSystem] 참조가 비어 있음(squad / balance / wave / unitCreator / damageTextCreator)");
             return;
         }
 
@@ -107,9 +108,7 @@ public class BattleSystem : Singleton<BattleSystem>
             float x = enemyStartX + i * wave.SpawnSpacing;
             CombatActor actor = new(data.MaxHP, 0f, data.Defense, 0f, 0f, 0f, 1f, x);
 
-            GameObject viewObject = new("Enemy");
-            if (viewRoot != null) viewObject.transform.SetParent(viewRoot, false);
-            EnemyView view = viewObject.AddComponent<EnemyView>();
+            EnemyView view = unitCreator.GetEnemy();
             view.Initialize(actor, data, squad.GroundY);
 
             enemies.Add(view);
@@ -131,7 +130,9 @@ public class BattleSystem : Singleton<BattleSystem>
         OnUnitDamaged?.Invoke(result.AppliedDamage);
 
         EnemyView enemyView = enemyByActor[target];
-        enemyView.ShowDamage(result.Damage, unit.IsAttackBuffed);
+        enemyView.PlayHitFlash();
+        damageTextCreator.Show(enemyView.DamageTextPosition, Mathf.RoundToInt(result.Damage),
+            CombatantView.GetDamageColor(unit.IsAttackBuffed));
         if (result.TargetKilled) OnEnemyKilled?.Invoke(enemyView);
     }
 
@@ -171,17 +172,9 @@ public class BattleSystem : Singleton<BattleSystem>
 
     private void ClearEnemies()
     {
-        foreach (EnemyView enemy in enemies) DestroyObject(enemy.gameObject);
+        foreach (EnemyView enemy in enemies) unitCreator.ReleaseEnemy(enemy);
         enemies.Clear();
         enemyActors.Clear();
         enemyByActor.Clear();
-    }
-
-    private static void DestroyObject(GameObject target)
-    {
-        if (target == null) return;
-
-        if (Application.isPlaying) Destroy(target);
-        else DestroyImmediate(target);
     }
 }

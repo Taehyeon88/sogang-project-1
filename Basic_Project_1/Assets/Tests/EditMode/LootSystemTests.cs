@@ -55,8 +55,10 @@ public class LootSystemTests
         GameObject squadObject = new("SquadForLoot");
         created.Add(squadObject);
         squad = squadObject.AddComponent<SquadSystem>();
+        UnitCreator unitCreator = TestCreators.Unit(created);
         SerializedObject squadSo = new(squad);
         squadSo.FindProperty("inventory").objectReferenceValue = inventory;
+        squadSo.FindProperty("unitCreator").objectReferenceValue = unitCreator;
         squadSo.ApplyModifiedPropertiesWithoutUndo();
         inventory.OnLayoutChanged += squad.Apply; //EditMode에서는 OnEnable이 호출되지 않으므로 직접 구독
         squad.Apply(inventory.Current);
@@ -71,6 +73,8 @@ public class LootSystemTests
         battleSo.FindProperty("squad").objectReferenceValue = squad;
         battleSo.FindProperty("balance").objectReferenceValue = balance;
         battleSo.FindProperty("wave").objectReferenceValue = wave;
+        battleSo.FindProperty("unitCreator").objectReferenceValue = unitCreator;
+        battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);
         battleSo.ApplyModifiedPropertiesWithoutUndo();
 
         if (!attachLoot) return;
@@ -83,6 +87,7 @@ public class LootSystemTests
         lootSo.FindProperty("inventory").objectReferenceValue = inventory;
         lootSo.FindProperty("squad").objectReferenceValue = squad;
         lootSo.FindProperty("balance").objectReferenceValue = balance;
+        lootSo.FindProperty("dropCreator").objectReferenceValue = TestCreators.Drop(created);
         lootSo.ApplyModifiedPropertiesWithoutUndo();
         loot.SetRandom(() => 0f);
 
@@ -216,6 +221,23 @@ public class LootSystemTests
         Assert.AreEqual(0, loot.PendingCount);
         Assert.AreEqual(0, loot.DropViews.Count);
         Assert.IsFalse(loot.IsCollecting);
+    }
+
+    [Test]
+    public void 정리된_드랍_아이콘은_다음_웨이브에서_재사용되고_회수_상태가_지워져_있다()
+    {
+        Setup(Table(1f));
+        battle.StartWave();
+        BattleUntil(() => battle.State == WaveStateType.COLLECT);
+        List<DropView> first = new(loot.DropViews);
+        Assert.IsTrue(first[0].IsCollecting);
+
+        battle.StartWave();
+        BattleUntil(() => loot.PendingCount >= 1);
+
+        CollectionAssert.Contains(first, loot.DropViews[0]);
+        Assert.IsTrue(loot.DropViews[0].gameObject.activeSelf);
+        Assert.IsFalse(loot.DropViews[0].IsCollecting);
     }
 
     [Test]

@@ -17,7 +17,7 @@ public class LootSystem : Singleton<LootSystem>
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private SquadSystem squad;
     [SerializeField] private GameBalanceSO balance;
-    [SerializeField] private Transform viewRoot;
+    [SerializeField] private DropCreator dropCreator;
 
     [Header("드랍 아이콘")]
     [SerializeField] private Color[] rarityColors =
@@ -175,10 +175,7 @@ public class LootSystem : Singleton<LootSystem>
 
     private DropView CreateView(ItemDataSO item, Vector3 position)
     {
-        GameObject viewObject = new("Drop");
-        if (viewRoot != null) viewObject.transform.SetParent(viewRoot, false);
-
-        DropView view = viewObject.AddComponent<DropView>();
+        DropView view = dropCreator.GetDrop();
         view.Initialize(item, GetRarityColor(item.Rarity), position);
         return view;
     }
@@ -191,13 +188,7 @@ public class LootSystem : Singleton<LootSystem>
 
     private void ClearViews()
     {
-        foreach (DropView view in views)
-        {
-            if (view == null) continue;
-
-            if (Application.isPlaying) Destroy(view.gameObject);
-            else DestroyImmediate(view.gameObject);
-        }
+        foreach (DropView view in views) dropCreator.ReleaseDrop(view);
         views.Clear();
     }
 }

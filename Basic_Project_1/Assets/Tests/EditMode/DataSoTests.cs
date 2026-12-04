@@ -154,6 +154,21 @@ public class DataSoTests
         }
     }
 
+    [Test]
+    public void 모든_직업과_적은_외형_스프라이트가_할당되어_있다()
+    {
+        string[] paths =
+        {
+            "Units/Archer.asset", "Units/Swordsman.asset", "Units/Spearman.asset", "Units/Berserker.asset", "Units/Sawyer.asset",
+            "Enemies/Scarecrow.asset", "Enemies/ScarecrowElite.asset", "Enemies/ScarecrowBoss.asset"
+        };
+        foreach (string path in paths)
+        {
+            Sprite sprite = path.StartsWith("Units/") ? Load<UnitClassSO>(path).Sprite : Load<EnemyDataSO>(path).Sprite;
+            Assert.IsNotNull(sprite, path);
+        }
+    }
+
     //시작 배치 회귀: 아이템 모양을 바꿔도 시작 배치가 충돌 없이 모두 적용되어야 한다(충돌하면 InventorySystem이 오류 로그를 남겨 테스트가 실패한다)
     [Test]
     public void 시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다()

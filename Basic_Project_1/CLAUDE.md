@@ -43,6 +43,7 @@ docs와 충돌하면 docs 우선. 새 기능은 **그 챕터의 명세 1개만**
 ## 네이밍
 
 - `~System`: MonoBehaviour 오케스트레이터, `Singleton<T>` 상속
+- `~Creator`: View 프리팹 생성·풀링 전담(`Singleton<T>` 상속, System 아님). 풀은 Unity `ObjectPool<T>` 사용
 - `~SO`: ScriptableObject (`WeaponItemSO`, `RelicItemSO`, `UnitClassSO` 등)
 - `I` 접두사: 인터페이스, 단일 책임
 
