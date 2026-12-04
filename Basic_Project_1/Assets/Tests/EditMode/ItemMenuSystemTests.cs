@@ -46,8 +46,8 @@ public class ItemMenuSystemTests
         enhance = Add<EnhanceSystem>("EnhanceForMenu");
         drag = Add<DragDropSystem>("DragForMenu");
         menu = Add<ItemMenuSystem>("ItemMenuSystemTest");
-        menuUI = AddUI<ItemMenuUI>("ItemMenuUI");
-        enhanceWindow = AddUI<EnhanceWindowUI>("EnhanceWindowUI");
+        menuUI = TestPrefabs.Instantiate<ItemMenuUI>(TestPrefabs.ItemMenu, created);
+        enhanceWindow = TestPrefabs.Instantiate<EnhanceWindowUI>(TestPrefabs.EnhanceWindow, created);
 
         Set(highlight, ("window", window));
         Set(enhance, ("inventory", inventory), ("gold", gold), ("window", window));
@@ -80,13 +80,6 @@ public class ItemMenuSystemTests
     private T Add<T>(string objectName) where T : Component
     {
         GameObject go = new(objectName);
-        created.Add(go);
-        return go.AddComponent<T>();
-    }
-
-    private T AddUI<T>(string objectName) where T : Component
-    {
-        GameObject go = new(objectName, typeof(RectTransform));
         created.Add(go);
         return go.AddComponent<T>();
     }

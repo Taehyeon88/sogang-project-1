@@ -40,9 +40,7 @@ public class WindowSystemTests
         created.Add(windowUiObject);
         inventoryUI = windowUiObject.AddComponent<InventoryWindowUI>();
 
-        GameObject squadObject = new("SquadPanelForTest", typeof(RectTransform));
-        created.Add(squadObject);
-        squadUI = squadObject.AddComponent<SquadPanelUI>();
+        squadUI = TestPrefabs.Instantiate<SquadPanelUI>(TestPrefabs.SquadPanel, created);
 
         GameObject windowObject = new("WindowSystemTest");
         created.Add(windowObject);
@@ -177,9 +175,7 @@ public class WindowSystemTests
     //대기 패널 (F10a)
     private TrayPanelUI AttachTrayPanel()
     {
-        GameObject trayObject = new("TrayPanelForTest", typeof(RectTransform));
-        created.Add(trayObject);
-        TrayPanelUI trayUI = trayObject.AddComponent<TrayPanelUI>();
+        TrayPanelUI trayUI = TestPrefabs.Instantiate<TrayPanelUI>(TestPrefabs.TrayPanel, created);
         trayUI.SetVisible(false);
 
         SerializedObject windowSo = new(window);

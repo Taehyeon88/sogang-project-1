@@ -14,9 +14,7 @@ public class TrayPanelUITests
     [SetUp]
     public void SetUp()
     {
-        GameObject go = new("TrayPanelUITest", typeof(RectTransform));
-        created.Add(go);
-        panel = go.AddComponent<TrayPanelUI>();
+        panel = TestPrefabs.Instantiate<TrayPanelUI>(TestPrefabs.TrayPanel, created);
     }
 
     [TearDown]

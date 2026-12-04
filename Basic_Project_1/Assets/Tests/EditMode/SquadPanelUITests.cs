@@ -16,9 +16,7 @@ public class SquadPanelUITests
     [SetUp]
     public void SetUp()
     {
-        GameObject go = new("SquadPanelUITest", typeof(RectTransform));
-        created.Add(go);
-        panel = go.AddComponent<SquadPanelUI>();
+        panel = TestPrefabs.Instantiate<SquadPanelUI>(TestPrefabs.SquadPanel, created);
     }
 
     [TearDown]

@@ -57,10 +57,8 @@ public class HoverHitTests
     [Test]
     public void 대기_슬롯의_화면_사각형을_돌려주고_범위_밖은_빈_사각형이다()
     {
-        GameObject panelObject = new("TrayForHit", typeof(RectTransform));
-        created.Add(panelObject);
-        TrayPanelUI panel = panelObject.AddComponent<TrayPanelUI>();
-        PlaceAtOrigin((RectTransform)panelObject.transform, new Vector2(330f, 400f));
+        TrayPanelUI panel = TestPrefabs.Instantiate<TrayPanelUI>(TestPrefabs.TrayPanel, created);
+        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(330f, 400f));
         panel.Render(new ItemInstance[7]);
 
         Rect rect = panel.GetSlotScreenRect(0);
@@ -75,10 +73,8 @@ public class HoverHitTests
     //부대 패널
     private SquadPanelUI MakeSquadPanel(out LayoutSnapshot snapshot)
     {
-        GameObject panelObject = new("SquadForHit", typeof(RectTransform));
-        created.Add(panelObject);
-        SquadPanelUI panel = panelObject.AddComponent<SquadPanelUI>();
-        PlaceAtOrigin((RectTransform)panelObject.transform, new Vector2(440f, 500f));
+        SquadPanelUI panel = TestPrefabs.Instantiate<SquadPanelUI>(TestPrefabs.SquadPanel, created);
+        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(440f, 500f));
 
         GridModel grid = new(8, 8);
         WeaponItemSO bow = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(className: "궁수"), displayName: "활");

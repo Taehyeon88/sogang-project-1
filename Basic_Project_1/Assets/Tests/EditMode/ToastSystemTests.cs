@@ -25,6 +25,7 @@ public class ToastSystemTests
         GameObject toastObject = new("ToastUIForTest", typeof(RectTransform));
         created.Add(toastObject);
         toast = toastObject.AddComponent<ToastUI>();
+        TestPrefabs.ConnectToast(toast, TestPrefabs.ToastCreator(created, out _));
 
         GameObject systemObject = new("ToastSystemTest");
         created.Add(systemObject);
