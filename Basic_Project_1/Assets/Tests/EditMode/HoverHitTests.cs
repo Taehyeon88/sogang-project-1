@@ -61,7 +61,7 @@ public class HoverHitTests
         created.Add(panelObject);
         TrayPanelUI panel = panelObject.AddComponent<TrayPanelUI>();
         PlaceAtOrigin((RectTransform)panelObject.transform, new Vector2(330f, 400f));
-        panel.Render(new ItemDataSO[7]);
+        panel.Render(new ItemInstance[7]);
 
         Rect rect = panel.GetSlotScreenRect(0);
 

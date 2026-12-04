@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//드랍 아이콘 표시. 적이 쓰러진 자리에 희귀도 색 아이콘과 아이템 이름을 띄우고, 회수가 시작되면 목표(부대) 쪽으로 정해진 시간 동안 이동한다. 아이콘·이름은 프리팹에 미리 만든 자식을 쓴다.
+//드랍 아이콘 표시. 적이 쓰러진 자리에 등급 색 아이콘과 아이템 이름을 띄우고, 회수가 시작되면 목표(부대) 쪽으로 정해진 시간 동안 이동한다. 아이콘·이름은 프리팹에 미리 만든 자식을 쓴다.
 public class DropView : MonoBehaviour
 {
     public ItemDataSO Item { get; private set; }
@@ -19,21 +19,22 @@ public class DropView : MonoBehaviour
     private float elapsed;
 
     //Publics
-    //아이템 아이콘(없으면 프리팹 기본 아이콘)·희귀도 색·이름을 넣고 위치를 잡는다
-    public void Initialize(ItemDataSO item, Color color, Vector3 position)
+    //아이템 아이콘(세대별 외형, 없으면 프리팹 기본 아이콘)·등급 색·이름을 넣고 위치를 잡는다
+    public void Initialize(ItemDataSO item, Sprite itemIcon, Color color, Vector3 position)
     {
         Item = item;
         transform.position = position;
 
         if (defaultIcon == null) defaultIcon = icon.sprite;
-        icon.sprite = item != null && item.Icon != null ? item.Icon : defaultIcon;
+        icon.sprite = itemIcon != null ? itemIcon : defaultIcon;
         icon.color = color;
         label.text = item == null ? "?" : string.IsNullOrEmpty(item.DisplayName) ? item.Id : item.DisplayName;
     }
 
-    //풀 반납 시 회수 진행 상태를 지운다
+    //풀 반납 시 회수 진행 상태와 이전 아이템 참조를 지운다
     public void ResetForReuse()
     {
+        Item = null;
         IsCollecting = false;
         elapsed = 0f;
         duration = 0f;

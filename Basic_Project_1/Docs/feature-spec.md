@@ -17,6 +17,7 @@
 | 09 | [09_loot.md](feature-spec/09_loot.md) | 4단계 드랍 굴림, 천장·보정, 회수 연출 | `LootSystem`, `DropRoller`, `DropView` | 10장 | F11 | (구현됨) |
 | 10 | [10_popup_highlight.md](feature-spec/10_popup_highlight.md) | 아이템 팝업(효과 출처 줄 단위), 격자·유닛·부대 패널 3자 강조, 빙고 완성 연출, 버프 피해 색 (토스트는 F10a) | `PopupSystem`, `HighlightSystem` | 1.1, 4.4, 5.6, 6.4 | F12 | (구현됨) |
 | 11 | [11_data_so.md](feature-spec/11_data_so.md) | SO 필드 정의(직업, 공격 방식, 아이템, 적, 드랍, 웨이브, 빙고, 전역 수치) | Data | 9장 | F02 | (일부 구현됨: F02·F04·F05·F07 범위) |
+| 12 | [12_item_generation_rarity.md](feature-spec/12_item_generation_rarity.md) | 아이템 개체(`ItemInstance`), 세대·성장 곡선, 등급·추가 수치 줄, 치명타, 레벨·경험치 | `InventorySystem`, `GrowthSystem`, `ItemStatCalculator` | 별도 기획 「아이템 세대·등급 설계」 | F15 | (구현됨: 에셋·씬 연결은 사용자) |
 
 > 챕터 파일은 해당 기능을 구현하기 직전에 만든다. 계산 순서 고정: 기본 스탯 → 방향 → 인원 → 지원 버프 → 빙고 버프 → 최종 스탯.
 > 미결 사항 목록은 [system-architecture.md](system-architecture.md) 6절.

@@ -121,7 +121,7 @@ public class HighlightSystem : Singleton<HighlightSystem>
     {
         if (over.Type != DropTargetType.TRAY_SLOT || inventory.TrayItems == null) return HoverTarget.None;
 
-        IReadOnlyList<ItemDataSO> items = inventory.TrayItems;
+        IReadOnlyList<ItemInstance> items = inventory.TrayItems;
         if (over.SlotIndex >= items.Count || items[over.SlotIndex] == null) return HoverTarget.None;
         return HoverTarget.TrayItem(over.SlotIndex, trayPanel.GetSlotScreenRect(over.SlotIndex));
     }

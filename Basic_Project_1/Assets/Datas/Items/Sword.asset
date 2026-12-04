@@ -16,7 +16,6 @@ MonoBehaviour:
   <DisplayName>k__BackingField: "\uAC80"
   <Description>k__BackingField: "\uAC80\uC0AC\uB97C \uB9CC\uB4DC\uB294 \uAE30\uBCF8
     \uBB34\uAE30 (\uC784\uC2DC)"
-  <Rarity>k__BackingField: 0
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
   - {x: 0, y: 1}
@@ -26,9 +25,13 @@ MonoBehaviour:
   - {x: 1, y: 1}
   - {x: -1, y: 1}
   <Icon>k__BackingField: {fileID: 0}
-  <TintColor>k__BackingField: {r: 0.7075472, g: 0.7075472, b: 0.7075472, a: 1}
   <UnitClass>k__BackingField: {fileID: 11400000, guid: 30bb54dc1ccb98945bfdac7afb69169e, type: 2}
   <VerticalMode>k__BackingField: {fileID: 11400000, guid: 7ba3c23eb7c02734484cdad0534886a3, type: 2}
   <HorizontalMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}
   <OrientationLocked>k__BackingField: 0
-  <GradeMultiplier>k__BackingField: 1
+  <RarityLines>k__BackingField:
+  - <Stat>k__BackingField: 0
+    <Percent>k__BackingField: 15
+  - <Stat>k__BackingField: 4
+    <Percent>k__BackingField: 15
+  <Variants>k__BackingField: []

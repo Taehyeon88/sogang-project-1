@@ -46,4 +46,11 @@ public class DamageCalculatorTests
         Assert.AreEqual(5f, before, delta);
         Assert.AreEqual(7f, after, delta);
     }
+
+    [Test]
+    public void 치명타_배율은_방어력을_빼기_전에_곱한다()
+    {
+        Assert.AreEqual(150f, DamageCalculator.Calculate(100f, 1f, 50f, 5, 2f), delta);
+        Assert.AreEqual(5f, DamageCalculator.Calculate(10f, 1f, 50f, 5, 2f), delta);
+    }
 }

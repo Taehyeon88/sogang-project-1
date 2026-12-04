@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//대기 패널(2차 창). 대기 슬롯 칸(아이템 색·이름)과 휴지통 칸을 2열로 보여 주고, 화면 좌표가 어느 칸 위인지 판정하며, 드래그 중 놓을 칸 강조·집은 슬롯 어둡게 표시를 그린다.
+//대기 패널(2차 창). 대기 슬롯 칸(등급 색·이름)과 휴지통 칸을 2열로 보여 주고, 화면 좌표가 어느 칸 위인지 판정하며, 드래그 중 놓을 칸 강조·집은 슬롯 어둡게 표시를 그린다.
 public class TrayPanelUI : MonoBehaviour
 {
     public int SlotCount => slotImages.Count;
@@ -83,15 +83,15 @@ public class TrayPanelUI : MonoBehaviour
         if (gameObject.activeSelf != visible) gameObject.SetActive(visible);
     }
 
-    public void Render(IReadOnlyList<ItemDataSO> slots)
+    public void Render(IReadOnlyList<ItemInstance> slots)
     {
         EnsureLayout(slots.Count);
 
         for (int i = 0; i < slots.Count; i++)
         {
-            ItemDataSO item = slots[i];
-            slotImages[i].color = item != null ? item.TintColor : emptySlotColor;
-            slotTexts[i].text = item != null ? GetItemName(item) : string.Empty;
+            ItemInstance item = slots[i];
+            slotImages[i].color = item != null ? GetItemColor(item) : emptySlotColor;
+            slotTexts[i].text = item != null ? GetItemName(item.Data) : string.Empty;
         }
     }
 
@@ -292,6 +292,13 @@ public class TrayPanelUI : MonoBehaviour
         Canvas canvas = GetComponentInParent<Canvas>();
         if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay) return null;
         return canvas.worldCamera;
+    }
+
+    //등급 색(등급 표가 없으면 흰색)
+    private Color GetItemColor(ItemInstance item)
+    {
+        RarityTableSO rarityTable = subscribedInventory != null ? subscribedInventory.RarityTable : null;
+        return RarityLookup.GetColor(rarityTable, item.Rarity, Color.white);
     }
 
     private static string GetItemName(ItemDataSO item)

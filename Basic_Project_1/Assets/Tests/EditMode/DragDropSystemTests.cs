@@ -247,7 +247,7 @@ public class DragDropSystemTests
         WeaponItemSO filler = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass());
         List<ItemDataSO> items = new();
         for (int i = 0; i < 100; i++) items.Add(filler);
-        inventory.Acquire(items);
+        inventory.Acquire(TestSoFactory.Specs(items));
     }
 
     [Test]
@@ -286,7 +286,7 @@ public class DragDropSystemTests
 
         Assert.IsNull(inventory.Current.Grid.GetItemAt(new Vector2Int(4, 4)));
         Assert.AreEqual(1, inventory.TrayCount);
-        Assert.AreEqual(4, inventory.TrayItems[0].ShapeCells.Count);
+        Assert.AreEqual(4, inventory.TrayItems[0].Data.ShapeCells.Count);
         Assert.AreEqual(2, inventory.Current.Grid.GetItemAt(new Vector2Int(3, 3)).Data.ShapeCells.Count);
     }
 
@@ -338,7 +338,7 @@ public class DragDropSystemTests
     [Test]
     public void 일반_아이템을_휴지통에_놓으면_즉시_버려진다()
     {
-        List<ItemDataSO> discarded = new();
+        List<ItemInstance> discarded = new();
         inventory.OnItemDiscarded += discarded.Add;
         drag.BeginDrag(new Vector2Int(6, 6));
         drag.MoveToTrash();
@@ -364,11 +364,11 @@ public class DragDropSystemTests
     //희귀 아이템 한 개를 격자에 획득시키고 그 위치를 돌려준다
     private Vector2Int AcquireRare(out WeaponItemSO rare)
     {
-        rare = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), rarity: RarityType.RARE);
+        rare = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass());
         AcquireResult result = default;
         System.Action<AcquireResult> handler = r => result = r;
         inventory.OnItemAcquired += handler;
-        inventory.Acquire(new ItemDataSO[] { rare });
+        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { rare }, RarityType.RARE));
         inventory.OnItemAcquired -= handler;
         return result.Position;
     }

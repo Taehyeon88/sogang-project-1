@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d20b77b914d12e4c9ecea239f8a2cf1, type: 3}
+  m_Name: Gen1
+  m_EditorClassIdentifier: Game::GenerationSO
+  <Number>k__BackingField: 1
+  <StartLevel>k__BackingField: 1
+  <LevelCap>k__BackingField: 10
+  <StageMin>k__BackingField: 1
+  <StageMax>k__BackingField: 2
+  <BaseAttack>k__BackingField: 100
+  <LinearCoef>k__BackingField: 4
+  <QuadCoef>k__BackingField: 0.79
+  <ExpToNext>k__BackingField: 0a0000000d0000000f000000120000001400000017000000190000001c0000001e000000

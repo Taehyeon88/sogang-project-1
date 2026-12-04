@@ -127,7 +127,7 @@ public class PlacementPreviewUITests
     {
         GridModel grid = new(8, 8);
         Put(grid, 1, Bow(), 3, 3);
-        DragSession session = new(Snapshot(grid), Bow(), 0);
+        DragSession session = new(Snapshot(grid), new ItemInstance(99, Bow()), 0);
 
         previewUI.Show(session.Preview(new Vector2Int(0, 0), maxUnits));
 

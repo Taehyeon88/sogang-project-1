@@ -55,14 +55,14 @@ public class DropCreatorTests
     public void 재사용된_드랍은_회수_상태가_지워지고_새_값으로_초기화된다()
     {
         DropView view = creator.GetDrop();
-        view.Initialize(Item("활"), Color.green, Vector3.zero);
+        view.Initialize(Item("활"), null, Color.green, Vector3.zero);
         int childCount = view.transform.childCount;
         view.StartCollect(new Vector3(-4f, 0f, 0f), 0.5f);
         view.Tick(1f);
         creator.ReleaseDrop(view);
 
         DropView reused = creator.GetDrop();
-        reused.Initialize(Item("검"), Color.red, new Vector3(2f, 1f, 0f));
+        reused.Initialize(Item("검"), null, Color.red, new Vector3(2f, 1f, 0f));
 
         Assert.AreSame(view, reused);
         Assert.IsFalse(reused.IsCollecting);

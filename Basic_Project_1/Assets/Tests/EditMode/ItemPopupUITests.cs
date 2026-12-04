@@ -36,7 +36,7 @@ public class ItemPopupUITests
         created.Clear();
     }
 
-    private static PopupContent Content(RarityType rarity = RarityType.COMMON)
+    private static PopupContent Content(RarityType rarity = RarityType.COMMON, Color? headColor = null)
     {
         return new PopupContent(new List<PopupLine>
         {
@@ -46,7 +46,7 @@ public class ItemPopupUITests
             new(PopupLineType.NEUTRAL, "효과 없음"),
             new(PopupLineType.RESULT, "인원 ×3"),
             new(PopupLineType.DESCRIPTION, "설명")
-        }, rarity);
+        }, rarity, headColor);
     }
 
     [Test]
@@ -64,14 +64,14 @@ public class ItemPopupUITests
     }
 
     [Test]
-    public void 머리말은_굵게_희귀도_색으로_표시된다()
+    public void 머리말은_굵게_등급_색으로_표시된다()
     {
         string common = popup.Build(Content(RarityType.COMMON), false).Split('\n')[0];
-        string legendary = popup.Build(Content(RarityType.LEGENDARY), false).Split('\n')[0];
+        string epic = popup.Build(Content(RarityType.EPIC, Color.red), false).Split('\n')[0];
 
         StringAssert.Contains("<b>활 · 일반 · 무기</b>", common);
-        StringAssert.Contains("#ffffff", common);
-        StringAssert.Contains("#ff991a", legendary);
+        StringAssert.Contains("#FFFFFF", common);
+        StringAssert.Contains("#FF0000", epic);
     }
 
     [Test]

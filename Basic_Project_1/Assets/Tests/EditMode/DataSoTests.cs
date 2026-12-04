@@ -102,7 +102,7 @@ public class DataSoTests
 
     //신규 무기·직업 (톱·쌍도끼·창)
     [Test]
-    public void 신규_무기_세_종은_일반_등급_무기이고_각자_다른_직업을_가진다()
+    public void 신규_무기_세_종은_각자_다른_직업을_가진다()
     {
         WeaponItemSO spear = Load<WeaponItemSO>("Items/Spear.asset");
         WeaponItemSO axes = Load<WeaponItemSO>("Items/DualAxes.asset");
@@ -111,7 +111,6 @@ public class DataSoTests
 
         foreach (WeaponItemSO weapon in new[] { spear, axes, saw })
         {
-            Assert.AreEqual(RarityType.COMMON, weapon.Rarity, weapon.name);
             Assert.IsNotNull(weapon.UnitClass, weapon.name);
             Assert.AreNotSame(swordsman, weapon.UnitClass, weapon.name);
         }

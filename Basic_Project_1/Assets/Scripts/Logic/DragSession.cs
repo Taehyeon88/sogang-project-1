@@ -35,11 +35,11 @@ public class DragSession
     }
 
     //대기 슬롯의 아이템을 잡은 드래그. 모양의 첫 기본 셀을 잡은 셀로 삼고, 격자에서는 아무것도 빼지 않는다
-    public DragSession(LayoutSnapshot snapshot, ItemDataSO item, int slotIndex)
+    public DragSession(LayoutSnapshot snapshot, ItemInstance item, int slotIndex)
     {
         if (item == null) throw new ArgumentNullException(nameof(item));
 
-        ItemShape shape = new(item.ShapeCells);
+        ItemShape shape = new(item.Data.ShapeCells);
         Source = DragSourceType.TRAY;
         SlotIndex = slotIndex;
         grabbedBaseCell = shape.BaseCells[0];
@@ -66,7 +66,7 @@ public class DragSession
     public PlacementPreview Preview(Vector2Int cursorCell, int maxUnitsPerWeapon, bool trayHasRoom = false)
     {
         Vector2Int position = GetPosition(cursorCell);
-        PlacedItem candidate = new(Original.InstanceId, Original.Shape, position, Rotation, Original.Data);
+        PlacedItem candidate = new(Original.InstanceId, Original.Shape, position, Rotation, Original.Item);
         PlaceCheckResult check = gridWithoutItem.Check(Original.Shape, position, Rotation);
         List<MarkerPreview> markers = BuildMarkers(candidate);
         bool fromTray = Source == DragSourceType.TRAY;

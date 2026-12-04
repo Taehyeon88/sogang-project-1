@@ -1,54 +1,54 @@
 using NUnit.Framework;
 using UnityEngine;
 
-//F10a AcquisitionQueue 검증. 희귀도 높은 순, 같은 희귀도는 들어온 순, 빈 큐, 개수를 확인한다.
+//F10a AcquisitionQueue 검증. 등급 높은 순(에픽 > 희귀 > 일반), 같은 등급은 들어온 순, 빈 큐, 개수를 확인한다.
 public class AcquisitionQueueTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
 
-    private static WeaponItemSO Item(RarityType rarity)
+    private static ItemSpec Item(RarityType rarity)
     {
-        return TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), rarity: rarity);
+        return new ItemSpec(TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass()), null, rarity);
     }
 
     [Test]
-    public void 희귀도_높은_순으로_꺼낸다()
+    public void 등급_높은_순으로_꺼낸다()
     {
         AcquisitionQueue queue = new();
-        WeaponItemSO common = Item(RarityType.COMMON);
-        WeaponItemSO legendary = Item(RarityType.LEGENDARY);
-        WeaponItemSO rare = Item(RarityType.RARE);
+        ItemSpec common = Item(RarityType.COMMON);
+        ItemSpec epic = Item(RarityType.EPIC);
+        ItemSpec rare = Item(RarityType.RARE);
         queue.Enqueue(common);
-        queue.Enqueue(legendary);
+        queue.Enqueue(epic);
         queue.Enqueue(rare);
 
-        queue.TryDequeue(out ItemDataSO first);
-        queue.TryDequeue(out ItemDataSO second);
-        queue.TryDequeue(out ItemDataSO third);
+        queue.TryDequeue(out ItemSpec first);
+        queue.TryDequeue(out ItemSpec second);
+        queue.TryDequeue(out ItemSpec third);
 
-        Assert.AreSame(legendary, first);
-        Assert.AreSame(rare, second);
-        Assert.AreSame(common, third);
+        Assert.AreSame(epic.Data, first.Data);
+        Assert.AreSame(rare.Data, second.Data);
+        Assert.AreSame(common.Data, third.Data);
     }
 
     [Test]
-    public void 같은_희귀도는_들어온_순이다()
+    public void 같은_등급은_들어온_순이다()
     {
         AcquisitionQueue queue = new();
-        WeaponItemSO a = Item(RarityType.RARE);
-        WeaponItemSO b = Item(RarityType.RARE);
-        WeaponItemSO c = Item(RarityType.RARE);
+        ItemSpec a = Item(RarityType.RARE);
+        ItemSpec b = Item(RarityType.RARE);
+        ItemSpec c = Item(RarityType.RARE);
         queue.Enqueue(a);
         queue.Enqueue(b);
         queue.Enqueue(c);
 
-        queue.TryDequeue(out ItemDataSO first);
-        queue.TryDequeue(out ItemDataSO second);
-        queue.TryDequeue(out ItemDataSO third);
+        queue.TryDequeue(out ItemSpec first);
+        queue.TryDequeue(out ItemSpec second);
+        queue.TryDequeue(out ItemSpec third);
 
-        Assert.AreSame(a, first);
-        Assert.AreSame(b, second);
-        Assert.AreSame(c, third);
+        Assert.AreSame(a.Data, first.Data);
+        Assert.AreSame(b.Data, second.Data);
+        Assert.AreSame(c.Data, third.Data);
     }
 
     [Test]
@@ -56,8 +56,8 @@ public class AcquisitionQueueTests
     {
         AcquisitionQueue queue = new();
 
-        Assert.IsFalse(queue.TryDequeue(out ItemDataSO item));
-        Assert.IsNull(item);
+        Assert.IsFalse(queue.TryDequeue(out ItemSpec item));
+        Assert.IsNull(item.Data);
     }
 
     [Test]
@@ -66,7 +66,7 @@ public class AcquisitionQueueTests
         AcquisitionQueue queue = new();
         queue.Enqueue(Item(RarityType.COMMON));
         queue.Enqueue(Item(RarityType.RARE));
-        queue.Enqueue(null);
+        queue.Enqueue(default);
 
         Assert.AreEqual(2, queue.Count);
 

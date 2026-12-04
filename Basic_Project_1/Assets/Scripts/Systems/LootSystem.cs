@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//드랍 시스템. 적이 죽을 때마다 드랍 굴림(천장·연속 방지 상태 유지)을 하고 그 자리에 아이콘을 띄워 보관하다가, 웨이브가 끝나면 아이콘을 부대 쪽으로 모은 뒤 한꺼번에 InventorySystem.Acquire로 넘긴다.
+//드랍 시스템. 적이 죽을 때마다 드랍 굴림(천장·연속 방지 상태 유지, 무기는 드랍 세대·등급 포함)을 하고 그 자리에 등급 색 아이콘을 띄워 보관하다가, 웨이브가 끝나면 아이콘을 부대 쪽으로 모은 뒤 한꺼번에 InventorySystem.Acquire로 넘긴다.
 public class LootSystem : Singleton<LootSystem>
 {
     public event Action OnCollectFinished;
@@ -19,17 +19,13 @@ public class LootSystem : Singleton<LootSystem>
     [SerializeField] private GameBalanceSO balance;
     [SerializeField] private DropCreator dropCreator;
 
+    [Header("드랍 세대 (임시: 스테이지 시스템 전까지 고정)")]
+    [SerializeField] private GenerationSO dropGeneration;
+
     [Header("드랍 아이콘")]
-    [SerializeField] private Color[] rarityColors =
-    {
-        Color.white,
-        new Color(0.3f, 0.9f, 0.4f, 1f),
-        new Color(0.3f, 0.55f, 1f, 1f),
-        new Color(1f, 0.6f, 0.1f, 1f)
-    };
     [SerializeField] private float iconSpacing = 0.25f;
 
-    private readonly List<ItemDataSO> pending = new();
+    private readonly List<ItemSpec> pending = new();
     private readonly List<DropView> views = new();
     private Func<float> random = () => UnityEngine.Random.value;
     private BattleSystem subscribedBattle;
@@ -107,7 +103,7 @@ public class LootSystem : Singleton<LootSystem>
     {
         if (pending.Count == 0)
         {
-            Finish(Array.Empty<ItemDataSO>());
+            Finish(Array.Empty<ItemSpec>());
             return;
         }
 
@@ -127,11 +123,11 @@ public class LootSystem : Singleton<LootSystem>
 
     private void FinishCollect()
     {
-        List<ItemDataSO> items = new(pending);
+        List<ItemSpec> items = new(pending);
         Finish(items);
     }
 
-    private void Finish(IReadOnlyList<ItemDataSO> items)
+    private void Finish(IReadOnlyList<ItemSpec> items)
     {
         ClearViews();
         pending.Clear();
@@ -164,7 +160,7 @@ public class LootSystem : Singleton<LootSystem>
                 else if (item.Data is RelicItemSO) relics++;
             }
         }
-        return new DropContext(weapons, relics, PreviousItem, PityCounter);
+        return new DropContext(weapons, relics, PreviousItem, PityCounter, dropGeneration);
     }
 
     private Vector3 GetCollectTarget()
@@ -173,17 +169,13 @@ public class LootSystem : Singleton<LootSystem>
         return views.Count > 0 ? views[0].transform.position : Vector3.zero;
     }
 
-    private DropView CreateView(ItemDataSO item, Vector3 position)
+    private DropView CreateView(ItemSpec item, Vector3 position)
     {
+        RarityTableSO rarityTable = inventory != null ? inventory.RarityTable : null;
         DropView view = dropCreator.GetDrop();
-        view.Initialize(item, GetRarityColor(item.Rarity), position);
+        view.Initialize(item.Data, ItemVisuals.GetIcon(item.Data, item.Generation),
+            RarityLookup.GetColor(rarityTable, item.Rarity, Color.white), position);
         return view;
-    }
-
-    private Color GetRarityColor(RarityType rarity)
-    {
-        int index = (int)rarity;
-        return rarityColors != null && index < rarityColors.Length ? rarityColors[index] : Color.white;
     }
 
     private void ClearViews()

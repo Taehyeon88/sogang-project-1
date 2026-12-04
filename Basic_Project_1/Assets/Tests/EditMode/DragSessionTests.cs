@@ -260,7 +260,7 @@ public class DragSessionTests
     {
         GridModel grid = NewGrid();
         Put(grid, 1, Weapon(square2), 3, 3);
-        DragSession session = new(Snapshot(grid), Weapon(bar3), 4);
+        DragSession session = new(Snapshot(grid), new ItemInstance(99, Weapon(bar3)), 4);
 
         PlacementPreview preview = session.Preview(new Vector2Int(5, 5), maxUnits);
 
@@ -277,7 +277,7 @@ public class DragSessionTests
     {
         GridModel grid = NewGrid();
         Put(grid, 1, Weapon(square2), 3, 3);
-        DragSession session = new(Snapshot(grid), Weapon(cell1), 0);
+        DragSession session = new(Snapshot(grid), new ItemInstance(99, Weapon(cell1)), 0);
 
         PlacementPreview preview = session.Preview(new Vector2Int(3, 3), maxUnits);
 
@@ -289,7 +289,7 @@ public class DragSessionTests
     public void 대기_출신_무기의_인원_변화량은_0에서_늘어난_값이다()
     {
         GridModel grid = NewGrid();
-        DragSession session = new(Snapshot(grid), Weapon(square2), 0);
+        DragSession session = new(Snapshot(grid), new ItemInstance(99, Weapon(square2)), 0);
 
         PlacementPreview preview = session.Preview(new Vector2Int(2, 2), maxUnits);
 

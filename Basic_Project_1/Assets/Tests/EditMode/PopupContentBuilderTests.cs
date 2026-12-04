@@ -3,7 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
-//F12 PopupContentBuilder 검증. 무기·유물·지원·대기 아이템의 줄(머리·직업·효과 출처·결과·설명), 부호별 줄 종류, 숫자가 SynergyResolver 결과와 같은지를 확인한다.
+//F12 PopupContentBuilder 검증. 무기·유물·지원·대기 아이템의 줄(머리·세대·추가 수치·직업·스탯·방향·효과 출처·부대원·설명), 부호별 줄 종류, 숫자가 SynergyResolver 결과와 같은지를 확인한다.
 public class PopupContentBuilderTests
 {
     private const int maxUnits = 4;
@@ -71,7 +71,7 @@ public class PopupContentBuilderTests
 
     //무기
     [Test]
-    public void 무기_팝업은_머리_직업_방향_기본_스탯_설명을_담는다()
+    public void 무기_팝업은_머리_직업_스탯_방향_설명을_담는다()
     {
         Put(1, bow, 3, 3);
 
@@ -80,21 +80,25 @@ public class PopupContentBuilderTests
         Assert.AreEqual(PopupLineType.HEAD, content.Lines[0].Type);
         Assert.AreEqual("활 · 일반 · 무기", content.Lines[0].Text);
         StringAssert.Contains("직업: 궁수", AllText(content));
-        StringAssert.Contains("방향: 세로 · 공격 방식: 관통 화살", AllText(content));
-        StringAssert.Contains("기본 스탯: 공격력 12 · 체력 80 · 방어력 5 · 공격 속도 1.2 · 사거리 6", AllText(content));
+        Assert.IsTrue(Has(content, PopupLineType.INFO, "공격력 12(12)"));
+        Assert.IsTrue(Has(content, PopupLineType.INFO, "공격 속도 1.2(1.2)"));
+        Assert.IsTrue(Has(content, PopupLineType.INFO, "치명타 피해 100%(100%)"));
+        Assert.IsTrue(Has(content, PopupLineType.INFO, "사거리 6"));
+        Assert.IsTrue(Has(content, PopupLineType.INFO, "세로 - 관통 화살"));
+        Assert.IsTrue(Has(content, PopupLineType.NEUTRAL, "가로 - 관통 화살"));
         Assert.IsTrue(Has(content, PopupLineType.DESCRIPTION, "궁수를 만드는 무기"));
         Assert.AreEqual(RarityType.COMMON, content.Rarity);
     }
 
     [Test]
-    public void 효과가_없으면_적용_중인_효과_없음과_인원_1이다()
+    public void 효과가_없으면_적용_중인_효과_없음과_부대원_1명이다()
     {
         Put(1, bow, 3, 3);
 
         PopupContent content = PopupContentBuilder.ForPlaced(Snapshot(), 1);
 
         Assert.IsTrue(Has(content, PopupLineType.NEUTRAL, "적용 중인 효과 없음"));
-        Assert.IsTrue(Has(content, PopupLineType.RESULT, "인원 ×1"));
+        Assert.IsTrue(Has(content, PopupLineType.RESULT, "부대원 1명 활성화"));
     }
 
     [Test]
@@ -106,7 +110,7 @@ public class PopupContentBuilderTests
         PopupContent content = PopupContentBuilder.ForPlaced(Snapshot(), 1);
 
         Assert.IsTrue(Has(content, PopupLineType.POSITIVE, "인원 +2 · 유물 '양육' 표식 ×2"));
-        Assert.IsTrue(Has(content, PopupLineType.RESULT, "인원 ×3"));
+        Assert.IsTrue(Has(content, PopupLineType.RESULT, "부대원 3명 활성화"));
     }
 
     [Test]
@@ -123,7 +127,7 @@ public class PopupContentBuilderTests
     }
 
     [Test]
-    public void 지원_버프는_출처와_범위를_붙이고_최종_스탯에_증가량이_나온다()
+    public void 지원_버프는_출처와_범위를_붙이고_스탯은_최종과_기본을_함께_보여_준다()
     {
         Put(1, bow, 3, 3);
         Put(2, banner, 5, 3);
@@ -131,7 +135,7 @@ public class PopupContentBuilderTests
         PopupContent content = PopupContentBuilder.ForPlaced(Snapshot(), 1);
 
         Assert.IsTrue(Has(content, PopupLineType.POSITIVE, "공격력 +15% · '기수' 인접"));
-        Assert.IsTrue(Has(content, PopupLineType.RESULT, "최종 스탯: 공격력 13.8 (+1.8)"));
+        Assert.IsTrue(Has(content, PopupLineType.POSITIVE, "공격력 13.8(12)"));
     }
 
     [Test]
@@ -211,21 +215,54 @@ public class PopupContentBuilderTests
     [Test]
     public void 대기_슬롯_무기는_직업과_기본_스탯_그리고_대기_문구를_보여_준다()
     {
-        PopupContent content = PopupContentBuilder.ForTray(bow);
+        PopupContent content = PopupContentBuilder.ForTray(new ItemInstance(1, bow));
 
         Assert.AreEqual("활 · 일반 · 무기", content.Lines[0].Text);
         StringAssert.Contains("직업: 궁수", AllText(content));
         StringAssert.Contains("공격력 12", AllText(content));
+        Assert.IsTrue(Has(content, PopupLineType.NEUTRAL, "세로 - 관통 화살"));
+        Assert.IsTrue(Has(content, PopupLineType.NEUTRAL, "가로 - 관통 화살"));
         Assert.IsTrue(Has(content, PopupLineType.NEUTRAL, "대기 중"));
+        Assert.IsFalse(AllText(content).Contains("부대원"));
+    }
+
+    //세대·등급
+    [Test]
+    public void 세대가_있으면_레벨과_세대_최대_레벨_무기_공격력을_보여_준다()
+    {
+        GenerationSO gen2 = TestSoFactory.Generation(2, 10, 30, 220f, 1.5f, 0.3f);
+
+        PopupContent content = PopupContentBuilder.ForTray(new ItemInstance(1, bow, gen2, RarityType.COMMON, 20));
+
+        Assert.AreEqual("활 Lv.20 · 일반 · 무기", content.Lines[0].Text);
+        Assert.IsTrue(Has(content, PopupLineType.INFO, "2세대 - 무기 · 최대 레벨 30"));
+        Assert.IsTrue(Has(content, PopupLineType.INFO, "무기 공격력 265"));
+    }
+
+    [Test]
+    public void 등급으로_열린_추가_수치만_보이고_잠긴_줄은_숨긴다()
+    {
+        RarityTableSO table = TestSoFactory.RarityTable();
+        TestSoFactory.WithRarityLines(bow, (StatType.CRIT_CHANCE, 15f), (StatType.CRIT_DAMAGE, 50f));
+
+        PopupContent rare = PopupContentBuilder.ForTray(new ItemInstance(1, bow, null, RarityType.RARE), table);
+        PopupContent epic = PopupContentBuilder.ForTray(new ItemInstance(2, bow, null, RarityType.EPIC), table);
+
+        Assert.IsTrue(Has(rare, PopupLineType.POSITIVE, "치명타 확률 +15%"));
+        Assert.IsFalse(Has(rare, PopupLineType.POSITIVE, "치명타 피해 +50%"));
+        Assert.IsTrue(Has(epic, PopupLineType.POSITIVE, "치명타 피해 +50%"));
+        Assert.AreEqual("활 · 희귀 · 무기", rare.Lines[0].Text);
+        Assert.AreEqual(Color.blue, rare.HeadColor);
+        Assert.AreEqual(Color.red, epic.HeadColor);
     }
 
     [Test]
     public void 대기_슬롯_유물과_지원도_만들어진다()
     {
-        Assert.IsNotNull(PopupContentBuilder.ForTray(relic));
-        Assert.IsNotNull(PopupContentBuilder.ForTray(banner));
-        StringAssert.Contains("표식 2개", AllText(PopupContentBuilder.ForTray(relic)));
-        StringAssert.Contains("범위: 인접", AllText(PopupContentBuilder.ForTray(banner)));
+        Assert.IsNotNull(PopupContentBuilder.ForTray(new ItemInstance(1, relic)));
+        Assert.IsNotNull(PopupContentBuilder.ForTray(new ItemInstance(2, banner)));
+        StringAssert.Contains("표식 2개", AllText(PopupContentBuilder.ForTray(new ItemInstance(1, relic))));
+        StringAssert.Contains("범위: 인접", AllText(PopupContentBuilder.ForTray(new ItemInstance(2, banner))));
     }
 
     [Test]
@@ -238,12 +275,13 @@ public class PopupContentBuilderTests
     }
 
     [Test]
-    public void 희귀도_이름과_스탯_이름을_돌려준다()
+    public void 등급_이름과_스탯_이름을_돌려준다()
     {
-        Assert.AreEqual("일반", PopupContentBuilder.GetRarityName(RarityType.COMMON));
-        Assert.AreEqual("고급", PopupContentBuilder.GetRarityName(RarityType.UNCOMMON));
-        Assert.AreEqual("희귀", PopupContentBuilder.GetRarityName(RarityType.RARE));
-        Assert.AreEqual("전설", PopupContentBuilder.GetRarityName(RarityType.LEGENDARY));
+        Assert.AreEqual("일반", RarityLookup.GetName(RarityType.COMMON));
+        Assert.AreEqual("희귀", RarityLookup.GetName(RarityType.RARE));
+        Assert.AreEqual("에픽", RarityLookup.GetName(RarityType.EPIC));
         Assert.AreEqual("공격 속도", PopupContentBuilder.GetStatName(StatType.ATTACK_SPEED));
+        Assert.AreEqual("치명타 확률", PopupContentBuilder.GetStatName(StatType.CRIT_CHANCE));
+        Assert.AreEqual("치명타 피해", PopupContentBuilder.GetStatName(StatType.CRIT_DAMAGE));
     }
 }

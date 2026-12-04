@@ -1,0 +1,54 @@
+using UnityEngine;
+
+//등급 조회(순수 함수). 등급 표에서 열린 추가 수치 줄 수·등급 색을 찾고, 등급을 굴릴 수 있는 아이템인지 판정한다.
+public static class RarityLookup
+{
+    //Publics
+    //표가 없거나 등급 행이 없으면 0줄
+    public static int GetUnlockedLines(RarityTableSO table, RarityType rarity)
+    {
+        RarityEntry entry = Find(table, rarity);
+        return entry != null ? entry.UnlockedLines : 0;
+    }
+
+    public static Color GetColor(RarityTableSO table, RarityType rarity, Color fallback)
+    {
+        RarityEntry entry = Find(table, rarity);
+        return entry != null ? entry.TileColor : fallback;
+    }
+
+    //추가 수치 줄이 있는 무기와 등급 버프 가산이 있는 지원 아이템만 등급을 굴린다(나머지는 일반 고정)
+    public static bool CanHaveRarity(ItemDataSO item)
+    {
+        switch (item)
+        {
+            case WeaponItemSO weapon: return weapon.RarityLines.Count > 0;
+            case SupportItemSO support: return support.RarityBuffBonus.Count > 0;
+            default: return false;
+        }
+    }
+
+    public static string GetName(RarityType rarity)
+    {
+        switch (rarity)
+        {
+            case RarityType.COMMON: return "일반";
+            case RarityType.UNCOMMON: return "고급";
+            case RarityType.RARE: return "희귀";
+            case RarityType.EPIC: return "에픽";
+            default: return "전설";
+        }
+    }
+
+    //Privates
+    private static RarityEntry Find(RarityTableSO table, RarityType rarity)
+    {
+        if (table == null) return null;
+
+        foreach (RarityEntry entry in table.Entries)
+        {
+            if (entry != null && entry.Rarity == rarity) return entry;
+        }
+        return null;
+    }
+}

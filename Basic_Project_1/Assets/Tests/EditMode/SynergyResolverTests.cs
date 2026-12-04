@@ -24,6 +24,13 @@ public class SynergyResolverTests
         return item;
     }
 
+    private static PlacedItem PutInstance(GridModel grid, ItemInstance instance, int x, int y)
+    {
+        PlacedItem item = new(instance.Id, new ItemShape(instance.Data.ShapeCells), new Vector2Int(x, y), 0, instance);
+        Assert.IsTrue(grid.Place(item), $"배치 실패: id {instance.Id}");
+        return item;
+    }
+
     private static WeaponItemSO Bow()
     {
         return TestSoFactory.Weapon(square2, TestSoFactory.UnitClass());
@@ -212,20 +219,69 @@ public class SynergyResolverTests
 
     //스탯·버프
     [Test]
-    public void 등급_배율은_모든_스탯에_곱해진다()
+    public void 일반은_추가_줄이_없고_희귀는_1줄_에픽은_2줄을_기본_스탯에_적용한다()
     {
-        WeaponItemSO weapon = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(), grade: 1.5f);
+        RarityTableSO table = TestSoFactory.RarityTable();
+        WeaponItemSO weapon = TestSoFactory.WithRarityLines(Bow(), (StatType.ATTACK, 15f), (StatType.ATTACK_SPEED, 15f));
         GridModel grid = NewGrid();
-        Put(grid, 1, weapon, 3, 3);
+        PutInstance(grid, new ItemInstance(1, weapon, null, RarityType.COMMON), 0, 0);
+        PutInstance(grid, new ItemInstance(2, weapon, null, RarityType.RARE), 3, 0);
+        PutInstance(grid, new ItemInstance(3, weapon, null, RarityType.EPIC), 6, 0);
+
+        SynergyResult snapshot = SynergyResolver.Resolve(grid, maxUnits, null, table);
+
+        Assert.AreEqual(12f, snapshot.Get(1).BaseStats.Attack, delta);
+        Assert.AreEqual(1.2f, snapshot.Get(1).BaseStats.AttackSpeed, delta);
+        Assert.AreEqual(13.8f, snapshot.Get(2).BaseStats.Attack, delta);
+        Assert.AreEqual(1.2f, snapshot.Get(2).BaseStats.AttackSpeed, delta);
+        Assert.AreEqual(13.8f, snapshot.Get(3).BaseStats.Attack, delta);
+        Assert.AreEqual(1.38f, snapshot.Get(3).BaseStats.AttackSpeed, delta);
+    }
+
+    [Test]
+    public void 치명타_추가_줄은_퍼센트포인트로_더해진다()
+    {
+        RarityTableSO table = TestSoFactory.RarityTable();
+        UnitClassSO unit = TestSoFactory.WithCrit(TestSoFactory.UnitClass(), 0f, 100f);
+        WeaponItemSO weapon = TestSoFactory.WithRarityLines(TestSoFactory.Weapon(square2, unit),
+            (StatType.CRIT_CHANCE, 15f), (StatType.CRIT_DAMAGE, 50f));
+        GridModel grid = NewGrid();
+        PutInstance(grid, new ItemInstance(1, weapon, null, RarityType.EPIC), 3, 3);
+
+        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, null, table).Get(1);
+
+        Assert.AreEqual(15f, result.BaseStats.CritChance, delta);
+        Assert.AreEqual(150f, result.BaseStats.CritDamage, delta);
+    }
+
+    [Test]
+    public void 세대가_있으면_곡선_공격력이_직업_공격력을_대체한다()
+    {
+        GenerationSO gen2 = TestSoFactory.Generation(2, 10, 30, 220f, 1.5f, 0.3f);
+        GridModel grid = NewGrid();
+        PutInstance(grid, new ItemInstance(1, Bow(), gen2, RarityType.COMMON, 20), 3, 3);
 
         WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
 
-        Assert.AreEqual(18f, result.BaseStats.Attack, delta);
-        Assert.AreEqual(120f, result.BaseStats.MaxHP, delta);
-        Assert.AreEqual(7.5f, result.BaseStats.Defense, delta);
-        Assert.AreEqual(1.8f, result.BaseStats.AttackSpeed, delta);
-        Assert.AreEqual(9f, result.BaseStats.AttackRange, delta);
-        Assert.AreEqual(3.75f, result.BaseStats.MoveSpeed, delta);
+        Assert.AreEqual(265f, result.BaseStats.Attack, delta);
+        Assert.AreEqual(80f, result.BaseStats.MaxHP, delta);
+    }
+
+    [Test]
+    public void 기수_등급_가산은_버프_퍼센트에_더해진다()
+    {
+        RarityTableSO table = TestSoFactory.RarityTable();
+        SupportItemSO banner = TestSoFactory.WithBuffBonus(
+            TestSoFactory.Support(cell1, SupportAreaType.ADJACENT, (StatType.ATTACK, 15f)),
+            (StatType.ATTACK, 5f), (StatType.ATTACK_SPEED, 5f));
+        GridModel grid = NewGrid();
+        Put(grid, 1, Bow(), 3, 3);
+        PutInstance(grid, new ItemInstance(2, banner, null, RarityType.EPIC), 2, 3);
+
+        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, null, table).Get(1);
+
+        Assert.AreEqual(14.4f, result.FinalStats.Attack, delta);
+        Assert.AreEqual(1.26f, result.FinalStats.AttackSpeed, delta);
     }
 
     [Test]

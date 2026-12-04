@@ -200,7 +200,7 @@ public class HighlightSystemTests
     [Test]
     public void 새_빙고_줄이_완성되면_이벤트가_한_번_발행된다()
     {
-        inventory.Acquire(Cells(8));
+        inventory.Acquire(TestSoFactory.Specs(Cells(8)));
 
         Assert.AreEqual(1, bingoEvents.Count);
         Assert.AreEqual(1, bingoEvents[0].Count);
@@ -210,10 +210,10 @@ public class HighlightSystemTests
     [Test]
     public void 이미_완성된_줄은_다시_알리지_않는다()
     {
-        inventory.Acquire(Cells(8));
+        inventory.Acquire(TestSoFactory.Specs(Cells(8)));
         bingoEvents.Clear();
 
-        inventory.Acquire(Cells(1));
+        inventory.Acquire(TestSoFactory.Specs(Cells(1)));
 
         Assert.AreEqual(0, bingoEvents.Count);
     }
@@ -222,11 +222,11 @@ public class HighlightSystemTests
     public void 시스템을_켤_때_이미_완성된_줄은_기준값이라_알리지_않는다()
     {
         TestLifecycle.Disable(highlight);
-        inventory.Acquire(Cells(8));
+        inventory.Acquire(TestSoFactory.Specs(Cells(8)));
         bingoEvents.Clear();
 
         TestLifecycle.Enable(highlight);
-        inventory.Acquire(Cells(1));
+        inventory.Acquire(TestSoFactory.Specs(Cells(1)));
 
         Assert.AreEqual(0, bingoEvents.Count);
     }
@@ -236,7 +236,7 @@ public class HighlightSystemTests
     {
         TestLifecycle.Disable(highlight);
 
-        inventory.Acquire(Cells(8));
+        inventory.Acquire(TestSoFactory.Specs(Cells(8)));
         window.OpenInventory();
         highlight.SetHover(HoverTarget.GridItem(1, rect));
         window.CloseInventory();

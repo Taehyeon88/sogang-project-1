@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/잠긴 칸/아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 계산 없이 표시만 한다.
+//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/잠긴 칸/등급 색 아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 계산 없이 표시만 한다.
 public class GridUI : MonoBehaviour
 {
     public int LabelCount => labels.Count;
@@ -131,6 +131,13 @@ public class GridUI : MonoBehaviour
     }
 
     //아이템이 차지한 셀 전체를 감싸는 화면 사각형(팝업 위치용)
+    //아이템 칸 색 = 등급 색(등급 표가 없으면 기본 아이템 색)
+    public Color GetItemColor(PlacedItem item)
+    {
+        RarityTableSO rarityTable = subscribed != null ? subscribed.RarityTable : null;
+        return item.Item != null ? RarityLookup.GetColor(rarityTable, item.Item.Rarity, defaultItemColor) : defaultItemColor;
+    }
+
     public Rect GetItemScreenRect(PlacedItem item)
     {
         RectTransform root = (RectTransform)transform;
@@ -167,7 +174,7 @@ public class GridUI : MonoBehaviour
 
         PlacedItem item = grid.GetItemAt(cell);
         if (item == null) return emptyColor;
-        return item.Data != null ? item.Data.TintColor : defaultItemColor;
+        return GetItemColor(item);
     }
 
     private void CreateLabel(PlacedItem item)

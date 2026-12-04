@@ -33,8 +33,8 @@ public class ToastSystem : Singleton<ToastSystem>
         if (toastUI != null) toastUI.Show(ToastMessages.Acquired(result));
     }
 
-    private void OnItemDiscarded(ItemDataSO item)
+    private void OnItemDiscarded(ItemInstance item)
     {
-        if (toastUI != null) toastUI.Show(ToastMessages.Discarded(item));
+        if (toastUI != null) toastUI.Show(ToastMessages.Discarded(item?.Data));
     }
 }

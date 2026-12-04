@@ -13,43 +13,46 @@
 ## Enums
 | 이름 | 멤버 | 쓰이는 곳 |
 |---|---|---|
-| `RarityType` | `COMMON`(일반), `UNCOMMON`(고급), `RARE`(희귀), `LEGENDARY`(전설) | `ItemDataSO.Rarity` |
+| `RarityType` | `COMMON`(일반), `UNCOMMON`(고급, 미사용), `RARE`(희귀), `LEGENDARY`(전설, 미사용), `EPIC`(에픽, F15 추가) | `ItemInstance.Rarity`, `RarityEntry.Rarity` |
 | `AttackModeType` | `SINGLE`, `PIERCE`, `SWEEP`, `AREA`, `MULTI_HIT` | `AttackModeSO.Type` |
-| `StatType` | `ATTACK`, `MAX_HP`, `DEFENSE`, `ATTACK_SPEED` | `StatBuff.Stat` |
+| `StatType` | `ATTACK`, `MAX_HP`, `DEFENSE`, `ATTACK_SPEED`, `CRIT_CHANCE`, `CRIT_DAMAGE`(F15) | `StatBuff.Stat` |
 | `SupportAreaType` | `ADJACENT`, `GLOBAL` | `SupportItemSO.Area` |
 
 ## SO 필드
 모든 필드는 `[field: SerializeField] public X Prop { get; private set; }`.
 
 ### UnitClassSO (직업)
-`ClassName`, `BodyColor`, `Sprite`(선택), `AttackRange`, `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `MoveSpeed`, `DefaultAttackMode`(AttackModeSO, 무기가 방향별 방식을 정하지 않았을 때 사용).
+`ClassName`, `BodyColor`, `Sprite`(선택), `AttackRange`, `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `MoveSpeed`, `DefaultAttackMode`(AttackModeSO, 무기가 방향별 방식을 정하지 않았을 때 사용), `CritChance`(기본 0, %), `CritDamage`(기본 100 = 치명타 시 추가 +100%)(F15).
 - 기획서의 `dps`는 SO에서 제외한다(SO는 데이터만). 필요하면 Logic에서 `Attack × AttackSpeed`로 계산한다.
 
 ### AttackModeSO (공격 방식)
 `DisplayName`, `Type`, `DamageMultiplier`, `MaxTargets`(0 = 무제한), `Radius`, `Angle`, `HitCount`, `HitInterval`, `UseProjectile`.
 
 ### ItemDataSO (추상, 공통)
-`Id`, `DisplayName`, `Description`, `Icon`, `Rarity`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준), `TintColor`.
+`Id`, `DisplayName`, `Description`, `Icon`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준). F15에서 `Rarity`(→ 개체 `ItemInstance.Rarity`)와 `TintColor`(→ 등급 색 `RarityTableSO`)를 제거했다.
 - 모양 변환은 호출자가 `new ItemShape(item.ShapeCells)`로 한다.
 
 ### WeaponItemSO
-`UnitClass`, `VerticalMode`, `HorizontalMode`(AttackModeSO), `OrientationLocked`, `GradeMultiplier`.
+`UnitClass`, `VerticalMode`, `HorizontalMode`(AttackModeSO), `OrientationLocked`, `RarityLines`(`List<StatBuff>`, 0번 = 희귀·1번 = 에픽에서 열림), `Variants`(`List<GenerationVariant>` = `Generation`, `Icon`). F15에서 `GradeMultiplier`를 제거했다.
 - `OrientationLocked`가 true이면 `VerticalMode` 하나만 사용한다(기획서 3.3, 6.3).
 
 ### RelicItemSO
 `Markers`(`List<RelicMarker>`). `RelicMarker` = `Offset`(Vector2Int, 유물 기준점 기준, 회전 적용 대상), `Value`(int, +1/−1).
 
 ### SupportItemSO
-`Area`(SupportAreaType), `Buffs`(`List<StatBuff>`). `StatBuff` = `Stat`, `Percent`.
+`Area`(SupportAreaType), `Buffs`(`List<StatBuff>`), `RarityBuffBonus`(`List<StatBuff>`, 등급으로 열리는 버프 가산 %p, F15). `StatBuff` = `Stat`, `Percent`.
+
+### GenerationSO / RarityTableSO (F15)
+`GenerationSO` = `Number`, `StartLevel`, `LevelCap`, `StageMin`, `StageMax`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`. `RarityTableSO` = `Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`). 규칙은 [12_item_generation_rarity.md](12_item_generation_rarity.md).
 
 ### BingoRuleSO / BingoTier (F04)
 `BingoTier` = `Lines`, `Buffs`(`List<StatBuff>`). `BingoRuleSO` = `Tiers`, `ExtraLineBuffs`(마지막 단계 줄 수를 넘는 줄 하나당 추가). 자세한 규칙은 [06_bingo.md](06_bingo.md).
 
 ### StartingLayoutSO / StartingPlacement (F05)
-`StartingLayoutSO` = `LockedCells`(`List<Vector2Int>`), `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`. `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
+`StartingLayoutSO` = `LockedCells`(`List<Vector2Int>`), `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`, `Generation`, `Rarity`(F15, 레벨 = 세대 시작 레벨). `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
 
 ### EnemyDataSO / WaveDataSO (F07)
-`EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`), `DropTable`, `DisplayName`, `BodyColor`, `Size`(Vector2, 월드 단위), `Sprite`(선택), `MaxHP`, `Defense`. `DropTableSO` = `DropChance`, `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(일반·고급·희귀·전설), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO` = `Enemies`(`List<EnemyDataSO>`), `SpawnSpacing`. 자세한 내용은 [08_battle.md](08_battle.md).
+`EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`), `DropTable`, `DisplayName`, `BodyColor`, `Size`(Vector2, 월드 단위), `Sprite`(선택), `MaxHP`, `Defense`. `DropTableSO` = `DropChance`, `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(F15부터 일반·희귀·에픽 3칸), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO` = `Enemies`(`List<EnemyDataSO>`), `SpawnSpacing`. 자세한 내용은 [08_battle.md](08_battle.md).
 
 ## 테스트용 에셋 (`Assets/Datas/`, 임시 수치)
 | 경로 | 내용 |
@@ -64,7 +67,7 @@
 | `Items/SupportBanner` (6칸, 2×4) | 지원 "기수". `ADJACENT`, 공격력 +15%, 공속 +10% (기획서 7.3). 모양은 사용자가 6칸으로 바꿨다 |
 | `Enemies/Scarecrow` | 허수아비(임시): 체력 200, 방어력 8, 갈색, 크기 0.4×0.8 |
 | `Waves/TestWave` | 허수아비 3개, 간격 1.2 |
-| `StartingLayout` | 임시 시작 배치: 검 2개(세로·가로), 활 `(2,1)`, 유물 양육 `(4,0)`, 기수 `(4,2)`, 잠긴 칸 (7,7)·(0,7). 아이템 모양이 바뀔 때 충돌하지 않게 활·기수 위치를 옮겼다(회귀 테스트 `DataSoTests.시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다`) |
+| `StartingLayout` | 시작 장비(F15, 기획): 1세대 일반 검 `(0,0)`·활 `(2,1)`·창 `(5,1)`, 잠긴 칸 (7,7)·(0,7). 이전 임시 배치: 검 2개(세로·가로), 활 `(2,1)`, 유물 양육 `(4,0)`, 기수 `(4,2)`. 아이템 모양이 바뀔 때 충돌하지 않게 활·기수 위치를 옮겼다(회귀 테스트 `DataSoTests.시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다`) |
 | `BingoRule` | 기획서 7.4 초안: 1줄 공격력 5%, 2줄 10%, 3줄 15%·공속 5%, 4줄 20%·공속 10%, 초과 줄당 공격력 5% |
 
 - 아이콘·스프라이트는 비워 둔다(임시 에셋 방침).

@@ -24,7 +24,7 @@ public class DropViewTests
     {
         WeaponItemSO item = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "활");
         DropView view = TestViews.Make<DropView>(created);
-        view.Initialize(item, color, position);
+        view.Initialize(item, null, color, position);
         return view;
     }
 

@@ -15,7 +15,6 @@ MonoBehaviour:
   <Id>k__BackingField: Spear
   <DisplayName>k__BackingField: "\uCC3D"
   <Description>k__BackingField: "\uCC3D\uC220\uC0AC \uB4F1\uC7A5."
-  <Rarity>k__BackingField: 0
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
   - {x: 0, y: 1}
@@ -23,9 +22,13 @@ MonoBehaviour:
   - {x: 0, y: 3}
   - {x: 0, y: 4}
   <Icon>k__BackingField: {fileID: 0}
-  <TintColor>k__BackingField: {r: 0.5, g: 0.22611889, b: 0.040094346, a: 1}
   <UnitClass>k__BackingField: {fileID: 11400000, guid: c9086f7e436641a4f88fe3159488c852, type: 2}
   <VerticalMode>k__BackingField: {fileID: 11400000, guid: 7ba3c23eb7c02734484cdad0534886a3, type: 2}
   <HorizontalMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}
   <OrientationLocked>k__BackingField: 0
-  <GradeMultiplier>k__BackingField: 1
+  <RarityLines>k__BackingField:
+  - <Stat>k__BackingField: 0
+    <Percent>k__BackingField: 15
+  - <Stat>k__BackingField: 3
+    <Percent>k__BackingField: 15
+  <Variants>k__BackingField: []

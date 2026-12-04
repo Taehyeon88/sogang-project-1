@@ -53,11 +53,11 @@ public class DragDropSystem : Singleton<DragDropSystem>
         if (IsDragging || inventory == null) return false;
 
         LayoutSnapshot snapshot = inventory.Current;
-        IReadOnlyList<ItemDataSO> items = inventory.TrayItems;
+        IReadOnlyList<ItemInstance> items = inventory.TrayItems;
         if (snapshot == null || items == null || slotIndex < 0 || slotIndex >= items.Count) return false;
 
-        ItemDataSO item = items[slotIndex];
-        if (item == null || item.ShapeCells.Count == 0) return false;
+        ItemInstance item = items[slotIndex];
+        if (item == null || item.Data.ShapeCells.Count == 0) return false;
 
         session = new DragSession(snapshot, item, slotIndex);
         target = DropTarget.TraySlot(slotIndex);
@@ -210,7 +210,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
             case DropTargetType.TRAY_SLOT:
                 return session.Source == DragSourceType.GRID && inventory.TrayHasRoom;
             case DropTargetType.TRASH:
-                needsConfirm = inventory.RequiresDiscardConfirm(session.Original.Data);
+                needsConfirm = inventory.RequiresDiscardConfirm(session.Original.Item);
                 return true;
             default:
                 return false;
@@ -242,15 +242,15 @@ public class DragDropSystem : Singleton<DragDropSystem>
 
     private bool ConfirmTrash(DragSession finished)
     {
-        ItemDataSO data = finished.Original.Data;
+        ItemInstance item = finished.Original.Item;
         int instanceId = finished.Original.InstanceId;
         int slotIndex = finished.SlotIndex;
         bool fromGrid = finished.Source == DragSourceType.GRID;
 
         Func<bool> discard = () => fromGrid ? inventory.DiscardFromGrid(instanceId) : inventory.DiscardFromTray(slotIndex);
-        if (popup == null || !inventory.RequiresDiscardConfirm(data)) return discard();
+        if (popup == null || !inventory.RequiresDiscardConfirm(item)) return discard();
 
-        popup.Show(ToastMessages.DiscardConfirm(data), () => discard());
+        popup.Show(ToastMessages.DiscardConfirm(item.Data), () => discard());
         return false;
     }
 

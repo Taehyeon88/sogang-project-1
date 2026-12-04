@@ -137,11 +137,13 @@ public class PopupSystem : Singleton<PopupSystem>
             case HoverTargetType.UNIT:
             case HoverTargetType.SQUAD_ROW:
                 return inventory != null && inventory.Current != null
-                    ? PopupContentBuilder.ForPlaced(inventory.Current, target.InstanceId)
+                    ? PopupContentBuilder.ForPlaced(inventory.Current, target.InstanceId, inventory.RarityTable)
                     : null;
             case HoverTargetType.TRAY_ITEM:
-                IReadOnlyList<ItemDataSO> items = inventory != null ? inventory.TrayItems : null;
-                return items != null && target.SlotIndex < items.Count ? PopupContentBuilder.ForTray(items[target.SlotIndex]) : null;
+                IReadOnlyList<ItemInstance> items = inventory != null ? inventory.TrayItems : null;
+                return items != null && target.SlotIndex < items.Count
+                    ? PopupContentBuilder.ForTray(items[target.SlotIndex], inventory.RarityTable)
+                    : null;
             default:
                 return null;
         }
@@ -170,7 +172,7 @@ public class PopupSystem : Singleton<PopupSystem>
         Refresh();
     }
 
-    private void OnTrayChanged(IReadOnlyList<ItemDataSO> slots)
+    private void OnTrayChanged(IReadOnlyList<ItemInstance> slots)
     {
         Refresh();
     }

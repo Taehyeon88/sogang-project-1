@@ -99,7 +99,7 @@ public class CheatSystemTests
     [Test]
     public void 일부를_이미_가지고_있으면_나머지만_지급한다()
     {
-        inventory.Acquire(new ItemDataSO[] { wanted[1], wanted[4] });
+        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { wanted[1], wanted[4] }));
         results.Clear();
 
         cheat.GiveMissingItems();
@@ -115,8 +115,8 @@ public class CheatSystemTests
     [Test]
     public void 대기_슬롯에_있는_아이템도_가진_것으로_센다()
     {
-        inventory.Acquire(Fillers(64));
-        inventory.Acquire(new ItemDataSO[] { wanted[0] });
+        inventory.Acquire(TestSoFactory.Specs(Fillers(64)));
+        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { wanted[0] }));
         Assert.AreEqual(1, inventory.TrayCount);
         results.Clear();
 
@@ -129,7 +129,7 @@ public class CheatSystemTests
     [Test]
     public void 버려진_아이템은_다음_호출에서_다시_지급된다()
     {
-        inventory.Acquire(Fillers(64 + 7));
+        inventory.Acquire(TestSoFactory.Specs(Fillers(64 + 7)));
         Assert.AreEqual(7, inventory.TrayCount);
         results.Clear();
 

@@ -14,7 +14,7 @@ public class AutoPlacerTests
 
     private static void Fill(GridModel grid, int id, int x, int y)
     {
-        Assert.IsTrue(grid.Place(new PlacedItem(id, Shape(cell1), new Vector2Int(x, y), 0, null)));
+        Assert.IsTrue(grid.Place(new PlacedItem(id, Shape(cell1), new Vector2Int(x, y), 0)));
     }
 
     [Test]

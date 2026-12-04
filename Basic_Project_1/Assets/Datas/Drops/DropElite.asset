@@ -19,22 +19,13 @@ MonoBehaviour:
   - 35
   - 20
   <RarityWeights>k__BackingField:
-  - 50
-  - 32
-  - 15
-  - 3
+  - 70
+  - 25
+  - 5
   <Pool>k__BackingField:
   - <Item>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
     <Weight>k__BackingField: 1
   - <Item>k__BackingField: {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
-    <Weight>k__BackingField: 1
-  - <Item>k__BackingField: {fileID: 11400000, guid: 6a6d7ca9c8992774688d06df60f42283, type: 2}
-    <Weight>k__BackingField: 1
-  - <Item>k__BackingField: {fileID: 11400000, guid: e939e917544353344b01729a3bba7c4d, type: 2}
-    <Weight>k__BackingField: 1
-  - <Item>k__BackingField: {fileID: 11400000, guid: c5e1dda435d4ba947b1794bc428004c1, type: 2}
-    <Weight>k__BackingField: 1
-  - <Item>k__BackingField: {fileID: 11400000, guid: dff9bba87be38d64089d86326d748a60, type: 2}
     <Weight>k__BackingField: 1
   - <Item>k__BackingField: {fileID: 11400000, guid: 5753556e7427b3a41946a6bbf0aba0bd, type: 2}
     <Weight>k__BackingField: 1

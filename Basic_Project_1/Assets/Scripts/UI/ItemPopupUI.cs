@@ -24,7 +24,6 @@ public class ItemPopupUI : MonoBehaviour
     [SerializeField] private string neutralColor = "#9a9a9a";
     [SerializeField] private string resultColor = "#ffe680";
     [SerializeField] private string descriptionColor = "#b8c4d8";
-    [SerializeField] private string[] rarityColors = { "#ffffff", "#4de666", "#4d8cff", "#ff991a" };
 
     //Publics
     //내용을 채우고 대상 사각형(화면 좌표) 옆에 띄운다. pinned면 머리말에 (고정)을 붙인다
@@ -52,7 +51,7 @@ public class ItemPopupUI : MonoBehaviour
             if (i > 0) builder.Append('\n');
 
             string text = line.Type == PopupLineType.HEAD && pinned ? line.Text + " (고정)" : line.Text;
-            string color = GetColor(line.Type, content.Rarity);
+            string color = GetColor(line.Type, content.HeadColor);
             builder.Append("<color=").Append(color).Append('>');
             builder.Append(line.Type == PopupLineType.HEAD ? $"<b>{text}</b>" : text);
             builder.Append("</color>");
@@ -61,13 +60,12 @@ public class ItemPopupUI : MonoBehaviour
     }
 
     //Privates
-    private string GetColor(PopupLineType type, RarityType rarity)
+    //머리말은 내용이 정한 등급 색, 나머지는 줄 종류별 색
+    private string GetColor(PopupLineType type, Color headColor)
     {
         switch (type)
         {
-            case PopupLineType.HEAD:
-                int index = (int)rarity;
-                return rarityColors != null && index < rarityColors.Length ? rarityColors[index] : "#ffffff";
+            case PopupLineType.HEAD: return "#" + ColorUtility.ToHtmlStringRGB(headColor);
             case PopupLineType.POSITIVE: return positiveColor;
             case PopupLineType.NEGATIVE: return negativeColor;
             case PopupLineType.NEUTRAL: return neutralColor;

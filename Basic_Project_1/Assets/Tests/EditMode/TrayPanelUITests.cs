@@ -29,16 +29,16 @@ public class TrayPanelUITests
         created.Clear();
     }
 
-    private static ItemDataSO[] Slots(int capacity, params ItemDataSO[] items)
+    private static ItemInstance[] Slots(int capacity, params ItemDataSO[] items)
     {
-        ItemDataSO[] slots = new ItemDataSO[capacity];
-        for (int i = 0; i < items.Length; i++) slots[i] = items[i];
+        ItemInstance[] slots = new ItemInstance[capacity];
+        for (int i = 0; i < items.Length; i++) slots[i] = new ItemInstance(i + 1, items[i]);
         return slots;
     }
 
-    private static WeaponItemSO Named(string name, Color color)
+    private static WeaponItemSO Named(string name)
     {
-        return TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: name, tint: color);
+        return TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: name);
     }
 
     [Test]
@@ -51,21 +51,21 @@ public class TrayPanelUITests
     }
 
     [Test]
-    public void 아이템_이름과_색이_표시되고_빈_슬롯은_비어_있다()
+    public void 아이템_이름과_등급_색이_표시되고_빈_슬롯은_비어_있다()
     {
-        panel.Render(Slots(7, Named("활", Color.red)));
+        panel.Render(Slots(7, Named("활")));
 
         Assert.AreEqual("활", panel.GetSlotText(0));
-        Assert.AreEqual(Color.red, panel.GetSlotColor(0));
+        Assert.AreEqual(Color.white, panel.GetSlotColor(0));
         Assert.AreEqual(string.Empty, panel.GetSlotText(1));
-        Assert.AreNotEqual(Color.red, panel.GetSlotColor(1));
+        Assert.AreNotEqual(Color.white, panel.GetSlotColor(1));
     }
 
     [Test]
     public void 다시_그려도_칸이_중복_생성되지_않는다()
     {
         panel.Render(Slots(7));
-        panel.Render(Slots(7, Named("활", Color.red)));
+        panel.Render(Slots(7, Named("활")));
         panel.Render(Slots(7));
 
         Assert.AreEqual(7, panel.SlotCount);
@@ -102,13 +102,13 @@ public class TrayPanelUITests
         Assert.AreEqual(7, panel.SlotCount);
 
         List<ItemDataSO> fillers = new();
-        for (int i = 0; i < 64; i++) fillers.Add(Named("채움", Color.white));
-        inventory.Acquire(fillers);
-        inventory.Acquire(new ItemDataSO[] { Named("활", Color.red) });
+        for (int i = 0; i < 64; i++) fillers.Add(Named("채움"));
+        inventory.Acquire(TestSoFactory.Specs(fillers));
+        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { Named("활") }));
         Assert.AreEqual("활", panel.GetSlotText(0));
 
         TestLifecycle.Disable(panel);
-        inventory.Acquire(new ItemDataSO[] { Named("검", Color.blue) });
+        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { Named("검") }));
         Assert.AreEqual(string.Empty, panel.GetSlotText(1));
     }
 

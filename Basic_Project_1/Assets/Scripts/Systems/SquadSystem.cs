@@ -115,7 +115,7 @@ public class SquadSystem : Singleton<SquadSystem>
             {
                 float x = unitStartX - units.Count * unitSpacing;
                 CombatActor actor = new(stats.MaxHP, stats.Attack, stats.Defense, stats.AttackSpeed,
-                    stats.AttackRange, stats.MoveSpeed, spawn.Synergy.DamageMultiplier, x);
+                    stats.AttackRange, stats.MoveSpeed, spawn.Synergy.DamageMultiplier, x, stats.CritChance, stats.CritDamage);
 
                 UnitView view = unitCreator.GetUnit();
                 view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);

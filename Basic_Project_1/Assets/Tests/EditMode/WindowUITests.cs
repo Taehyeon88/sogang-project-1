@@ -163,9 +163,9 @@ public class WindowUITests
         InventorySystem inventory = MakeInventory();
         BattleWindowUI ui = MakeBadgeUI(inventory, out _);
         TestLifecycle.Enable(ui);
-        inventory.Acquire(CellItems(64));
+        inventory.Acquire(TestSoFactory.Specs(CellItems(64)));
 
-        inventory.Acquire(CellItems(2));
+        inventory.Acquire(TestSoFactory.Specs(CellItems(2)));
 
         Assert.IsTrue(ui.IsTrayBadgeVisible);
         Assert.AreEqual("대기 2", ui.TrayBadgeMessage);
@@ -177,11 +177,11 @@ public class WindowUITests
         InventorySystem inventory = MakeInventory();
         BattleWindowUI ui = MakeBadgeUI(inventory, out _);
         TestLifecycle.Enable(ui);
-        inventory.Acquire(CellItems(64));
+        inventory.Acquire(TestSoFactory.Specs(CellItems(64)));
 
-        inventory.Acquire(CellItems(4));
+        inventory.Acquire(TestSoFactory.Specs(CellItems(4)));
         Color normal = ui.TrayBadgeColor;
-        inventory.Acquire(CellItems(1));
+        inventory.Acquire(TestSoFactory.Specs(CellItems(1)));
 
         Assert.AreNotEqual(normal, ui.TrayBadgeColor);
         Assert.AreEqual(new Color(1f, 0.6f, 0.1f, 1f), ui.TrayBadgeColor);
@@ -194,9 +194,9 @@ public class WindowUITests
         BattleWindowUI ui = MakeBadgeUI(inventory, out _);
         TestLifecycle.Enable(ui);
         TestLifecycle.Disable(ui);
-        inventory.Acquire(CellItems(64));
+        inventory.Acquire(TestSoFactory.Specs(CellItems(64)));
 
-        inventory.Acquire(CellItems(1));
+        inventory.Acquire(TestSoFactory.Specs(CellItems(1)));
 
         Assert.IsFalse(ui.IsTrayBadgeVisible);
     }

@@ -1,21 +1,21 @@
 using System.Collections.Generic;
 
-//획득 큐. 들어온 아이템을 희귀도 높은 순으로, 같은 희귀도는 들어온 순으로 꺼낸다(좋은 아이템이 먼저 빈칸을 차지하게 함).
+//획득 큐. 들어온 획득 요청을 등급 높은 순으로, 같은 등급은 들어온 순으로 꺼낸다(좋은 아이템이 먼저 빈칸을 차지하게 함).
 public class AcquisitionQueue
 {
     public int Count => entries.Count;
 
-    private readonly List<ItemDataSO> entries = new();
+    private readonly List<ItemSpec> entries = new();
 
     //Publics
-    public void Enqueue(ItemDataSO item)
+    public void Enqueue(ItemSpec item)
     {
-        if (item != null) entries.Add(item);
+        if (item.Data != null) entries.Add(item);
     }
 
-    public bool TryDequeue(out ItemDataSO item)
+    public bool TryDequeue(out ItemSpec item)
     {
-        item = null;
+        item = default;
         if (entries.Count == 0) return false;
 
         int best = 0;

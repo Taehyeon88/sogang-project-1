@@ -23,6 +23,7 @@
 | F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 `COLLECT` 상태 | F08, F10a | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (완료: `SPAWN`/`CLEAR`는 만들지 않고 `COLLECT`만 추가, `TestSupplySystem` 제거) |
 | F12 | 팝업·강조 | `PopupSystem`, `HighlightSystem`, `GridHighlightUI`, `ItemPopupUI`, 빙고 연출·버프 피해 색 | F08 | 10 | 효과 출처 줄 표시, 격자↔유닛↔패널 동시 강조 | (완료: 범위를 넓혀 빙고 완성 연출·버프 피해 색도 포함) |
 | F13 | 검증 지표 | `StatsSystem`, `StatsOverlayUI`(웨이브 총 피해량·처치 시간) | F07 | 08 | 배치 전후 비교 가능 | (완료: 진행 중 줄 + 최근 5웨이브 기록·직전 대비 증감·배치 변경 표시, F2 토글) |
+| F15 | 아이템 세대·등급 | `ItemInstance`/`ItemSpec`, `GenerationSO`, `RarityTableSO`, 등급 추가 줄·치명타, `GrowthSystem`·레벨, 팝업 개편 | F12 | 12 | 2세대 역전 표 재현, 등급 줄 수 0/1/2, 웨이브마다 경험치, 격자↔대기 개체 유지 | (구현됨: 에셋·씬 연결은 사용자, 스테이지 시스템은 범위 밖) |
 | F14 | 확장 | 공격 방식 5종·방향별 방식, 자동 배치 점수제 | F11 | 05, 08 | 필요 시 | (보류: 사용자 결정. 프로토타입 핵심 루프 검증에 필요해질 때 재개) |
 
 ## 권장 진행 순서

@@ -35,20 +35,16 @@ public static class TestSoFactory
     }
 
     public static WeaponItemSO Weapon(IList<Vector2Int> shape, UnitClassSO unit, AttackModeSO vertical = null,
-        AttackModeSO horizontal = null, bool orientationLocked = false, float grade = 1f,
-        string displayName = null, Color? tint = null, RarityType rarity = RarityType.COMMON)
+        AttackModeSO horizontal = null, bool orientationLocked = false, string displayName = null)
     {
         WeaponItemSO so = ScriptableObject.CreateInstance<WeaponItemSO>();
         SerializedObject obj = new(so);
         SetShape(obj, shape);
-        obj.FindProperty("<Rarity>k__BackingField").enumValueIndex = (int)rarity;
         if (displayName != null) obj.FindProperty("<DisplayName>k__BackingField").stringValue = displayName;
-        if (tint.HasValue) obj.FindProperty("<TintColor>k__BackingField").colorValue = tint.Value;
         obj.FindProperty("<UnitClass>k__BackingField").objectReferenceValue = unit;
         obj.FindProperty("<VerticalMode>k__BackingField").objectReferenceValue = vertical;
         obj.FindProperty("<HorizontalMode>k__BackingField").objectReferenceValue = horizontal;
         obj.FindProperty("<OrientationLocked>k__BackingField").boolValue = orientationLocked;
-        obj.FindProperty("<GradeMultiplier>k__BackingField").floatValue = grade;
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
     }
@@ -124,7 +120,7 @@ public static class TestSoFactory
         return so;
     }
 
-    //드랍 테이블. categoryWeights는 무기·유물·지원, rarityWeights는 일반·고급·희귀·전설 순. 풀의 모든 항목 가중치는 1
+    //드랍 테이블. categoryWeights는 무기·유물·지원, rarityWeights는 일반·희귀·에픽 순. 풀의 모든 항목 가중치는 1
     public static DropTableSO DropTable(float chance, int rolls, float[] categoryWeights, float[] rarityWeights,
         params ItemDataSO[] pool)
     {
@@ -147,13 +143,90 @@ public static class TestSoFactory
         return so;
     }
 
-    //이미 만든 아이템 SO의 희귀도를 지정하고 그대로 돌려준다(유물·지원 팩토리에는 희귀도 인자가 없어서 쓴다)
-    public static T WithRarity<T>(T item, RarityType rarity) where T : ItemDataSO
+    //무기에 등급 추가 수치 줄을 넣고 그대로 돌려준다(0번 = 희귀, 1번 = 에픽)
+    public static WeaponItemSO WithRarityLines(WeaponItemSO weapon, params (StatType stat, float percent)[] lines)
     {
-        SerializedObject obj = new(item);
-        obj.FindProperty("<Rarity>k__BackingField").enumValueIndex = (int)rarity;
+        SerializedObject obj = new(weapon);
+        SetBuffs(obj.FindProperty("<RarityLines>k__BackingField"), lines);
         obj.ApplyModifiedPropertiesWithoutUndo();
-        return item;
+        return weapon;
+    }
+
+    //지원 아이템에 등급 버프 가산 %p를 넣고 그대로 돌려준다(0번 = 희귀, 1번 = 에픽)
+    public static SupportItemSO WithBuffBonus(SupportItemSO support, params (StatType stat, float percent)[] bonus)
+    {
+        SerializedObject obj = new(support);
+        SetBuffs(obj.FindProperty("<RarityBuffBonus>k__BackingField"), bonus);
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return support;
+    }
+
+    //직업에 치명타 기본값을 넣고 그대로 돌려준다
+    public static UnitClassSO WithCrit(UnitClassSO unit, float critChance, float critDamage)
+    {
+        SerializedObject obj = new(unit);
+        obj.FindProperty("<CritChance>k__BackingField").floatValue = critChance;
+        obj.FindProperty("<CritDamage>k__BackingField").floatValue = critDamage;
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return unit;
+    }
+
+    public static GenerationSO Generation(int number, int startLevel, int levelCap, float baseAttack,
+        float linearCoef, float quadCoef, params int[] expToNext)
+    {
+        GenerationSO so = ScriptableObject.CreateInstance<GenerationSO>();
+        SerializedObject obj = new(so);
+        obj.FindProperty("<Number>k__BackingField").intValue = number;
+        obj.FindProperty("<StartLevel>k__BackingField").intValue = startLevel;
+        obj.FindProperty("<LevelCap>k__BackingField").intValue = levelCap;
+        obj.FindProperty("<BaseAttack>k__BackingField").floatValue = baseAttack;
+        obj.FindProperty("<LinearCoef>k__BackingField").floatValue = linearCoef;
+        obj.FindProperty("<QuadCoef>k__BackingField").floatValue = quadCoef;
+
+        SerializedProperty list = obj.FindProperty("<ExpToNext>k__BackingField");
+        list.arraySize = expToNext.Length;
+        for (int i = 0; i < expToNext.Length; i++) list.GetArrayElementAtIndex(i).intValue = expToNext[i];
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    //등급 표. 일반 0줄·흰색 / 희귀 1줄·파랑 / 에픽 2줄·빨강
+    public static RarityTableSO RarityTable()
+    {
+        RarityTableSO so = ScriptableObject.CreateInstance<RarityTableSO>();
+        SerializedObject obj = new(so);
+        SerializedProperty list = obj.FindProperty("<Entries>k__BackingField");
+        (RarityType rarity, int lines, Color color)[] rows =
+        {
+            (RarityType.COMMON, 0, Color.white), (RarityType.RARE, 1, Color.blue), (RarityType.EPIC, 2, Color.red)
+        };
+        list.arraySize = rows.Length;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            SerializedProperty element = list.GetArrayElementAtIndex(i);
+            element.FindPropertyRelative("<Rarity>k__BackingField").enumValueIndex = (int)rows[i].rarity;
+            element.FindPropertyRelative("<UnlockedLines>k__BackingField").intValue = rows[i].lines;
+            element.FindPropertyRelative("<TileColor>k__BackingField").colorValue = rows[i].color;
+        }
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    //획득 요청 목록(세대 없음, 등급 지정)
+    public static List<ItemSpec> Specs(IEnumerable<ItemDataSO> items, RarityType rarity = RarityType.COMMON)
+    {
+        List<ItemSpec> result = new();
+        foreach (ItemDataSO item in items) result.Add(new ItemSpec(item, null, rarity));
+        return result;
+    }
+
+    //개체 목록(ID 1부터, null은 빈 칸)
+    public static List<ItemInstance> Instances(IEnumerable<ItemDataSO> items)
+    {
+        List<ItemInstance> result = new();
+        int id = 1;
+        foreach (ItemDataSO item in items) result.Add(item != null ? new ItemInstance(id++, item) : null);
+        return result;
     }
 
     private static void SetFloats(SerializedProperty list, float[] values)

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//시너지 계산기. 격자를 받아 무기별 인원·방향별 공격 방식·최종 스탯·효과 목록을 돌려준다(미리보기·팝업·전투가 같은 결과를 읽음).
+//시너지 계산기. 격자를 받아 무기별 인원·방향별 공격 방식·최종 스탯·효과 목록을 돌려준다(미리보기·팝업·전투가 같은 결과를 읽음). 기본 스탯은 개체의 세대 곡선·등급 추가 줄을 포함한다(등급 표가 없으면 추가 줄 없음).
 public static class SynergyResolver
 {
     private static readonly Vector2Int[] neighborOffsets =
@@ -11,7 +11,8 @@ public static class SynergyResolver
     };
 
     //Publics
-    public static SynergyResult Resolve(GridModel grid, int maxUnitsPerWeapon, IReadOnlyList<StatBuff> globalBuffs = null)
+    public static SynergyResult Resolve(GridModel grid, int maxUnitsPerWeapon, IReadOnlyList<StatBuff> globalBuffs = null,
+        RarityTableSO rarityTable = null)
     {
         List<PlacedItem> items = new(grid.Items);
         items.Sort((a, b) => a.InstanceId.CompareTo(b.InstanceId));
@@ -37,7 +38,7 @@ public static class SynergyResolver
 
         foreach (PlacedItem item in items)
         {
-            if (item.Data is SupportItemSO support) ApplySupport(grid, item, support, weapons, effects);
+            if (item.Data is SupportItemSO support) ApplySupport(grid, item, support, weapons, effects, rarityTable);
         }
 
         if (globalBuffs != null)
@@ -56,7 +57,7 @@ public static class SynergyResolver
         foreach (PlacedItem weapon in weapons)
         {
             results.Add(BuildWeaponSynergy(weapon, maxUnitsPerWeapon,
-                rawHeadcounts[weapon.InstanceId], effects[weapon.InstanceId]));
+                rawHeadcounts[weapon.InstanceId], effects[weapon.InstanceId], rarityTable));
         }
         return new SynergyResult(results);
     }
@@ -96,7 +97,7 @@ public static class SynergyResolver
     }
 
     private static void ApplySupport(GridModel grid, PlacedItem supportItem, SupportItemSO support,
-        List<PlacedItem> weapons, Dictionary<int, List<SynergyEffect>> effects)
+        List<PlacedItem> weapons, Dictionary<int, List<SynergyEffect>> effects, RarityTableSO rarityTable)
     {
         HashSet<int> targets = new();
         if (support.Area == SupportAreaType.GLOBAL)
@@ -120,7 +121,7 @@ public static class SynergyResolver
         {
             if (!targets.Contains(weapon.InstanceId)) continue;
 
-            foreach (StatBuff buff in support.Buffs)
+            foreach (StatBuff buff in ItemStatCalculator.GetSupportBuffs(support, supportItem.Item.Rarity, rarityTable))
             {
                 effects[weapon.InstanceId].Add(new SynergyEffect(
                     SynergyEffectType.STAT_PERCENT, SynergySourceType.SUPPORT, supportItem.InstanceId,
@@ -130,7 +131,7 @@ public static class SynergyResolver
     }
 
     private static WeaponSynergy BuildWeaponSynergy(PlacedItem weaponItem, int maxUnitsPerWeapon,
-        int rawHeadcount, List<SynergyEffect> effects)
+        int rawHeadcount, List<SynergyEffect> effects, RarityTableSO rarityTable)
     {
         WeaponItemSO weapon = (WeaponItemSO)weaponItem.Data;
 
@@ -139,13 +140,7 @@ public static class SynergyResolver
         if (mode == null && weapon.UnitClass != null) mode = weapon.UnitClass.DefaultAttackMode;
         float damageMultiplier = mode != null ? mode.DamageMultiplier : 1f;
 
-        UnitStats baseStats = default;
-        if (weapon.UnitClass != null)
-        {
-            UnitClassSO unit = weapon.UnitClass;
-            baseStats = new UnitStats(unit.Attack, unit.MaxHP, unit.Defense,
-                unit.AttackSpeed, unit.AttackRange, unit.MoveSpeed).Scaled(weapon.GradeMultiplier);
-        }
+        UnitStats baseStats = ItemStatCalculator.GetWeaponBase(weaponItem.Item, rarityTable);
 
         Dictionary<StatType, float> percentSums = new();
         foreach (SynergyEffect effect in effects)
@@ -159,7 +154,7 @@ public static class SynergyResolver
         UnitStats finalStats = baseStats;
         foreach (KeyValuePair<StatType, float> pair in percentSums)
         {
-            finalStats.Set(pair.Key, baseStats.Get(pair.Key) * (1f + pair.Value / 100f));
+            finalStats.ApplyPercent(pair.Key, pair.Value);
         }
 
         int headcount = Math.Max(0, Math.Min(maxUnitsPerWeapon, rawHeadcount));

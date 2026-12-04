@@ -7,7 +7,8 @@ using UnityEngine.UI;
 public class GridUITests
 {
     private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
-    private static readonly Color tint = new Color(1f, 0.85f, 0.2f, 1f);
+    //등급 표가 없을 때의 아이템 칸 색(GridUI 기본 아이템 색)
+    private static readonly Color tint = Color.white;
 
     private readonly List<GameObject> created = new();
 
@@ -36,7 +37,7 @@ public class GridUITests
 
     private static PlacedItem Bow(int id, int x, int y, string name = "활")
     {
-        WeaponItemSO bow = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(), displayName: name, tint: tint);
+        WeaponItemSO bow = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(), displayName: name);
         return new PlacedItem(id, new ItemShape(bow.ShapeCells), new Vector2Int(x, y), 0, bow);
     }
 

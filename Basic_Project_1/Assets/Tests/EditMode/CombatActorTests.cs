@@ -261,4 +261,31 @@ public class CombatActorTests
         Assert.IsFalse(unit.HasStats(new UnitStats(10f, 100f, 2f, 1f, 3f, 2.5f), 1f));
         Assert.IsTrue(unit.HasStats(new UnitStats(10.00001f, 100f, 2f, 1f, 3f, 2f), 1f));
     }
+
+    //치명타
+    [Test]
+    public void 치명타가_터지면_치명타_피해만큼_배율이_붙고_IsCrit이다()
+    {
+        CombatActor unit = new(100f, 20f, 0f, 1f, 2f, 2f, 1f, 0f, 100f, 100f);
+        unit.SetRandom(() => 0f);
+        CombatActor target = Dummy(1f, 200f);
+
+        CombatTickResult result = unit.Tick(1f, target, minDamage);
+
+        Assert.IsTrue(result.IsCrit);
+        Assert.AreEqual(40f, result.Damage, delta);
+    }
+
+    [Test]
+    public void 치명타_확률이_0이면_치명타가_없다()
+    {
+        CombatActor unit = new(100f, 20f, 0f, 1f, 2f, 2f, 1f, 0f, 0f, 100f);
+        unit.SetRandom(() => 0f);
+        CombatActor target = Dummy(1f, 200f);
+
+        CombatTickResult result = unit.Tick(1f, target, minDamage);
+
+        Assert.IsFalse(result.IsCrit);
+        Assert.AreEqual(20f, result.Damage, delta);
+    }
 }

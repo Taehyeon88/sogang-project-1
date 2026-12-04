@@ -246,9 +246,9 @@ public class PlacementPreviewUI : MonoBehaviour
         return marker.Value > 0 ? markerPlusColor : markerMinusColor;
     }
 
-    private static Color GetTint(PlacedItem item)
+    private Color GetTint(PlacedItem item)
     {
-        return item.Data != null ? item.Data.TintColor : Color.white;
+        return gridUI != null ? gridUI.GetItemColor(item) : Color.white;
     }
 
     private static void SetPoolActive(List<Image> pool)

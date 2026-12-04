@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 
-//F11 데이터 에셋 검증. 적 등급·드랍 테이블 연결, 등급별 드랍 수치, 풀의 유효성과 종류·희귀도 분포, 웨이브 구성, GameBalance 새 수치를 확인한다.
+//F11 데이터 에셋 검증. 적 등급·드랍 테이블 연결, 등급별 드랍 수치, 풀의 유효성과 종류 분포, 등급 가중치, 웨이브 구성, GameBalance 새 수치를 확인한다.
 public class DropAssetTests
 {
     private const string datas = "Assets/Datas/";
@@ -41,15 +41,15 @@ public class DropAssetTests
 
         Assert.AreEqual(0.3f, normal.DropChance, delta);
         Assert.AreEqual(1, normal.Rolls);
-        CollectionAssert.AreEqual(new[] { 70f, 22f, 7f, 1f }, normal.RarityWeights);
+        CollectionAssert.AreEqual(new[] { 70f, 25f, 5f }, normal.RarityWeights);
 
         Assert.AreEqual(1f, elite.DropChance, delta);
         Assert.AreEqual(1, elite.Rolls);
-        CollectionAssert.AreEqual(new[] { 50f, 32f, 15f, 3f }, elite.RarityWeights);
+        CollectionAssert.AreEqual(new[] { 70f, 25f, 5f }, elite.RarityWeights);
 
         Assert.AreEqual(1f, boss.DropChance, delta);
         Assert.AreEqual(2, boss.Rolls);
-        CollectionAssert.AreEqual(new[] { 0f, 50f, 38f, 12f }, boss.RarityWeights);
+        CollectionAssert.AreEqual(new[] { 70f, 25f, 5f }, boss.RarityWeights);
 
         foreach (DropTableSO table in new[] { normal, elite, boss })
         {
@@ -58,11 +58,10 @@ public class DropAssetTests
     }
 
     [Test]
-    public void 드랍_풀의_모든_항목이_유효하고_종류와_희귀도가_고루_있다()
+    public void 드랍_풀의_모든_항목이_유효하고_종류가_고루_있다()
     {
         DropTableSO table = Load<DropTableSO>("Drops/DropNormal.asset");
         HashSet<ItemCategoryType> categories = new();
-        HashSet<RarityType> rarities = new();
 
         Assert.Greater(table.Pool.Count, 0);
         foreach (DropPoolEntry entry in table.Pool)
@@ -71,40 +70,19 @@ public class DropAssetTests
             Assert.Greater(entry.Weight, 0f);
             Assert.Greater(entry.Item.ShapeCells.Count, 0, entry.Item.name);
             categories.Add(DropRoller.GetCategory(entry.Item));
-            rarities.Add(entry.Item.Rarity);
         }
 
         Assert.AreEqual(3, categories.Count);
-        Assert.AreEqual(4, rarities.Count);
     }
 
     [Test]
-    public void 드랍_풀은_모든_종류와_희귀도_조합에_아이템이_하나_이상_있다()
-    {
-        DropTableSO table = Load<DropTableSO>("Drops/DropNormal.asset");
-        HashSet<(ItemCategoryType, RarityType)> combos = new();
-        foreach (DropPoolEntry entry in table.Pool)
-        {
-            combos.Add((DropRoller.GetCategory(entry.Item), entry.Item.Rarity));
-        }
-
-        foreach (ItemCategoryType category in System.Enum.GetValues(typeof(ItemCategoryType)))
-        {
-            foreach (RarityType rarity in System.Enum.GetValues(typeof(RarityType)))
-            {
-                Assert.IsTrue(combos.Contains((category, rarity)), $"풀에 없음: {category} / {rarity}");
-            }
-        }
-    }
-
-    [Test]
-    public void 세_드랍_테이블의_풀에_신규_무기_세_종이_모두_있고_풀_크기는_17이다()
+    public void 세_드랍_테이블의_풀에_신규_무기_세_종이_모두_있고_풀_크기는_13이다()
     {
         string[] weaponPaths = { "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset" };
         foreach (string tablePath in new[] { "Drops/DropNormal.asset", "Drops/DropElite.asset", "Drops/DropBoss.asset" })
         {
             DropTableSO table = Load<DropTableSO>(tablePath);
-            Assert.AreEqual(17, table.Pool.Count, tablePath);
+            Assert.AreEqual(13, table.Pool.Count, tablePath);
             foreach (string weaponPath in weaponPaths)
             {
                 WeaponItemSO weapon = Load<WeaponItemSO>(weaponPath);

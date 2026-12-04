@@ -1,6 +1,7 @@
+using System;
 using UnityEngine;
 
-//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다. 화면과 무관하게 테스트할 수 있다.
+//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다(치명타 확률이 있으면 매 공격 굴림). 화면과 무관하게 테스트할 수 있다.
 public class CombatActor
 {
     public float X { get; private set; }
@@ -12,15 +13,18 @@ public class CombatActor
     public float AttackRange { get; private set; }
     public float MoveSpeed { get; private set; }
     public float DamageMultiplier { get; private set; }
+    public float CritChance { get; private set; }
+    public float CritDamage { get; private set; }
     public bool IsAlive => HP > 0f;
 
     private const float rangeTolerance = 0.0001f;
     private const float statTolerance = 0.0001f;
 
     private float cooldown;
+    private Func<float> random = () => UnityEngine.Random.value;
 
     public CombatActor(float maxHP, float attack, float defense, float attackSpeed, float attackRange,
-        float moveSpeed, float damageMultiplier, float x)
+        float moveSpeed, float damageMultiplier, float x, float critChance = 0f, float critDamage = 0f)
     {
         MaxHP = maxHP;
         HP = maxHP;
@@ -31,9 +35,17 @@ public class CombatActor
         MoveSpeed = moveSpeed;
         DamageMultiplier = damageMultiplier;
         X = x;
+        CritChance = critChance;
+        CritDamage = critDamage;
     }
 
     //Publics
+    //치명타 난수 공급원을 바꾼다(테스트용). 0 이상 1 미만을 돌려줘야 한다
+    public void SetRandom(Func<float> source)
+    {
+        random = source ?? (() => UnityEngine.Random.value);
+    }
+
     //체력을 깎고 실제로 깎인 양을 돌려준다(0 아래로 내려가지 않음)
     public float TakeDamage(float damage)
     {
@@ -61,6 +73,8 @@ public class CombatActor
         AttackRange = stats.AttackRange;
         MoveSpeed = stats.MoveSpeed;
         DamageMultiplier = damageMultiplier;
+        CritChance = stats.CritChance;
+        CritDamage = stats.CritDamage;
         HP = MaxHP * ratio;
     }
 
@@ -70,7 +84,8 @@ public class CombatActor
         return Approximately(MaxHP, stats.MaxHP) && Approximately(Attack, stats.Attack)
             && Approximately(Defense, stats.Defense) && Approximately(AttackSpeed, stats.AttackSpeed)
             && Approximately(AttackRange, stats.AttackRange) && Approximately(MoveSpeed, stats.MoveSpeed)
-            && Approximately(DamageMultiplier, damageMultiplier);
+            && Approximately(DamageMultiplier, damageMultiplier)
+            && Approximately(CritChance, stats.CritChance) && Approximately(CritDamage, stats.CritDamage);
     }
 
     //한 틱: 사거리 밖이면 접근하고, 사거리 안이며 쿨다운이 끝났으면 공격한다
@@ -84,10 +99,12 @@ public class CombatActor
         bool inRange = Mathf.Abs(target.X - X) <= AttackRange + rangeTolerance;
         if (!inRange || AttackSpeed <= 0f || cooldown > 0f) return default;
 
-        float damage = DamageCalculator.Calculate(Attack, DamageMultiplier, target.Defense, minDamage);
+        bool isCrit = CritChance > 0f && random() * 100f < CritChance;
+        float critMultiplier = isCrit ? 1f + CritDamage / 100f : 1f;
+        float damage = DamageCalculator.Calculate(Attack, DamageMultiplier, target.Defense, minDamage, critMultiplier);
         float applied = target.TakeDamage(damage);
         cooldown = 1f / AttackSpeed;
-        return new CombatTickResult(true, damage, applied, !target.IsAlive);
+        return new CombatTickResult(true, damage, applied, !target.IsAlive, isCrit);
     }
 
     //Privates

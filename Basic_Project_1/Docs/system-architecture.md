@@ -27,7 +27,8 @@
 |---|---|
 | `UnitClassSO` | 직업 기본 스탯(공격력·체력·방어력·공속·사거리·이속), 색·스프라이트 |
 | `AttackModeSO` | 공격 방식(Single/Pierce/Sweep/Area/MultiHit)과 파라미터 |
-| `ItemDataSO` → `WeaponItemSO` / `RelicItemSO` / `SupportItemSO` | 모양, 희귀도 / 무기: 직업·방향별 공격 방식·방향 고정 / 유물: 표식 / 지원: 버프 |
+| `ItemDataSO` → `WeaponItemSO` / `RelicItemSO` / `SupportItemSO` | 모양 / 무기: 직업·방향별 공격 방식·방향 고정·등급 추가 줄·세대별 외형 / 유물: 표식 / 지원: 버프·등급 가산 |
+| `GenerationSO`, `RarityTableSO` | 세대(레벨 범위·성장 곡선·경험치 표), 등급(열리는 줄 수·색). [12장](feature-spec/12_item_generation_rarity.md) |
 | `EnemyDataSO`, `DropTableSO`, `WaveDataSO` | 허수아비, 드랍 테이블, 웨이브 구성 |
 | `BingoRuleSO`, `GameBalanceSO` | 빙고 단계 효과, 전역 수치(격자 크기·대기 7칸·인원 상한 4·천장 15·웨이브 대기) |
 
@@ -36,12 +37,14 @@
 |---|---|
 | `ItemShape` | 회전·정규화, 표식 좌표 회전 |
 | `GridModel` | 8×8 셀 상태, `CanPlace/Place/Remove/Replace`, **스냅샷 복제** |
-| `PlacedItem` | 아이템 SO + 위치 + 회전 + 고유 `InstanceId` |
+| `ItemInstance`, `ItemSpec` | 아이템 개체(ID·SO·세대·등급·레벨·경험치, 격자↔대기에서 유지) / 획득 요청(ID 없음, `InventorySystem`이 발급) |
+| `PlacedItem` | 아이템 개체(`Item`) + 위치 + 회전, `InstanceId` = 개체 ID |
+| `ItemStatCalculator`, `ItemLevelCurve`, `ItemLeveling` | 개체 기본 스탯(곡선 공격력·등급 줄), 성장 곡선, 경험치·레벨업 |
 | `AutoPlacer` | 빈칸에만 배치(회전 0→270°, 왼쪽 아래부터 행 우선) |
 | `SynergyResolver` | 격자 → 무기별 `SynergyResult`(인원, 최종 스탯, 효과 목록(출처·스탯·값)) |
 | `BingoEvaluator` | 18줄 판정, 완성 줄 수 → 전체 버프 |
-| `DamageCalculator` | `max(5, 공격력×배율 − 방어력)` |
-| `DropRoller` | 4단계 굴림 + 천장·종류 보정·연속 방지 (난수 주입) |
+| `DamageCalculator` | `max(5, 공격력×배율×치명타 배율 − 방어력)` |
+| `DropRoller` | 드랍 여부 → 종류 → 아이템 → 등급 굴림 + 천장·종류 보정·연속 방지 (난수 주입), 결과는 `ItemSpec` |
 
 ### 2-3. Orchestration (`~System`)
 | System | 역할 / 소유 상태 | 부속 |
@@ -54,6 +57,7 @@
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
 | `StatsSystem` | 웨이브 클리어마다 통계 기록(최근 N개, 직전 대비 증감, 배치 변경 표시)과 F2 오버레이 토글(F13) | `WaveStatsLog`, `WaveStatsFormatter` |
+| `GrowthSystem` | `BattleSystem.OnWaveCleared`마다 `InventorySystem.GrantExp`(웨이브 경험치, 임시 인스펙터 값). 이벤트 없음 | `ItemLeveling` |
 | `CheatSystem` | **임시 디버그 도구**: C 키로 지정한 아이템 중 없는 것만 `InventorySystem.Acquire`로 획득(항상 켜짐, 시연 빌드 전에 오브젝트 제거). 이벤트 없음 | `CheatItemFilter` |
 | `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위, F12 구현: 0.3초 지연·우클릭 고정), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | `PopupContentBuilder`, `PopupPlacer` |
 
@@ -144,7 +148,7 @@ WindowSystem ──Pause──▶ BattleSystem
 
 1. **배치 루프(플레이어)**: 집기 → 복제 격자로 `CanPlace`(초록/빨강) → 놓기 판정(배치/교체/대기/휴지통/원위치) → `InventorySystem` 반영 → `SynergyResolver` → `OnLayoutChanged` → 유닛·패널·강조 갱신
 2. **전투 루프(자동)**: 허수아비 스폰 → 가장 가까운 적 타깃팅·이동·공격(`DamageCalculator`) → 적 사망(`OnEnemyKilled`) → 드랍 굴림 보관 → 전멸(`OnWaveCleared`)
-3. **회수 루프**: 드랍 회수 연출 → 획득 큐(희귀도순) → `AutoPlacer` → 실패 시 대기 슬롯(가득 차면 버림+토스트) → 1초 후 다음 웨이브
+3. **회수 루프**: 드랍 회수 연출 → 획득 큐(등급순) → `AutoPlacer` → 실패 시 대기 슬롯(가득 차면 버림+토스트) → 1초 후 다음 웨이브
 4. **일시정지**: 인벤토리 창이 열리면 `timeScale=0`. UI 애니메이션은 unscaled time. 일시정지 중에도 레이아웃 재계산과 유닛 수 반영은 동작한다.
 5. **검증 지표**: 웨이브 총 피해량·처치 시간 오버레이로 배치 변경 전후를 비교한다.
 

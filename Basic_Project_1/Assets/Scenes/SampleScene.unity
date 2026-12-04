@@ -214,11 +214,6 @@ MonoBehaviour:
   neutralColor: '#9a9a9a'
   resultColor: '#ffe680'
   descriptionColor: '#b8c4d8'
-  rarityColors:
-  - '#ffffff'
-  - '#4de666'
-  - '#4d8cff'
-  - '#ff991a'
 --- !u!114 &41035688
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -982,6 +977,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
   - {fileID: 11400000, guid: 257a2594b87cb2a45b4291bf97400b4e, type: 2}
   - {fileID: 11400000, guid: aa6cfb6ff6c7d0f469d08651d87a7d9c, type: 2}
+  generation: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
 --- !u!1 &397636516
 GameObject:
   m_ObjectHideFlags: 0
@@ -1632,6 +1628,7 @@ MonoBehaviour:
   balance: {fileID: 11400000, guid: 49c9fe03258c6894b99b3c32fc5552c3, type: 2}
   bingoRule: {fileID: 11400000, guid: 1623baf98343fb94a943003287e92b88, type: 2}
   startingLayout: {fileID: 11400000, guid: 6b0ad6174479c1846b8b92bb73e3a54c, type: 2}
+  rarityTable: {fileID: 11400000, guid: c6c794ce838792645b818355004da3d1, type: 2}
 --- !u!1 &692979113
 GameObject:
   m_ObjectHideFlags: 0
@@ -1988,11 +1985,7 @@ MonoBehaviour:
   squad: {fileID: 2137671804}
   balance: {fileID: 11400000, guid: 49c9fe03258c6894b99b3c32fc5552c3, type: 2}
   dropCreator: {fileID: 1342237061}
-  rarityColors:
-  - {r: 1, g: 1, b: 1, a: 1}
-  - {r: 0.3, g: 0.9, b: 0.4, a: 1}
-  - {r: 0.3, g: 0.55, b: 1, a: 1}
-  - {r: 1, g: 0.6, b: 0.1, a: 1}
+  dropGeneration: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
   iconSpacing: 0.25
 --- !u!1 &753628504
 GameObject:
@@ -2332,6 +2325,7 @@ Transform:
   - {fileID: 2137671803}
   - {fileID: 490531606}
   - {fileID: 748153788}
+  - {fileID: 1410707877}
   m_Father: {fileID: 29465814}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &948199938
@@ -2719,11 +2713,6 @@ MonoBehaviour:
   neutralColor: '#9a9a9a'
   resultColor: '#ffe680'
   descriptionColor: '#b8c4d8'
-  rarityColors:
-  - '#ffffff'
-  - '#4de666'
-  - '#4d8cff'
-  - '#ff991a'
 --- !u!114 &1114817406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3040,6 +3029,53 @@ MonoBehaviour:
   labelColor: {r: 0, g: 0, b: 0, a: 1}
   labelFontSize: 22
   labelMinFontSize: 10
+--- !u!1 &1410707876
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1410707877}
+  - component: {fileID: 1410707878}
+  m_Layer: 0
+  m_Name: GrowthSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1410707877
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1410707876}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 917684286}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1410707878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1410707876}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f47e165786ac864089427ec5e86b4f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::GrowthSystem
+  battle: {fileID: 490531607}
+  inventory: {fileID: 627000964}
+  waveClearExp: 10
 --- !u!1 &1434711877
 GameObject:
   m_ObjectHideFlags: 0

@@ -54,12 +54,12 @@ public class BattleWindowUI : MonoBehaviour
     }
 
     //대기 슬롯 사용 칸 수를 배지에 표시한다(0이면 숨김, 경고 수 이상이면 주황색)
-    private void OnTrayChanged(IReadOnlyList<ItemDataSO> slots)
+    private void OnTrayChanged(IReadOnlyList<ItemInstance> slots)
     {
         if (trayBadgeText == null) return;
 
         int count = 0;
-        foreach (ItemDataSO item in slots)
+        foreach (ItemInstance item in slots)
         {
             if (item != null) count++;
         }

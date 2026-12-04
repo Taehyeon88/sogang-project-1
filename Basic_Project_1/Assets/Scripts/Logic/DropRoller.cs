@@ -2,17 +2,19 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//드랍 굴림기(순수 함수). 드랍 여부 → 종류 → 희귀도 → 아이템 4단계로 굴리고, 종류 보정·천장·연속 방지·풀 대체를 적용한다. 난수는 주입(0 이상 1 미만)받는다.
+//드랍 굴림기(순수 함수). 드랍 여부 → 종류 → 아이템 → 등급 순으로 굴리고, 종류 보정·천장·연속 방지·풀 대체를 적용한다. 등급은 추가 수치가 있는 아이템만 굴리며(나머지는 일반), 무기에는 현재 드랍 세대를 붙인다. 난수는 주입(0 이상 1 미만)받는다.
 public static class DropRoller
 {
     private const int CATEGORY_COUNT = 3;
-    private const int RARITY_COUNT = 4;
+
+    //굴리는 등급과 DropTableSO.RarityWeights의 순서(일반·희귀·에픽)
+    private static readonly RarityType[] rollableRarities = { RarityType.COMMON, RarityType.RARE, RarityType.EPIC };
 
     //Publics
     //forceDrop이면 드랍 확률을 무시하고 1개를 확정으로 굴린다(웨이브 보장). 그 외에는 확률 통과 시 table.Rolls개
     public static DropRollResult Roll(DropTableSO table, DropContext context, DropRules rules, bool forceDrop, Func<float> rng)
     {
-        List<ItemDataSO> items = new();
+        List<ItemSpec> items = new();
         int pity = context.PityCounter;
         ItemDataSO previous = context.PreviousItem;
         if (table == null) return new DropRollResult(items, pity, previous);
@@ -23,16 +25,17 @@ public static class DropRoller
         for (int i = 0; i < rolls; i++)
         {
             bool pityActive = pity >= rules.PityThreshold;
-            ItemDataSO item = RollOne(table, context, rules, previous, pityActive, rng);
+            ItemDataSO item = RollItem(table, context, rules, previous, rng);
             if (item == null)
             {
                 Debug.LogError($"[DropRoller] 드랍 풀이 비어 있음: {table.name}");
                 break;
             }
 
-            items.Add(item);
+            RarityType rarity = RarityLookup.CanHaveRarity(item) ? RollRarity(table, pityActive, rng) : RarityType.COMMON;
+            items.Add(new ItemSpec(item, context.Generation, rarity));
             previous = item;
-            pity = item.Rarity >= RarityType.RARE ? 0 : pity + 1;
+            pity = rarity >= RarityType.RARE ? 0 : pity + 1;
         }
         return new DropRollResult(items, pity, previous);
     }
@@ -45,13 +48,13 @@ public static class DropRoller
     }
 
     //Privates
-    private static ItemDataSO RollOne(DropTableSO table, DropContext context, DropRules rules, ItemDataSO previous,
-        bool pityActive, Func<float> rng)
+    private static ItemDataSO RollItem(DropTableSO table, DropContext context, DropRules rules, ItemDataSO previous,
+        Func<float> rng)
     {
         int category = WeightedPicker.Pick(BuildCategoryWeights(table, context, rules), rng);
-        int rarity = WeightedPicker.Pick(BuildRarityWeights(table, pityActive), rng);
 
-        List<DropPoolEntry> candidates = FilterPool(table, category, rarity, pityActive);
+        List<DropPoolEntry> candidates = Gather(table, category);
+        if (candidates.Count == 0) candidates = Gather(table, -1);
         if (candidates.Count == 0) return null;
 
         List<float> weights = new(candidates.Count);
@@ -78,47 +81,28 @@ public static class DropRoller
         return weights;
     }
 
-    //천장이 켜져 있으면 일반·고급은 제외해 희귀 이상만 고른다
-    private static List<float> BuildRarityWeights(DropTableSO table, bool pityActive)
+    //천장이 켜져 있으면 희귀 미만은 제외한다. 가중치가 모두 0이면 일반
+    private static RarityType RollRarity(DropTableSO table, bool pityActive, Func<float> rng)
     {
-        List<float> weights = new(RARITY_COUNT);
-        for (int i = 0; i < RARITY_COUNT; i++)
+        List<float> weights = new(rollableRarities.Length);
+        for (int i = 0; i < rollableRarities.Length; i++)
         {
-            bool excluded = pityActive && i < (int)RarityType.RARE;
+            bool excluded = pityActive && rollableRarities[i] < RarityType.RARE;
             weights.Add(excluded ? 0f : GetWeight(table.RarityWeights, i));
         }
-        return weights;
+
+        int index = WeightedPicker.Pick(weights, rng);
+        return index >= 0 ? rollableRarities[index] : RarityType.COMMON;
     }
 
-    //종류·희귀도가 모두 맞는 항목 → 없으면 같은 종류 전체 → 없으면 풀 전체 순으로 대체한다(천장 중에는 각 단계에서 희귀 이상을 먼저 시도)
-    private static List<DropPoolEntry> FilterPool(DropTableSO table, int category, int rarity, bool pityActive)
-    {
-        List<DropPoolEntry> exact = Collect(table, category, rarity, false);
-        if (exact.Count > 0) return exact;
-
-        List<DropPoolEntry> sameCategory = Collect(table, category, -1, pityActive);
-        if (sameCategory.Count > 0) return sameCategory;
-
-        return Collect(table, -1, -1, pityActive);
-    }
-
-    //category·rarity가 -1이면 조건 없음. rareOnly면 희귀 이상만 모으고, 하나도 없으면 조건 없이 다시 모은다
-    private static List<DropPoolEntry> Collect(DropTableSO table, int category, int rarity, bool rareOnly)
-    {
-        List<DropPoolEntry> result = Gather(table, category, rarity, rareOnly);
-        if (result.Count == 0 && rareOnly) result = Gather(table, category, rarity, false);
-        return result;
-    }
-
-    private static List<DropPoolEntry> Gather(DropTableSO table, int category, int rarity, bool rareOnly)
+    //category가 -1이면 종류 조건 없음
+    private static List<DropPoolEntry> Gather(DropTableSO table, int category)
     {
         List<DropPoolEntry> result = new();
         foreach (DropPoolEntry entry in table.Pool)
         {
             if (entry == null || entry.Item == null || entry.Weight <= 0f) continue;
             if (category >= 0 && (int)GetCategory(entry.Item) != category) continue;
-            if (rarity >= 0 && (int)entry.Item.Rarity != rarity) continue;
-            if (rareOnly && entry.Item.Rarity < RarityType.RARE) continue;
 
             result.Add(entry);
         }

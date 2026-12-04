@@ -6,17 +6,17 @@ public class TrayModelTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
 
-    private static WeaponItemSO Item()
+    private static ItemInstance Item()
     {
-        return TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass());
+        return new ItemInstance(1, TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass()));
     }
 
     [Test]
     public void 첫_빈_칸에_추가하고_슬롯_번호를_돌려준다()
     {
         TrayModel tray = new(3);
-        WeaponItemSO first = Item();
-        WeaponItemSO second = Item();
+        ItemInstance first = Item();
+        ItemInstance second = Item();
 
         Assert.IsTrue(tray.TryAdd(first, out int firstSlot));
         Assert.IsTrue(tray.TryAdd(second, out int secondSlot));
@@ -76,11 +76,11 @@ public class TrayModelTests
     public void Remove는_아이템을_돌려주고_칸을_비운다()
     {
         TrayModel tray = new(3);
-        WeaponItemSO item = Item();
+        ItemInstance item = Item();
         tray.TryAdd(Item(), out _);
         tray.TryAdd(item, out int slot);
 
-        ItemDataSO removed = tray.Remove(slot);
+        ItemInstance removed = tray.Remove(slot);
 
         Assert.AreSame(item, removed);
         Assert.IsNull(tray.Slots[slot]);

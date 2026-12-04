@@ -19,15 +19,15 @@ MonoBehaviour:
   - <Item>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
     <Position>k__BackingField: {x: 0, y: 0}
     <Rotation>k__BackingField: 0
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+    <Rarity>k__BackingField: 0
   - <Item>k__BackingField: {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
     <Position>k__BackingField: {x: 2, y: 1}
     <Rotation>k__BackingField: 0
-  - <Item>k__BackingField: {fileID: 11400000, guid: b49bdb6de5eff184e9dbfe99849e2d4a, type: 2}
-    <Position>k__BackingField: {x: 4, y: 0}
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+    <Rarity>k__BackingField: 0
+  - <Item>k__BackingField: {fileID: 11400000, guid: 257a2594b87cb2a45b4291bf97400b4e, type: 2}
+    <Position>k__BackingField: {x: 5, y: 1}
     <Rotation>k__BackingField: 0
-  - <Item>k__BackingField: {fileID: 11400000, guid: 4e9683a91cd3e4e468b0c4bbb296a20b, type: 2}
-    <Position>k__BackingField: {x: 4, y: 2}
-    <Rotation>k__BackingField: 0
-  - <Item>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
-    <Position>k__BackingField: {x: 0, y: 5}
-    <Rotation>k__BackingField: 1
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+    <Rarity>k__BackingField: 0

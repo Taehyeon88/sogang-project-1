@@ -4,7 +4,7 @@ public static class ToastMessages
     //Publics
     public static string Acquired(AcquireResult result)
     {
-        string name = GetName(result.Item);
+        string name = GetName(result.Item?.Data);
         switch (result.Outcome)
         {
             case AcquireOutcomeType.PLACED: return $"+ {name} 획득 (자동 배치)";

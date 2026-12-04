@@ -281,11 +281,11 @@ public class PopupSystemTests
         highlight.SetHover(HoverTarget.GridItem(1, rect));
         popupSystem.Tick(0.4f);
         popupSystem.OnRightClick();
-        StringAssert.Contains("인원 ×1", pinnedPopup.BodyText);
+        StringAssert.Contains("부대원 1명 활성화", pinnedPopup.BodyText);
 
         inventory.TryMove(2, new Vector2Int(2, 3), 0);
 
-        StringAssert.Contains("인원 ×3", pinnedPopup.BodyText);
+        StringAssert.Contains("부대원 3명 활성화", pinnedPopup.BodyText);
     }
 
     [Test]

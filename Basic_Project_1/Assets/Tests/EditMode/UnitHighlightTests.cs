@@ -233,7 +233,7 @@ public class UnitHighlightTests
         //줄을 채울 아이템은 유닛을 만들지 않는 지원 아이템으로(무기면 이벤트 뒤에 새 유닛이 생겨 효과를 못 받는다)
         List<ItemDataSO> items = new();
         for (int i = 0; i < 8; i++) items.Add(TestSoFactory.Support(cell1, SupportAreaType.ADJACENT));
-        inventory.Acquire(items);
+        inventory.Acquire(TestSoFactory.Specs(items));
 
         foreach (UnitView unit in squad.Units) Assert.AreEqual(1, unit.BuffEffectPlayCount);
     }
