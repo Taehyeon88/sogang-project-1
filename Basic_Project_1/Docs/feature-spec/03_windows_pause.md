@@ -28,7 +28,7 @@
 - 인원 변화량은 F06의 정보 문구에서 부대 패널로 옮겼다(`PlacementPreviewUI`의 정보 문구는 무기 요약·공격 방식·불가 사유만 유지).
 
 ## 씬
-`EventSystem`(`InputSystemUIInputModule`, 이번에 처음 추가) / `Canvas` › `BattleWindow`(`BattleWindowUI`, 하단 막대: 인벤토리 `Button`. `PausedText`는 일시정지 제거와 함께 삭제), `InventoryWindow`(`InventoryWindowUI`, 자식: `GridPanel`·`PreviewInfoText`·`SquadButton`, 시작 시 비활성), `SquadPanel`(`SquadPanelUI`, 인벤토리 창 왼쪽, 시작 시 비활성) / `--- SYSTEMS ---` › `WindowSystem`(세 참조 연결).
+`EventSystem`(`InputSystemUIInputModule`, 이번에 처음 추가) / `Canvas` › `BattleWindow`(`BattleWindowUI`, 화면 오른쪽 위: 인벤토리 `Button`(처음엔 하단 막대였으나 유닛을 가려 옮김). `PausedText`는 일시정지 제거와 함께 삭제), `InventoryWindow`(`InventoryWindowUI`, 자식: `GridPanel`·`PreviewInfoText`·`SquadButton`, 시작 시 비활성), `SquadPanel`(`SquadPanelUI`, 인벤토리 창 왼쪽, 시작 시 비활성) / `--- SYSTEMS ---` › `WindowSystem`(세 참조 연결).
 
 ## 검증 결과 (F09)
 - EditMode 테스트 36개 추가·갱신(`WindowSystem` 17, `SquadPanelUI` 12, 창 UI 6, 드래그 입력 게이팅 2, 미리보기 정보 문구 변경 반영), 전체 236개 통과.

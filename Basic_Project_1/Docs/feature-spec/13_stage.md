@@ -42,7 +42,7 @@ StartStage(i) → 웨이브 1 요청(BattleSystem.StartWave) ─ ENGAGE
 - 기존 보정 규칙(종류 보정·연속 방지·등급 천장 15)은 기획서에 언급이 없어 **유지**했다 `(결정 필요)`.
 
 ## 골드
-- `GoldSystem`(`Gold`, `Add`, `OnGoldChanged`). 표시는 인벤토리 창 오른쪽 위 `GoldUI`("골드 N"). 소비(강화·판매)는 범위 밖.
+- `GoldSystem`(`Gold`, `Add`, `OnGoldChanged`). 표시는 인벤토리 창 아래 줄 오른쪽([부대]·[대기] 버튼과 같은 줄) `GoldUI`("골드 N"). 소비(강화·판매)는 범위 밖.
 
 ## UI
 - `StageHudUI`(`Canvas/StageHud`, 인벤토리 창보다 아래 순서): 위쪽 바 "◀ 이전 · 스테이지 N · 웨이브 n/3 · 남은 초 · 다음 ▶". 남은 시간은 전투 중에만 보인다.
