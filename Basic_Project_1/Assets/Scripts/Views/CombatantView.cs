@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-//전투 개체의 공통 표시(추상). 프리팹에 미리 만든 몸체·피격 깜빡임·체력 바·이름을 참조해 SO 스프라이트와 이름을 넣고, 체력 바와 쓰러짐을 반영한다. 상태는 CombatActor에서 읽기만 한다.
+//전투 개체의 공통 표시(추상). 프리팹에 미리 만든 몸체·피격 깜빡임·체력 바·이름을 참조해 SO 스프라이트와 이름을 넣고, 체력 바와 쓰러짐을 반영한다. 배치 원 오프셋의 dy만큼 위아래로 서고, 아래에 선 개체가 통째로 앞에 그려지도록 부품마다 Order in Layer를 (프리팹 기본 순서 + 깊이) 로 맞춘다(드랍·피해 숫자보다는 항상 아래). 상태는 CombatActor에서 읽기만 한다.
 public abstract class CombatantView : MonoBehaviour
 {
     public CombatActor Actor { get; private set; }
@@ -24,6 +24,10 @@ public abstract class CombatantView : MonoBehaviour
     private const float nameGap = 0.16f;
     private const float damageTextGap = 0.2f;
     private const float flashSeconds = 0.1f;
+    //깊이 정렬: dy 0.01 단위로 구분, |dy| 1까지. 한 개체 안 부품 순서 폭(−2~3)보다 큰 간격으로 띄우고, 가장 앞이어도 0 이하 + 기본 순서라 드랍(5)·피해 숫자(10) 아래에 남는다
+    private const float depthPerUnitY = 100f;
+    private const int depthRange = 100;
+    private const int depthStride = 10;
 
     private static readonly Color damageColor = new Color(1f, 0.92f, 0.3f, 1f);
     private static readonly Color buffedDamageColor = new Color(1f, 0.5f, 0.12f, 1f);
@@ -37,6 +41,8 @@ public abstract class CombatantView : MonoBehaviour
     [SerializeField] private TextMesh nameText;
 
     private Sprite defaultSprite;
+    private Renderer[] parts;
+    private int[] baseOrders;
     private float groundY;
 
     //Publics
@@ -44,7 +50,9 @@ public abstract class CombatantView : MonoBehaviour
     {
         if (Actor == null) return;
 
-        transform.position = new Vector3(Actor.X, groundY, 0f);
+        float y = groundY + Actor.Offset.y;
+        transform.position = new Vector3(Actor.X, y, 0f);
+        ApplyDepthOrder(Actor.Offset.y);
 
         float ratio = Actor.MaxHP > 0f ? Mathf.Clamp01(Actor.HP / Actor.MaxHP) : 0f;
         hpFill.localScale = new Vector3(hpBarWidth * ratio, hpBarHeight, 1f);
@@ -80,6 +88,7 @@ public abstract class CombatantView : MonoBehaviour
     {
         Actor = actor;
         this.groundY = groundY;
+        CacheParts();
 
         if (defaultSprite == null) defaultSprite = body.sprite;
         body.sprite = sprite != null ? sprite : defaultSprite;
@@ -99,6 +108,29 @@ public abstract class CombatantView : MonoBehaviour
     }
 
     //Privates
+    //부품 렌더러와 프리팹 기본 순서는 처음 한 번만 모은다(풀 재사용 시 순서가 누적되지 않게)
+    private void CacheParts()
+    {
+        if (parts != null) return;
+
+        parts = GetComponentsInChildren<Renderer>(true);
+        baseOrders = new int[parts.Length];
+        for (int i = 0; i < parts.Length; i++) baseOrders[i] = parts[i].sortingOrder;
+    }
+
+    //지면보다 아래(dy가 작을수록) 앞에 그린다
+    private void ApplyDepthOrder(float dy)
+    {
+        if (parts == null) return;
+
+        int depth = Mathf.Clamp(-Mathf.RoundToInt(dy * depthPerUnitY), -depthRange, depthRange);
+        int offset = (depth - depthRange) * depthStride;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (parts[i] != null) parts[i].sortingOrder = baseOrders[i] + offset;
+        }
+    }
+
     private void SetVisible(bool visible)
     {
         if (visualRoot.gameObject.activeSelf != visible) visualRoot.gameObject.SetActive(visible);

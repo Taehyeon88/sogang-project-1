@@ -1,7 +1,8 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 바뀐 유닛은 발광시키고, 호버 강조·빙고 완성 버프 효과를 유닛에 전달하며, 공격력 버프 여부를 유닛에 기록한다.
+//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 새 유닛은 사거리 지점 중심 원 안의 자리(같은 직업끼리 최소 거리)를 받는다. 바뀐 유닛은 발광시키고, 호버 강조·빙고 완성 버프 효과를 유닛에 전달하며, 공격력 버프 여부를 유닛에 기록한다.
 public class SquadSystem : Singleton<SquadSystem>
 {
     public IReadOnlyList<UnitView> Units => units;
@@ -21,6 +22,9 @@ public class SquadSystem : Singleton<SquadSystem>
     private InventorySystem subscribed;
     private HighlightSystem subscribedHighlight;
     private int highlightedWeaponId = -1;
+    private Func<float> random = () => UnityEngine.Random.value;
+
+    private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
 
     private void OnEnable()
     {
@@ -52,6 +56,12 @@ public class SquadSystem : Singleton<SquadSystem>
     }
 
     //Publics
+    //배치 원 자리 난수 공급원을 바꾼다(테스트용). 0 이상 1 이하를 돌려줘야 한다
+    public void SetRandom(Func<float> source)
+    {
+        random = source ?? (() => UnityEngine.Random.value);
+    }
+
     public void Apply(LayoutSnapshot snapshot)
     {
         Dictionary<CombatActor, UnitView> viewByActor = new();
@@ -117,6 +127,8 @@ public class SquadSystem : Singleton<SquadSystem>
                 CombatActor actor = new(stats.MaxHP, stats.Attack, stats.Defense, stats.AttackSpeed,
                     stats.AttackRange, stats.MoveSpeed, spawn.Synergy.DamageMultiplier, x, stats.CritChance, stats.CritDamage);
 
+                PlaceInFormation(actor, weapon.UnitClass);
+
                 UnitView view = unitCreator.GetUnit();
                 view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);
                 view.SetAttackBuffed(IsAttackBuffed(spawn.Synergy));
@@ -125,6 +137,23 @@ public class SquadSystem : Singleton<SquadSystem>
                 view.PlayChangeGlow();
             }
         }
+    }
+
+    //사거리 지점 중심 원 안에서 자리를 뽑는다. 같은 직업 유닛과는 최소 거리를 띄우고, 정지 거리가 최소 정지 거리 아래로 내려가지 않게 dx를 제한한다
+    private void PlaceInFormation(CombatActor actor, UnitClassSO unitClass)
+    {
+        GameBalanceSO balance = Balance;
+        if (balance == null) return;
+
+        List<Vector2> sameClass = new();
+        foreach (UnitView unit in units)
+        {
+            if (unit.UnitClass == unitClass) sameClass.Add(unit.Actor.Offset);
+        }
+
+        float maxDx = actor.AttackRange - balance.MinStopDistance;
+        Vector2 offset = FormationPlanner.PickOffset(sameClass, balance.FormationDiameter * 0.5f, balance.FormationMinDistance, maxDx, random);
+        actor.SetFormation(offset, balance.MinStopDistance);
     }
 
     //시너지로 공격력이 기본보다 오른 무기인지

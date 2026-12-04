@@ -5,6 +5,7 @@ using UnityEngine;
 public class UnitView : CombatantView
 {
     public int SourceWeaponId { get; private set; } = -1;
+    public UnitClassSO UnitClass { get; private set; }
     public int GlowPlayCount { get; private set; }
     public int BuffEffectPlayCount { get; private set; }
     public bool IsHighlighted => highlight != null && highlight.gameObject.activeSelf;
@@ -30,6 +31,7 @@ public class UnitView : CombatantView
     public void Initialize(CombatActor actor, UnitClassSO unitClass, float groundY, int sourceWeaponId = -1)
     {
         SourceWeaponId = sourceWeaponId;
+        UnitClass = unitClass;
         Build(actor, unitClass.ClassName, unitClass.Sprite, groundY);
         FitHighlight();
     }
@@ -72,6 +74,7 @@ public class UnitView : CombatantView
         if (highlight != null) highlight.gameObject.SetActive(false);
 
         SourceWeaponId = -1;
+        UnitClass = null;
         IsAttackBuffed = false;
         GlowPlayCount = 0;
         BuffEffectPlayCount = 0;

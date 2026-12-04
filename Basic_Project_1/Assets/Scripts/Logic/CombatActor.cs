@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다(치명타 확률이 있으면 매 공격 굴림). 화면과 무관하게 테스트할 수 있다.
+//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다(치명타 확률이 있으면 매 공격 굴림). 배치 원 오프셋이 있으면 사거리 지점에서 dx만큼 옮긴 자리(정지 거리)까지 접근해 그 자리에서 공격한다. 화면과 무관하게 테스트할 수 있다.
 public class CombatActor
 {
     public float X { get; private set; }
@@ -16,11 +16,17 @@ public class CombatActor
     public float CritChance { get; private set; }
     public float CritDamage { get; private set; }
     public bool IsAlive => HP > 0f;
+    //배치 원 안의 자리(dx: 적 쪽이 +, dy: 화면 위가 +)
+    public Vector2 Offset { get; private set; }
+    //타깃과 떨어져 멈추는 거리. 오프셋이 없으면 사거리와 같고, 최소 정지 거리 아래로 내려가지 않아 항상 타깃보다 뒤에 선다
+    public float StopDistance => hasFormation ? Mathf.Max(minStopDistance, AttackRange - Offset.x) : AttackRange;
 
     private const float rangeTolerance = 0.0001f;
     private const float statTolerance = 0.0001f;
 
     private float cooldown;
+    private bool hasFormation;
+    private float minStopDistance;
     private Func<float> random = () => UnityEngine.Random.value;
 
     public CombatActor(float maxHP, float attack, float defense, float attackSpeed, float attackRange,
@@ -44,6 +50,14 @@ public class CombatActor
     public void SetRandom(Func<float> source)
     {
         random = source ?? (() => UnityEngine.Random.value);
+    }
+
+    //배치 원 자리를 정한다(스탯이 바뀌어도 유지)
+    public void SetFormation(Vector2 offset, float minStop)
+    {
+        Offset = offset;
+        minStopDistance = Mathf.Max(0f, minStop);
+        hasFormation = true;
     }
 
     //체력을 깎고 실제로 깎인 양을 돌려준다(0 아래로 내려가지 않음)
@@ -88,7 +102,7 @@ public class CombatActor
             && Approximately(CritChance, stats.CritChance) && Approximately(CritDamage, stats.CritDamage);
     }
 
-    //한 틱: 사거리 밖이면 접근하고, 사거리 안이며 쿨다운이 끝났으면 공격한다
+    //한 틱: 정지 거리 밖이면 접근하고, 정지 거리 안이며 쿨다운이 끝났으면 공격한다
     public CombatTickResult Tick(float dt, CombatActor target, int minDamage)
     {
         if (!IsAlive || target == null || !target.IsAlive) return default;
@@ -96,7 +110,7 @@ public class CombatActor
         cooldown = Mathf.Max(0f, cooldown - dt);
         MoveToward(dt, target);
 
-        bool inRange = Mathf.Abs(target.X - X) <= AttackRange + rangeTolerance;
+        bool inRange = Mathf.Abs(target.X - X) <= StopDistance + rangeTolerance;
         if (!inRange || AttackSpeed <= 0f || cooldown > 0f) return default;
 
         bool isCrit = CritChance > 0f && random() * 100f < CritChance;
@@ -115,10 +129,11 @@ public class CombatActor
 
     private void MoveToward(float dt, CombatActor target)
     {
+        float stop = StopDistance;
         float distance = Mathf.Abs(target.X - X);
-        if (MoveSpeed <= 0f || distance <= AttackRange) return;
+        if (MoveSpeed <= 0f || distance <= stop) return;
 
-        float step = Mathf.Min(MoveSpeed * dt, distance - AttackRange);
+        float step = Mathf.Min(MoveSpeed * dt, distance - stop);
         X += Mathf.Sign(target.X - X) * step;
     }
 }

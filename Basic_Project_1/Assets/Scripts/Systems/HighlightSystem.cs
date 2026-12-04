@@ -131,13 +131,15 @@ public class HighlightSystem : Singleton<HighlightSystem>
         Camera camera = worldCamera != null ? worldCamera : Camera.main;
         if (squad == null || camera == null) return HoverTarget.None;
 
+        //겹친 곳이면 가장 앞(가장 아래에 선) 유닛
         Vector3 world = camera.ScreenToWorldPoint(new Vector3(screenPoint.x, screenPoint.y, -camera.transform.position.z));
+        UnitView front = null;
         foreach (UnitView unit in squad.Units)
         {
             if (unit.SourceWeaponId < 0 || !unit.ContainsWorldPoint(world)) continue;
-            return HoverTarget.Unit(unit.SourceWeaponId, unit.GetScreenRect(camera));
+            if (front == null || unit.transform.position.y < front.transform.position.y) front = unit;
         }
-        return HoverTarget.None;
+        return front != null ? HoverTarget.Unit(front.SourceWeaponId, front.GetScreenRect(camera)) : HoverTarget.None;
     }
 
     //첫 스냅샷은 기준값으로만 저장하고, 이후에는 새로 완성된 줄이 있을 때만 알린다

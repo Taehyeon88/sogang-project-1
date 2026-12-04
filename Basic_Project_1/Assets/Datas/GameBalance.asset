@@ -22,6 +22,9 @@ MonoBehaviour:
   <WaveDelay>k__BackingField: 1
   <WaveTimeLimit>k__BackingField: 30
   <SpawnSpacing>k__BackingField: 1.2
+  <FormationDiameter>k__BackingField: 0.8
+  <FormationMinDistance>k__BackingField: 0.3
+  <MinStopDistance>k__BackingField: 0.3
   <StatsHistoryCount>k__BackingField: 5
   <PopupDelay>k__BackingField: 0.3
   <PityThreshold>k__BackingField: 15

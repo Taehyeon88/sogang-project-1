@@ -19,6 +19,12 @@ public class GameBalanceSO : ScriptableObject
     [field: SerializeField] public float WaveDelay { get; private set; } = 1f;
     [field: SerializeField] public float WaveTimeLimit { get; private set; } = 30f;
     [field: SerializeField] public float SpawnSpacing { get; private set; } = 1.2f;
+    //유닛이 서는 원(사거리 지점 중심)의 지름. 모든 직업 공통
+    [field: SerializeField] public float FormationDiameter { get; private set; } = 0.8f;
+    //같은 직업 유닛끼리 띄우려는 최소 거리(원이 꽉 차면 가능한 만큼만)
+    [field: SerializeField] public float FormationMinDistance { get; private set; } = 0.3f;
+    //타깃과 최소한 이만큼 떨어져 선다(적보다 앞에 서지 않게)
+    [field: SerializeField] public float MinStopDistance { get; private set; } = 0.3f;
 
     [Header("통계")]
     [field: SerializeField] public int StatsHistoryCount { get; private set; } = 5;
