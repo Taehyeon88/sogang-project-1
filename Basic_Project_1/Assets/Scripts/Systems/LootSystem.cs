@@ -2,24 +2,21 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//드랍 시스템. 적이 죽을 때마다 드랍 굴림(천장·연속 방지 상태 유지, 무기는 드랍 세대·등급 포함)을 하고 그 자리에 등급 색 아이콘을 띄워 보관하다가, 웨이브가 끝나면 아이콘을 부대 쪽으로 모은 뒤 한꺼번에 InventorySystem.Acquire로 넘긴다.
+//드랍 시스템. 웨이브가 클리어되면 StageSystem의 요청으로 스테이지 드랍 테이블을 한 번 굴리고(연속 미드랍만큼 확률 상승, 천장·연속 방지 상태 유지, 무기는 드랍 세대·등급 포함), 나온 아이템을 등급 색 아이콘으로 띄워 부대 쪽으로 모은 뒤 한꺼번에 InventorySystem.Acquire로 넘긴다. 드랍이 없으면 바로 회수 완료를 알린다.
 public class LootSystem : Singleton<LootSystem>
 {
     public event Action OnCollectFinished;
     public bool IsCollecting { get; private set; }
     public int PendingCount => pending.Count;
     public int PityCounter { get; private set; }
+    public int MissCount { get; private set; }
     public ItemDataSO PreviousItem { get; private set; }
     public IReadOnlyList<DropView> DropViews => views;
 
     [Header("참조")]
-    [SerializeField] private BattleSystem battle;
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private SquadSystem squad;
     [SerializeField] private DropCreator dropCreator;
-
-    [Header("드랍 세대 (임시: 스테이지 시스템 전까지 고정)")]
-    [SerializeField] private GenerationSO dropGeneration;
 
     [Header("드랍 아이콘")]
     [SerializeField] private float iconSpacing = 0.25f;
@@ -27,31 +24,9 @@ public class LootSystem : Singleton<LootSystem>
     private readonly List<ItemSpec> pending = new();
     private readonly List<DropView> views = new();
     private Func<float> random = () => UnityEngine.Random.value;
-    private BattleSystem subscribedBattle;
     private float collectTimer;
 
     private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
-
-    private void OnEnable()
-    {
-        subscribedBattle = battle;
-        if (subscribedBattle == null) return;
-
-        subscribedBattle.OnEnemyKilled += OnEnemyKilled;
-        subscribedBattle.OnWaveCleared += OnWaveCleared;
-        subscribedBattle.OnWaveStarted += OnWaveStarted;
-    }
-
-    private void OnDisable()
-    {
-        if (subscribedBattle != null)
-        {
-            subscribedBattle.OnEnemyKilled -= OnEnemyKilled;
-            subscribedBattle.OnWaveCleared -= OnWaveCleared;
-            subscribedBattle.OnWaveStarted -= OnWaveStarted;
-        }
-        subscribedBattle = null;
-    }
 
     private void Update()
     {
@@ -76,32 +51,25 @@ public class LootSystem : Singleton<LootSystem>
         if (collectTimer <= 0f) FinishCollect();
     }
 
-    //Privates
-    private void OnEnemyKilled(EnemyView enemy)
+    //웨이브 클리어 드랍을 한 번 굴린다. 나오면 position에 아이콘을 띄워 회수 연출을 시작하고, 안 나오면 바로 회수 완료를 알린다
+    public void DropWave(DropTableSO table, GenerationSO generation, Vector3 position)
     {
-        if (enemy == null || enemy.Data == null || enemy.Data.DropTable == null || Balance == null) return;
+        Clear();
 
-        DropContext context = BuildContext();
-        DropRules rules = DropRules.From(Balance);
-        DropRollResult result = DropRoller.Roll(enemy.Data.DropTable, context, rules, false, random);
-
-        //웨이브 보장: 정상 굴림에서도 웨이브 전체에 드랍이 하나도 없으면 마지막 적이 1개를 확정 드랍한다
-        if (result.Items.Count == 0 && pending.Count == 0 && AllEnemiesDead())
+        if (table != null && Balance != null)
         {
-            result = DropRoller.Roll(enemy.Data.DropTable, context, rules, true, random);
+            DropRollResult result = DropRoller.Roll(table, BuildContext(generation), DropRules.From(Balance), false, random);
+            PityCounter = result.PityCounter;
+            PreviousItem = result.LastItem;
+            MissCount = result.Items.Count > 0 ? 0 : MissCount + 1;
+
+            for (int i = 0; i < result.Items.Count; i++)
+            {
+                pending.Add(result.Items[i]);
+                views.Add(CreateView(result.Items[i], position + Vector3.right * (i * iconSpacing)));
+            }
         }
 
-        PityCounter = result.PityCounter;
-        PreviousItem = result.LastItem;
-        for (int i = 0; i < result.Items.Count; i++)
-        {
-            pending.Add(result.Items[i]);
-            views.Add(CreateView(result.Items[i], enemy.transform.position + Vector3.right * (i * iconSpacing)));
-        }
-    }
-
-    private void OnWaveCleared(WaveResult result)
-    {
         if (pending.Count == 0)
         {
             Finish(Array.Empty<ItemSpec>());
@@ -109,18 +77,20 @@ public class LootSystem : Singleton<LootSystem>
         }
 
         IsCollecting = true;
-        collectTimer = Balance != null ? Balance.CollectDuration : 0f;
+        collectTimer = Balance.CollectDuration;
         Vector3 target = GetCollectTarget();
         foreach (DropView view in views) view.StartCollect(target, collectTimer);
     }
 
-    //새 웨이브가 시작되면 회수하지 못한 잔여 드랍을 정리한다
-    private void OnWaveStarted(int waveIndex)
+    //회수하지 못한 드랍을 획득 없이 정리한다(스테이지 이동·재시작). 회수 완료는 알리지 않는다
+    public void Clear()
     {
         ClearViews();
         pending.Clear();
         IsCollecting = false;
     }
+
+    //Privates
 
     private void FinishCollect()
     {
@@ -138,18 +108,7 @@ public class LootSystem : Singleton<LootSystem>
         OnCollectFinished?.Invoke();
     }
 
-    private bool AllEnemiesDead()
-    {
-        if (battle == null) return false;
-
-        foreach (EnemyView enemy in battle.Enemies)
-        {
-            if (enemy.Actor != null && enemy.Actor.IsAlive) return false;
-        }
-        return true;
-    }
-
-    private DropContext BuildContext()
+    private DropContext BuildContext(GenerationSO generation)
     {
         int weapons = 0;
         int relics = 0;
@@ -161,7 +120,7 @@ public class LootSystem : Singleton<LootSystem>
                 else if (item.Data is RelicItemSO) relics++;
             }
         }
-        return new DropContext(weapons, relics, PreviousItem, PityCounter, dropGeneration);
+        return new DropContext(weapons, relics, PreviousItem, PityCounter, generation, MissCount);
     }
 
     private Vector3 GetCollectTarget()

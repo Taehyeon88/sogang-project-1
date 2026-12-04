@@ -13,10 +13,5 @@ MonoBehaviour:
   m_Name: ScarecrowBoss
   m_EditorClassIdentifier: Game::EnemyDataSO
   <Tier>k__BackingField: 2
-  <DropTable>k__BackingField: {fileID: 11400000, guid: 1b3dc28650d29c845a2d444881cf8795, type: 2}
   <DisplayName>k__BackingField: "\uBCF4\uC2A4 \uD5C8\uC218\uC544\uBE44"
-  <BodyColor>k__BackingField: {r: 0.6, g: 0.15, b: 0.15, a: 1}
-  <Size>k__BackingField: {x: 0.7, y: 1.4}
   <Sprite>k__BackingField: {fileID: 21300000, guid: cca1ffa25b6f6b74da24fe4127094c6a, type: 3}
-  <MaxHP>k__BackingField: 800
-  <Defense>k__BackingField: 8

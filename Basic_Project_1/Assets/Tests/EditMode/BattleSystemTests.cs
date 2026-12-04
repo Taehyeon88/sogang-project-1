@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-//F07 BattleSystem 검증. 웨이브 시작 시 유닛·적 생성, 전멸·결과 집계, 이벤트, 다음 웨이브, 배치 변경 반영, 유닛 없음 처리를 확인한다.
+//F07·F16 BattleSystem 검증. 웨이브 시작 시 유닛·적 생성(웨이브 마리 수·체력·방어력), 전멸·결과 집계, 이벤트, 제한 시간 실패, 다음 웨이브 시작, 배치 변경 반영, 유닛 없음 처리를 확인한다.
 public class BattleSystemTests
 {
     private const float delta = 0.001f;
@@ -15,6 +15,7 @@ public class BattleSystemTests
     private InventorySystem inventory;
     private SquadSystem squad;
     private BattleSystem battle;
+    private WaveSpec wave;
 
     [TearDown]
     public void TearDown()
@@ -54,15 +55,13 @@ public class BattleSystemTests
         inventory.OnLayoutChanged += squad.Apply; //EditMode에서는 OnEnable이 호출되지 않으므로 직접 구독
         squad.Apply(inventory.Current);
 
-        EnemyDataSO scarecrow = TestSoFactory.EnemyData(maxHP: 20f, defense: 8f);
-        WaveDataSO wave = TestSoFactory.WaveData(1.2f, scarecrow, scarecrow, scarecrow);
+        wave = new WaveSpec(TestSoFactory.EnemyData(), 3, 20f, 8f);
 
         GameObject battleObject = new("BattleSystemTest");
         created.Add(battleObject);
         battle = battleObject.AddComponent<BattleSystem>();
         SerializedObject battleSo = new(battle);
         battleSo.FindProperty("squad").objectReferenceValue = squad;
-        battleSo.FindProperty("wave").objectReferenceValue = wave;
         battleSo.FindProperty("unitCreator").objectReferenceValue = creator;
         battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);
         battleSo.ApplyModifiedPropertiesWithoutUndo();
@@ -89,7 +88,7 @@ public class BattleSystemTests
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0), (Bow(), new Vector2Int(0, 0), 0));
 
-        battle.StartWave();
+        battle.StartWave(wave);
 
         Assert.AreEqual(1, battle.WaveIndex);
         Assert.AreEqual(WaveStateType.ENGAGE, battle.State);
@@ -103,7 +102,7 @@ public class BattleSystemTests
         RelicItemSO minus = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), -1));
         Setup((Bow(), new Vector2Int(3, 3), 0), (minus, new Vector2Int(2, 3), 0));
 
-        battle.StartWave();
+        battle.StartWave(wave);
 
         Assert.AreEqual(0, battle.Units.Count);
     }
@@ -114,7 +113,7 @@ public class BattleSystemTests
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
 
-        battle.StartWave();
+        battle.StartWave(wave);
 
         Assert.AreEqual(0f, battle.WaveElapsed, delta);
         Assert.AreEqual(0f, battle.WaveDamage, delta);
@@ -124,7 +123,7 @@ public class BattleSystemTests
     public void 전투가_진행되면_경과_시간과_누적_피해량이_늘어난다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
 
         battle.Tick(0.5f);
         float elapsedAfterFirst = battle.WaveElapsed;
@@ -139,11 +138,11 @@ public class BattleSystemTests
     public void 다음_웨이브가_시작되면_진행_중_통계가_다시_0이_된다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         TickUntil(() => battle.State == WaveStateType.NEXT);
         Assert.Greater(battle.WaveDamage, 0f);
 
-        battle.StartWave();
+        battle.StartWave(wave);
 
         Assert.AreEqual(0f, battle.WaveElapsed, delta);
         Assert.AreEqual(0f, battle.WaveDamage, delta);
@@ -154,7 +153,7 @@ public class BattleSystemTests
     public void 반복_틱으로_적이_전멸하면_결과가_발행되고_총_피해량은_적_체력_합이다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         WaveResult? received = null;
         battle.OnWaveCleared += result => received = result;
 
@@ -172,7 +171,7 @@ public class BattleSystemTests
     public void 적이_쓰러질_때마다_OnEnemyKilled가_발행된다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         int killed = 0;
         battle.OnEnemyKilled += _ => killed++;
 
@@ -185,7 +184,7 @@ public class BattleSystemTests
     public void OnUnitDamaged_누계는_총_피해량과_같다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         float sum = 0f;
         WaveResult? received = null;
         battle.OnUnitDamaged += damage => sum += damage;
@@ -200,14 +199,14 @@ public class BattleSystemTests
     public void 유닛이_많을수록_처치_시간이_짧아진다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         WaveResult? solo = null;
         battle.OnWaveCleared += result => solo = result;
         TickUntil(() => solo.HasValue);
 
         TearDown();
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         WaveResult? group = null;
         battle.OnWaveCleared += result => group = result;
         TickUntil(() => group.HasValue);
@@ -216,31 +215,109 @@ public class BattleSystemTests
         Assert.Less(group.Value.ClearTime, solo.Value.ClearTime);
     }
 
-    //다음 웨이브
     [Test]
-    public void 클리어_후_대기시간이_지나면_다음_웨이브가_시작된다()
+    public void 웨이브의_마리_수와_체력_방어력으로_적이_생긴다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0));
+
+        battle.StartWave(new WaveSpec(TestSoFactory.EnemyData(), 1, 500f, 20f));
+
+        Assert.AreEqual(1, battle.Enemies.Count);
+        Assert.AreEqual(500f, battle.Enemies[0].Actor.MaxHP, delta);
+        Assert.AreEqual(500f, battle.Enemies[0].Actor.HP, delta);
+        Assert.AreEqual(20f, battle.Enemies[0].Actor.Defense, delta);
+    }
+
+    [Test]
+    public void 마지막으로_쓰러진_적의_위치를_기억한다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
+        EnemyView last = null;
+        battle.OnEnemyKilled += enemy => last = enemy;
+
         TickUntil(() => battle.State == WaveStateType.NEXT);
 
-        bool restarted = TickUntil(() => battle.State == WaveStateType.ENGAGE, maxTicks: 50);
-
-        Assert.IsTrue(restarted);
-        Assert.AreEqual(2, battle.WaveIndex);
-        Assert.AreEqual(3, battle.Enemies.Count);
-        foreach (EnemyView enemy in battle.Enemies) Assert.IsTrue(enemy.Actor.IsAlive);
+        Assert.IsNotNull(last);
+        Assert.AreEqual(last.transform.position, battle.LastKillPosition);
     }
+
+    //제한 시간
+    [Test]
+    public void 클리어해도_다음_웨이브는_스스로_시작하지_않는다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        battle.StartWave(wave);
+        TickUntil(() => battle.State == WaveStateType.NEXT);
+
+        for (int i = 0; i < 100; i++) battle.Tick(0.1f);
+
+        Assert.AreEqual(WaveStateType.NEXT, battle.State);
+        Assert.AreEqual(1, battle.WaveIndex);
+    }
+
+    [Test]
+    public void 제한_시간_안에_못_부수면_실패를_알리고_멈춘다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0));
+        battle.StartWave(new WaveSpec(TestSoFactory.EnemyData(), 1, 100000f, 8f));
+        int? failed = null;
+        bool cleared = false;
+        battle.OnWaveFailed += index => failed = index;
+        battle.OnWaveCleared += _ => cleared = true;
+
+        TickUntil(() => failed.HasValue, dt: 0.5f);
+        float hp = battle.Enemies[0].Actor.HP;
+        battle.Tick(1f);
+
+        Assert.AreEqual(1, failed);
+        Assert.IsFalse(cleared);
+        Assert.AreEqual(WaveStateType.FAILED, battle.State);
+        Assert.GreaterOrEqual(battle.WaveElapsed, battle.TimeLimit);
+        Assert.AreEqual(hp, battle.Enemies[0].Actor.HP, delta);
+    }
+
+    [Test]
+    public void 실패한_뒤_다시_시작하면_적이_새로_생기고_시간이_0부터_흐른다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0));
+        WaveSpec tough = new(TestSoFactory.EnemyData(), 1, 100000f, 8f);
+        battle.StartWave(tough);
+        TickUntil(() => battle.State == WaveStateType.FAILED, dt: 0.5f);
+
+        battle.StartWave(tough);
+
+        Assert.AreEqual(WaveStateType.ENGAGE, battle.State);
+        Assert.AreEqual(0f, battle.WaveElapsed, delta);
+        Assert.AreEqual(100000f, battle.Enemies[0].Actor.HP, delta);
+    }
+
+    [Test]
+    public void 유닛이_없는_동안은_제한_시간이_흐르지_않는다()
+    {
+        RelicItemSO minus = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), -1));
+        Setup((Bow(), new Vector2Int(3, 3), 0), (minus, new Vector2Int(2, 3), 0));
+        battle.StartWave(wave);
+        bool failed = false;
+        battle.OnWaveFailed += _ => failed = true;
+
+        for (int i = 0; i < 100; i++) battle.Tick(1f);
+
+        Assert.IsFalse(failed);
+        Assert.AreEqual(0f, battle.WaveElapsed, delta);
+    }
+
+    //다음 웨이브
 
     [Test]
     public void 다음_웨이브의_적은_이전_웨이브의_적_오브젝트를_재사용한다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         List<EnemyView> first = new(battle.Enemies);
         TickUntil(() => battle.State == WaveStateType.NEXT);
 
-        battle.StartWave();
+        battle.StartWave(wave);
 
         foreach (EnemyView enemy in battle.Enemies)
         {
@@ -254,7 +331,7 @@ public class BattleSystemTests
     public void 배치가_바뀌면_웨이브_도중에도_유닛_수가_즉시_바뀐다()
     {
         Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         Assert.AreEqual(3, battle.Units.Count);
         battle.Tick(0.1f);
         Assert.AreEqual(WaveStateType.ENGAGE, battle.State);
@@ -271,7 +348,7 @@ public class BattleSystemTests
     {
         RelicItemSO minus = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), -1));
         Setup((Bow(), new Vector2Int(3, 3), 0), (minus, new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         WaveResult? received = null;
         battle.OnWaveCleared += result => received = result;
         for (int i = 0; i < 20; i++) battle.Tick(0.1f);
@@ -290,7 +367,7 @@ public class BattleSystemTests
     {
         RelicItemSO minus = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), -1));
         Setup((Bow(), new Vector2Int(3, 3), 0), (minus, new Vector2Int(2, 3), 0));
-        battle.StartWave();
+        battle.StartWave(wave);
         bool cleared = false;
         battle.OnWaveCleared += _ => cleared = true;
 

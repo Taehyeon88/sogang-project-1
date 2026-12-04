@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+//스테이지 시스템. 현재 스테이지와 판(웨이브 묶음) 진행을 소유한다. 웨이브를 BattleSystem에 요청하고, 클리어되면 골드·경험치를 지급하고 드랍을 굴려 회수가 끝나면 다음 웨이브로, 마지막 웨이브까지 끝나면 판 클리어로 같은 스테이지를 처음부터 다시 돈다. 제한 시간을 넘기면 판 실패로 같은 스테이지를 첫 웨이브부터 바로 다시 시작한다.
+public class StageSystem : Singleton<StageSystem>
+{
+    public event Action OnProgressChanged;
+    public StageSO CurrentStage => StageIndex >= 0 && StageIndex < stages.Count ? stages[StageIndex] : null;
+    public int StageIndex { get; private set; }
+    public int StageCount => stages.Count;
+    public int WaveNumber { get; private set; }
+    public int WaveCount => CurrentStage != null ? CurrentStage.Waves.Count : 0;
+    public WaveStateType State { get; private set; }
+    public int HighestClearedIndex { get; private set; } = -1;
+    public bool CanGoNext => StageIndex <= HighestClearedIndex && StageIndex + 1 < stages.Count;
+    public bool CanGoPrevious => StageIndex > 0;
+    public float RemainingTime => battle != null ? Mathf.Max(0f, battle.TimeLimit - battle.WaveElapsed) : 0f;
+
+    [Header("참조")]
+    [SerializeField] private BattleSystem battle;
+    [SerializeField] private LootSystem loot;
+    [SerializeField] private GrowthSystem growth;
+    [SerializeField] private GoldSystem gold;
+
+    [Header("스테이지 (순서대로)")]
+    [SerializeField] private List<StageSO> stages = new();
+
+    private float nextWaveTimer;
+    private BattleSystem subscribedBattle;
+    private LootSystem subscribedLoot;
+
+    private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
+
+    private void OnEnable()
+    {
+        subscribedBattle = battle;
+        subscribedLoot = loot;
+        if (subscribedBattle != null)
+        {
+            subscribedBattle.OnWaveCleared += OnWaveCleared;
+            subscribedBattle.OnWaveFailed += OnWaveFailed;
+        }
+        if (subscribedLoot != null) subscribedLoot.OnCollectFinished += OnCollectFinished;
+    }
+
+    private void OnDisable()
+    {
+        if (subscribedBattle != null)
+        {
+            subscribedBattle.OnWaveCleared -= OnWaveCleared;
+            subscribedBattle.OnWaveFailed -= OnWaveFailed;
+        }
+        if (subscribedLoot != null) subscribedLoot.OnCollectFinished -= OnCollectFinished;
+        subscribedBattle = null;
+        subscribedLoot = null;
+    }
+
+    private void Start()
+    {
+        if (cannotInitialize) return;
+        StartStage(0);
+    }
+
+    private void Update()
+    {
+        Tick(Time.deltaTime);
+    }
+
+    //Publics
+    //스테이지를 첫 웨이브부터 시작한다. 회수 중이던 드랍은 획득 없이 정리한다
+    public void StartStage(int index)
+    {
+        if (battle == null || Balance == null || index < 0 || index >= stages.Count || stages[index] == null
+            || stages[index].Waves.Count == 0)
+        {
+            Debug.LogError($"[StageSystem] 스테이지를 시작할 수 없음(참조·스테이지 목록 확인): {index}");
+            return;
+        }
+
+        StageIndex = index;
+        WaveNumber = 1;
+        if (loot != null) loot.Clear();
+        StartCurrentWave();
+    }
+
+    //한 번이라도 클리어한 스테이지에서만 다음 스테이지로 갈 수 있다
+    public void GoNext()
+    {
+        if (CanGoNext) StartStage(StageIndex + 1);
+    }
+
+    public void GoPrevious()
+    {
+        if (CanGoPrevious) StartStage(StageIndex - 1);
+    }
+
+    //다음 웨이브 대기 시간을 진행한다
+    public void Tick(float dt)
+    {
+        if (State != WaveStateType.NEXT) return;
+
+        nextWaveTimer -= dt;
+        if (nextWaveTimer <= 0f) AdvanceWave();
+    }
+
+    //Privates
+    private void StartCurrentWave()
+    {
+        State = WaveStateType.ENGAGE;
+        battle.StartWave(CurrentStage.Waves[WaveNumber - 1]);
+        OnProgressChanged?.Invoke();
+    }
+
+    //마지막 웨이브였으면 판 클리어: 최고 기록을 갱신하고 같은 스테이지를 처음부터 다시 돈다
+    private void AdvanceWave()
+    {
+        if (WaveNumber < WaveCount)
+        {
+            WaveNumber++;
+        }
+        else
+        {
+            HighestClearedIndex = Mathf.Max(HighestClearedIndex, StageIndex);
+            WaveNumber = 1;
+            Debug.Log($"[Stage] {CurrentStage.Number}스테이지 판 클리어");
+        }
+        StartCurrentWave();
+    }
+
+    //웨이브 클리어 보상: 골드·경험치는 확정, 드랍은 굴림. 회수가 끝나면(드랍이 없으면 바로) 다음 웨이브 대기로 간다
+    private void OnWaveCleared(WaveResult result)
+    {
+        if (State != WaveStateType.ENGAGE) return;
+
+        StageSO stage = CurrentStage;
+        if (gold != null) gold.Add(stage.WaveGold);
+        if (growth != null) growth.GrantExp(stage.WaveExp);
+
+        State = WaveStateType.COLLECT;
+        OnProgressChanged?.Invoke();
+
+        if (loot != null) loot.DropWave(stage.DropTable, stage.DropGeneration, battle.LastKillPosition);
+        else OnCollectFinished();
+    }
+
+    private void OnCollectFinished()
+    {
+        if (State != WaveStateType.COLLECT) return;
+
+        State = WaveStateType.NEXT;
+        nextWaveTimer = Balance.WaveDelay;
+        OnProgressChanged?.Invoke();
+    }
+
+    //판 실패: 이미 받은 보상은 남기고 같은 스테이지를 첫 웨이브부터 다시 돈다
+    private void OnWaveFailed(int waveIndex)
+    {
+        if (State != WaveStateType.ENGAGE) return;
+
+        Debug.Log($"[Stage] {CurrentStage.Number}스테이지 판 실패 — 처음부터 다시");
+        StartStage(StageIndex);
+    }
+}

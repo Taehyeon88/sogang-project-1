@@ -12,6 +12,7 @@ public class StatsSystemTests
     private readonly List<GameObject> created = new();
     private InventorySystem inventory;
     private BattleSystem battle;
+    private WaveSpec wave;
     private StatsSystem stats;
     private int recordEvents;
 
@@ -42,15 +43,13 @@ public class StatsSystemTests
         inventory.OnLayoutChanged += squad.Apply; //EditMode에서는 OnEnable이 호출되지 않으므로 직접 구독
         squad.Apply(inventory.Current);
 
-        EnemyDataSO enemy = TestSoFactory.EnemyData(maxHP: 20f, defense: 8f);
-        WaveDataSO wave = TestSoFactory.WaveData(1.2f, enemy, enemy, enemy);
+        wave = new WaveSpec(TestSoFactory.EnemyData(), 3, 20f, 8f);
 
         GameObject battleObject = new("BattleForStats");
         created.Add(battleObject);
         battle = battleObject.AddComponent<BattleSystem>();
         SerializedObject battleSo = new(battle);
         battleSo.FindProperty("squad").objectReferenceValue = squad;
-        battleSo.FindProperty("wave").objectReferenceValue = wave;
         battleSo.FindProperty("unitCreator").objectReferenceValue = creator;
         battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);
         battleSo.ApplyModifiedPropertiesWithoutUndo();
@@ -78,13 +77,14 @@ public class StatsSystemTests
         TestDataSystem.Clear();
     }
 
-    //기록이 targetCount개가 될 때까지 전투를 진행한다(웨이브 사이 대기 후 다음 웨이브도 자동 시작)
+    //기록이 targetCount개가 될 때까지 전투를 진행한다(클리어하면 다음 웨이브를 바로 시작 — 스테이지 시스템 역할)
     private bool RunUntilRecords(int targetCount, float dt = 0.1f, int maxTicks = 50000)
     {
         for (int i = 0; i < maxTicks; i++)
         {
             if (stats.Records.Count >= targetCount) return true;
-            battle.Tick(dt);
+            if (battle.State == WaveStateType.NEXT) battle.StartWave(wave);
+            else battle.Tick(dt);
         }
         return stats.Records.Count >= targetCount;
     }
@@ -92,7 +92,7 @@ public class StatsSystemTests
     [Test]
     public void 웨이브가_클리어될_때마다_기록이_추가된다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
 
         Assert.IsTrue(RunUntilRecords(2));
 
@@ -107,7 +107,7 @@ public class StatsSystemTests
     public void 첫_웨이브_전의_초기_배치는_배치_변경으로_치지_않는다()
     {
         TestDataSystem.Start(inventory);
-        battle.StartWave();
+        battle.StartWave(wave);
 
         RunUntilRecords(1);
 
@@ -117,7 +117,7 @@ public class StatsSystemTests
     [Test]
     public void 변경이_없으면_두_번째_기록에도_별표가_없다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
 
         RunUntilRecords(2);
 
@@ -128,7 +128,7 @@ public class StatsSystemTests
     [Test]
     public void 클리어_이후_배치를_바꾸면_다음_기록에_별표가_붙고_처치_시간이_줄어든다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
         RunUntilRecords(1);
 
         inventory.TryMove(2, new Vector2Int(2, 3), 0);
@@ -143,7 +143,7 @@ public class StatsSystemTests
     [Test]
     public void 변경_표시는_한_기록에만_붙고_다음_기록에서는_초기화된다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
         RunUntilRecords(1);
         inventory.TryMove(2, new Vector2Int(2, 3), 0);
         RunUntilRecords(2);
@@ -157,10 +157,14 @@ public class StatsSystemTests
     [Test]
     public void 보관_개수를_넘으면_오래된_기록부터_버린다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
 
         //기록 수는 5개로 제한되므로 웨이브 번호 7이 클리어될 때까지 진행한다
-        for (int i = 0; i < 50000 && !(battle.WaveIndex == 7 && battle.State == WaveStateType.NEXT); i++) battle.Tick(0.1f);
+        for (int i = 0; i < 50000 && !(battle.WaveIndex == 7 && battle.State == WaveStateType.NEXT); i++)
+        {
+            if (battle.State == WaveStateType.NEXT) battle.StartWave(wave);
+            else battle.Tick(0.1f);
+        }
 
         Assert.AreEqual(5, stats.Records.Count);
         Assert.AreEqual(3, stats.Records[0].Result.WaveIndex);
@@ -186,7 +190,7 @@ public class StatsSystemTests
     public void 비활성화하면_기록하지_않는다()
     {
         TestLifecycle.Disable(stats);
-        battle.StartWave();
+        battle.StartWave(wave);
 
         for (int i = 0; i < 2000 && battle.State == WaveStateType.ENGAGE; i++) battle.Tick(0.1f);
 

@@ -2,26 +2,27 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//전투 시스템. 웨이브 데이터로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행해 전멸 시 총 피해량과 처치 시간을 기록한다. 드랍 회수 시스템이 있으면 회수가 끝날 때까지 COLLECT 상태로 기다린다.
+//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다. 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
 public class BattleSystem : Singleton<BattleSystem>
 {
     public event Action<int> OnWaveStarted;
     public event Action<WaveResult> OnWaveCleared;
+    public event Action<int> OnWaveFailed;
     public event Action<EnemyView> OnEnemyKilled;
     public event Action<float> OnUnitDamaged;
     public WaveStateType State { get; private set; }
     public int WaveIndex { get; private set; }
     public float WaveElapsed => elapsed;
     public float WaveDamage => waveDamage;
+    public float TimeLimit => Balance != null ? Balance.WaveTimeLimit : 0f;
+    public Vector3 LastKillPosition { get; private set; }
     public IReadOnlyList<UnitView> Units => squad != null ? squad.Units : Array.Empty<UnitView>();
     public IReadOnlyList<EnemyView> Enemies => enemies;
 
     [Header("참조")]
     [SerializeField] private SquadSystem squad;
-    [SerializeField] private WaveDataSO wave;
     [SerializeField] private UnitCreator unitCreator;
     [SerializeField] private DamageTextCreator damageTextCreator;
-    [SerializeField] private LootSystem loot;
 
     [Header("월드 배치")]
     [SerializeField] private float enemyStartX = 4.5f;
@@ -31,28 +32,9 @@ public class BattleSystem : Singleton<BattleSystem>
     private readonly Dictionary<CombatActor, EnemyView> enemyByActor = new();
     private float elapsed;
     private float waveDamage;
-    private float nextWaveTimer;
-    private LootSystem subscribedLoot;
+    private WaveSpec wave;
 
     private GameBalanceSO Balance => DataSystem.Instance != null ? DataSystem.Instance.Balance : null;
-
-    private void OnEnable()
-    {
-        subscribedLoot = loot;
-        if (subscribedLoot != null) subscribedLoot.OnCollectFinished += OnCollectFinished;
-    }
-
-    private void OnDisable()
-    {
-        if (subscribedLoot != null) subscribedLoot.OnCollectFinished -= OnCollectFinished;
-        subscribedLoot = null;
-    }
-
-    private void Start()
-    {
-        if (cannotInitialize) return;
-        StartWave();
-    }
 
     private void Update()
     {
@@ -60,14 +42,16 @@ public class BattleSystem : Singleton<BattleSystem>
     }
 
     //Publics
-    public void StartWave()
+    //웨이브를 새로 시작한다. 남아 있던 적은 정리하고 유닛 체력을 되돌린다. WaveIndex는 시작한 웨이브의 누적 번호
+    public void StartWave(WaveSpec spec)
     {
-        if (squad == null || Balance == null || wave == null || unitCreator == null || damageTextCreator == null)
+        if (squad == null || Balance == null || spec == null || spec.Enemy == null || unitCreator == null || damageTextCreator == null)
         {
             Debug.LogError("[BattleSystem] 참조가 비어 있음(squad / balance / wave / unitCreator / damageTextCreator)");
             return;
         }
 
+        wave = spec;
         WaveIndex++;
         ClearEnemies();
         BuildEnemies();
@@ -78,15 +62,15 @@ public class BattleSystem : Singleton<BattleSystem>
         OnWaveStarted?.Invoke(WaveIndex);
     }
 
+    //전투를 멈춘다(적은 그대로 둔다). 다음 StartWave 전까지 진행하지 않는다
+    public void Stop()
+    {
+        State = WaveStateType.NEXT;
+    }
+
+    //유닛이 없는 동안은 시간도 흐르지 않는다(배치 중 실패 방지). 제한 시간을 넘기면 실패
     public void Tick(float dt)
     {
-        if (State == WaveStateType.NEXT)
-        {
-            nextWaveTimer -= dt;
-            if (nextWaveTimer <= 0f) StartWave();
-            return;
-        }
-
         IReadOnlyList<UnitView> units = squad != null ? squad.Units : null;
         if (State != WaveStateType.ENGAGE || units == null || units.Count == 0 || enemies.Count == 0) return;
 
@@ -98,16 +82,17 @@ public class BattleSystem : Singleton<BattleSystem>
         RefreshViews(units);
 
         if (AllEnemiesDead()) ClearWave(units.Count);
+        else if (elapsed >= TimeLimit) FailWave();
     }
 
     //Privates
     private void BuildEnemies()
     {
-        for (int i = 0; i < wave.Enemies.Count; i++)
+        for (int i = 0; i < wave.Count; i++)
         {
-            EnemyDataSO data = wave.Enemies[i];
-            float x = enemyStartX + i * wave.SpawnSpacing;
-            CombatActor actor = new(data.MaxHP, 0f, data.Defense, 0f, 0f, 0f, 1f, x);
+            EnemyDataSO data = wave.Enemy;
+            float x = enemyStartX + i * Balance.SpawnSpacing;
+            CombatActor actor = new(wave.MaxHP, 0f, wave.Defense, 0f, 0f, 0f, 1f, x);
 
             EnemyView view = unitCreator.GetEnemy();
             view.Initialize(actor, data, squad.GroundY);
@@ -134,7 +119,10 @@ public class BattleSystem : Singleton<BattleSystem>
         enemyView.PlayHitFlash();
         damageTextCreator.Show(enemyView.DamageTextPosition, Mathf.RoundToInt(result.Damage),
             CombatantView.GetDamageColor(unit.IsAttackBuffed));
-        if (result.TargetKilled) OnEnemyKilled?.Invoke(enemyView);
+        if (!result.TargetKilled) return;
+
+        LastKillPosition = enemyView.transform.position;
+        OnEnemyKilled?.Invoke(enemyView);
     }
 
     private bool AllEnemiesDead()
@@ -146,23 +134,20 @@ public class BattleSystem : Singleton<BattleSystem>
         return true;
     }
 
-    //회수 시스템이 있으면 COLLECT로 가서 회수 완료 이벤트를 기다리고, 없으면 바로 다음 웨이브 대기로 간다
     private void ClearWave(int unitCount)
     {
-        State = loot != null ? WaveStateType.COLLECT : WaveStateType.NEXT;
-        nextWaveTimer = Balance.WaveDelay;
+        State = WaveStateType.NEXT;
 
         WaveResult result = new(WaveIndex, waveDamage, elapsed, unitCount);
         Debug.Log($"[Battle] 웨이브 {result.WaveIndex} 클리어 — 총 피해량 {result.TotalDamage:F1}, 처치 시간 {result.ClearTime:F2}초, 유닛 {result.UnitCount}명");
         OnWaveCleared?.Invoke(result);
     }
 
-    private void OnCollectFinished()
+    private void FailWave()
     {
-        if (State != WaveStateType.COLLECT) return;
-
-        State = WaveStateType.NEXT;
-        nextWaveTimer = Balance.WaveDelay;
+        State = WaveStateType.FAILED;
+        Debug.Log($"[Battle] 웨이브 {WaveIndex} 실패 — 제한 시간 {TimeLimit:F0}초 초과");
+        OnWaveFailed?.Invoke(WaveIndex);
     }
 
     private void RefreshViews(IReadOnlyList<UnitView> units)

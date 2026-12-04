@@ -10,14 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 79fce7cc017e21241a0f0b88b2d12019, type: 3}
-  m_Name: DropElite
+  m_Name: DropGen2
   m_EditorClassIdentifier: Game::DropTableSO
-  <DropChance>k__BackingField: 1
+  <DropChance>k__BackingField: 0.2
+  <ChanceIncrease>k__BackingField: 0.2
   <Rolls>k__BackingField: 1
   <CategoryWeights>k__BackingField:
-  - 45
-  - 35
-  - 20
+  - 65
+  - 25
+  - 10
   <RarityWeights>k__BackingField:
   - 70
   - 25

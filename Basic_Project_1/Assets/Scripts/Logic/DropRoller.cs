@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//드랍 굴림기(순수 함수). 드랍 여부 → 종류 → 아이템 → 등급 순으로 굴리고, 종류 보정·천장·연속 방지·풀 대체를 적용한다. 등급은 추가 수치가 있는 아이템만 굴리며(나머지는 일반), 무기에는 현재 드랍 세대를 붙인다. 난수는 주입(0 이상 1 미만)받는다.
+//드랍 굴림기(순수 함수). 드랍 여부(연속 미드랍만큼 확률 상승) → 종류 → 아이템 → 등급 순으로 굴리고, 종류 보정·천장·연속 방지·풀 대체를 적용한다. 등급은 추가 수치가 있는 아이템만 굴리며(나머지는 일반), 무기에는 현재 드랍 세대를 붙인다. 난수는 주입(0 이상 1 미만)받는다.
 public static class DropRoller
 {
     private const int CATEGORY_COUNT = 3;
@@ -19,7 +19,7 @@ public static class DropRoller
         ItemDataSO previous = context.PreviousItem;
         if (table == null) return new DropRollResult(items, pity, previous);
 
-        if (!forceDrop && rng() >= table.DropChance) return new DropRollResult(items, pity, previous);
+        if (!forceDrop && rng() >= GetDropChance(table, context.MissCount)) return new DropRollResult(items, pity, previous);
 
         int rolls = forceDrop ? 1 : Mathf.Max(1, table.Rolls);
         for (int i = 0; i < rolls; i++)
@@ -45,6 +45,13 @@ public static class DropRoller
         if (item is WeaponItemSO) return ItemCategoryType.WEAPON;
         if (item is RelicItemSO) return ItemCategoryType.RELIC;
         return ItemCategoryType.SUPPORT;
+    }
+
+    //드랍 확률 = 기본 확률 + 증가분 × 연속 미드랍 횟수 (최대 1)
+    public static float GetDropChance(DropTableSO table, int missCount)
+    {
+        if (table == null) return 0f;
+        return Mathf.Min(1f, table.DropChance + table.ChanceIncrease * Mathf.Max(0, missCount));
     }
 
     //Privates

@@ -14,7 +14,7 @@ Assets/
 │  ├─ Enums/
 │  ├─ Interfaces/
 │  └─ General/       # Singleton 등 공용
-├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/, Enemies/, Waves/, Drops/ (등급별 드랍 테이블)
+├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/, Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/
 │  └─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView
@@ -28,7 +28,7 @@ Assets/
 
 - 씬 계층 관례 (루트 6개):
   - `--- SETUP ---`: Main Camera, Directional Light, Global Volume, EventSystem
-  - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot), `Feedback`(Popup·Toast·Stats), `Debug`(Cheat) 하위 그룹
+  - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot·Growth·Gold·Stage), `Feedback`(Popup·Toast·Stats), `Debug`(Cheat) 하위 그룹
   - `--- INTERACTIONS ---`: 입력 담당 System(DragDrop·Highlight·Window)
   - `--- CREATORS ---`: UnitCreator, DropCreator, DamageTextCreator
   - `--- VIEWS ---`: 런타임 스폰 부모 `Units`·`Enemies`·`Drops`·`DamageTexts`, 반납된(비활성) View 보관 `Pool`. 편집 시엔 비어 있음

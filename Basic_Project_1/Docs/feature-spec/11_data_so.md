@@ -43,7 +43,7 @@
 `Area`(SupportAreaType), `Buffs`(`List<StatBuff>`), `RarityBuffBonus`(`List<StatBuff>`, 등급으로 열리는 버프 가산 %p, F15). `StatBuff` = `Stat`, `Percent`.
 
 ### GenerationSO / RarityTableSO (F15)
-`GenerationSO` = `Number`, `StartLevel`, `LevelCap`, `StageMin`, `StageMax`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`. `RarityTableSO` = `Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`). 규칙은 [12_item_generation_rarity.md](12_item_generation_rarity.md).
+`GenerationSO` = `Number`, `StartLevel`, `LevelCap`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`. `RarityTableSO` = `Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`). 규칙은 [12_item_generation_rarity.md](12_item_generation_rarity.md).
 
 ### BingoRuleSO / BingoTier (F04)
 `BingoTier` = `Lines`, `Buffs`(`List<StatBuff>`). `BingoRuleSO` = `Tiers`, `ExtraLineBuffs`(마지막 단계 줄 수를 넘는 줄 하나당 추가). 자세한 규칙은 [06_bingo.md](06_bingo.md).
@@ -51,8 +51,8 @@
 ### StartingLayoutSO / StartingPlacement (F05)
 `StartingLayoutSO` = `LockedCells`(`List<Vector2Int>`), `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`, `Generation`, `Rarity`(F15, 레벨 = 세대 시작 레벨). `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
 
-### EnemyDataSO / WaveDataSO (F07)
-`EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`), `DropTable`, `DisplayName`, `BodyColor`, `Size`(Vector2, 월드 단위), `Sprite`(선택), `MaxHP`, `Defense`. `DropTableSO` = `DropChance`, `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(F15부터 일반·희귀·에픽 3칸), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO` = `Enemies`(`List<EnemyDataSO>`), `SpawnSpacing`. 자세한 내용은 [08_battle.md](08_battle.md).
+### EnemyDataSO / StageSO (F07, F16)
+`EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`), `DisplayName`, `Sprite`(F16에서 `DropTable`·`MaxHP`·`Defense` 제거). `StageSO` = `Number`, `DropGeneration`, `DropTable`, `WaveGold`, `WaveExp`, `Waves`(`WaveSpec` = `Enemy`, `Count`, `MaxHP`, `Defense`) — [13_stage.md](13_stage.md). `DropTableSO` = `DropChance`, `ChanceIncrease`(F16), `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(F15부터 일반·희귀·에픽 3칸), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO`는 F16에서 삭제(`SpawnSpacing`은 `GameBalanceSO`로). 자세한 내용은 [08_battle.md](08_battle.md).
 
 ## 테스트용 에셋 (`Assets/Datas/`, 임시 수치)
 | 경로 | 내용 |
@@ -65,7 +65,7 @@
 | `Items/Spear` (1×5), `Items/DualAxes` (십자 5칸, 3×3), `Items/Saw` (계단 6칸, 4×3) | 사용자가 추가한 일반 등급 무기(`WeaponItemSO`). 각각 창병·광전사·톱잡이를 직업으로 가진다. 세로=광역 베기·가로=단일 베기 |
 | `Items/RelicNurture` (1×2) | 유물. 표식이 6개로 바뀌었고 모두 +1(`(1,0) (1,1) (-1,0) (-1,1) (0,2) (0,-1)`) |
 | `Items/SupportBanner` (6칸, 2×4) | 지원 "기수". `ADJACENT`, 공격력 +15%, 공속 +10% (기획서 7.3). 모양은 사용자가 6칸으로 바꿨다 |
-| `Enemies/Scarecrow` | 허수아비(임시): 체력 200, 방어력 8, 갈색, 크기 0.4×0.8 |
+| `Enemies/Scarecrow` | 허수아비 외형·등급(체력·방어력은 F16부터 `Stages/Stage1~5`의 `WaveSpec`) |
 | `Waves/TestWave` | 허수아비 3개, 간격 1.2 |
 | `StartingLayout` | 시작 장비(F15, 기획): 1세대 일반 검 `(0,0)`·활 `(2,1)`·창 `(5,1)`, 잠긴 칸 (7,7)·(0,7). 이전 임시 배치: 검 2개(세로·가로), 활 `(2,1)`, 유물 양육 `(4,0)`, 기수 `(4,2)`. 아이템 모양이 바뀔 때 충돌하지 않게 활·기수 위치를 옮겼다(회귀 테스트 `DataSoTests.시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다`) |
 | `BingoRule` | 기획서 7.4 초안: 1줄 공격력 5%, 2줄 10%, 3줄 15%·공속 5%, 4줄 20%·공속 10%, 초과 줄당 공격력 5% |

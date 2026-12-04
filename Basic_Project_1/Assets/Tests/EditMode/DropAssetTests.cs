@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 
-//F11 데이터 에셋 검증. 적 등급·드랍 테이블 연결, 등급별 드랍 수치, 풀의 유효성과 종류 분포, 등급 가중치, 웨이브 구성, GameBalance 새 수치를 확인한다.
+//F11·F16 데이터 에셋 검증. 허수아비 등급, 스테이지 구간별 드랍 테이블 수치(기본 확률·증가분·종류·등급 비율), 풀의 유효성과 구간별 무기 풀, GameBalance 드랍 수치를 확인한다.
 public class DropAssetTests
 {
     private const string datas = "Assets/Datas/";
@@ -15,110 +15,87 @@ public class DropAssetTests
         return asset;
     }
 
-    [Test]
-    public void 일반_정예_보스_허수아비가_등급과_드랍_테이블에_연결되어_있다()
+    private static bool Contains(DropTableSO table, ItemDataSO item)
     {
-        EnemyDataSO normal = Load<EnemyDataSO>("Enemies/Scarecrow.asset");
-        EnemyDataSO elite = Load<EnemyDataSO>("Enemies/ScarecrowElite.asset");
-        EnemyDataSO boss = Load<EnemyDataSO>("Enemies/ScarecrowBoss.asset");
-
-        Assert.AreEqual(EnemyTierType.NORMAL, normal.Tier);
-        Assert.AreEqual(EnemyTierType.ELITE, elite.Tier);
-        Assert.AreEqual(EnemyTierType.BOSS, boss.Tier);
-        Assert.AreSame(Load<DropTableSO>("Drops/DropNormal.asset"), normal.DropTable);
-        Assert.AreSame(Load<DropTableSO>("Drops/DropElite.asset"), elite.DropTable);
-        Assert.AreSame(Load<DropTableSO>("Drops/DropBoss.asset"), boss.DropTable);
-        Assert.Less(normal.MaxHP, elite.MaxHP);
-        Assert.Less(elite.MaxHP, boss.MaxHP);
-    }
-
-    [Test]
-    public void 등급별_드랍_수치가_기획서_초안과_같다()
-    {
-        DropTableSO normal = Load<DropTableSO>("Drops/DropNormal.asset");
-        DropTableSO elite = Load<DropTableSO>("Drops/DropElite.asset");
-        DropTableSO boss = Load<DropTableSO>("Drops/DropBoss.asset");
-
-        Assert.AreEqual(0.3f, normal.DropChance, delta);
-        Assert.AreEqual(1, normal.Rolls);
-        CollectionAssert.AreEqual(new[] { 70f, 25f, 5f }, normal.RarityWeights);
-
-        Assert.AreEqual(1f, elite.DropChance, delta);
-        Assert.AreEqual(1, elite.Rolls);
-        CollectionAssert.AreEqual(new[] { 70f, 25f, 5f }, elite.RarityWeights);
-
-        Assert.AreEqual(1f, boss.DropChance, delta);
-        Assert.AreEqual(2, boss.Rolls);
-        CollectionAssert.AreEqual(new[] { 70f, 25f, 5f }, boss.RarityWeights);
-
-        foreach (DropTableSO table in new[] { normal, elite, boss })
-        {
-            CollectionAssert.AreEqual(new[] { 45f, 35f, 20f }, table.CategoryWeights);
-        }
-    }
-
-    [Test]
-    public void 드랍_풀의_모든_항목이_유효하고_종류가_고루_있다()
-    {
-        DropTableSO table = Load<DropTableSO>("Drops/DropNormal.asset");
-        HashSet<ItemCategoryType> categories = new();
-
-        Assert.Greater(table.Pool.Count, 0);
         foreach (DropPoolEntry entry in table.Pool)
         {
-            Assert.IsNotNull(entry.Item);
-            Assert.Greater(entry.Weight, 0f);
-            Assert.Greater(entry.Item.ShapeCells.Count, 0, entry.Item.name);
-            categories.Add(DropRoller.GetCategory(entry.Item));
+            if (entry.Item == item) return true;
         }
-
-        Assert.AreEqual(3, categories.Count);
+        return false;
     }
 
     [Test]
-    public void 세_드랍_테이블의_풀에_신규_무기_세_종이_모두_있고_풀_크기는_13이다()
+    public void 일반_정예_보스_허수아비의_등급이_맞다()
     {
-        string[] weaponPaths = { "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset" };
-        foreach (string tablePath in new[] { "Drops/DropNormal.asset", "Drops/DropElite.asset", "Drops/DropBoss.asset" })
+        Assert.AreEqual(EnemyTierType.NORMAL, Load<EnemyDataSO>("Enemies/Scarecrow.asset").Tier);
+        Assert.AreEqual(EnemyTierType.ELITE, Load<EnemyDataSO>("Enemies/ScarecrowElite.asset").Tier);
+        Assert.AreEqual(EnemyTierType.BOSS, Load<EnemyDataSO>("Enemies/ScarecrowBoss.asset").Tier);
+    }
+
+    [Test]
+    public void 스테이지_구간별_드랍_수치가_기획서와_같다()
+    {
+        DropTableSO gen1 = Load<DropTableSO>("Drops/DropGen1.asset");
+        DropTableSO gen2 = Load<DropTableSO>("Drops/DropGen2.asset");
+
+        Assert.AreEqual(0.5f, gen1.DropChance, delta);
+        Assert.AreEqual(0.25f, gen1.ChanceIncrease, delta);
+        Assert.AreEqual(0.2f, gen2.DropChance, delta);
+        Assert.AreEqual(0.2f, gen2.ChanceIncrease, delta);
+        foreach (DropTableSO table in new[] { gen1, gen2 })
         {
-            DropTableSO table = Load<DropTableSO>(tablePath);
-            Assert.AreEqual(13, table.Pool.Count, tablePath);
-            foreach (string weaponPath in weaponPaths)
-            {
-                WeaponItemSO weapon = Load<WeaponItemSO>(weaponPath);
-                bool found = false;
-                foreach (DropPoolEntry entry in table.Pool)
-                {
-                    if (entry.Item == weapon) found = true;
-                }
-                Assert.IsTrue(found, $"{tablePath}에 {weaponPath} 없음");
-            }
+            Assert.AreEqual(1, table.Rolls);
+            CollectionAssert.AreEqual(new[] { 65f, 25f, 10f }, table.CategoryWeights);
+            CollectionAssert.AreEqual(new[] { 70f, 25f, 5f }, table.RarityWeights);
         }
     }
 
     [Test]
-    public void 세_드랍_테이블이_같은_풀을_가진다()
+    public void 드랍_풀의_모든_항목이_유효하고_세_종류가_모두_있다()
     {
-        DropTableSO normal = Load<DropTableSO>("Drops/DropNormal.asset");
-        DropTableSO elite = Load<DropTableSO>("Drops/DropElite.asset");
-        DropTableSO boss = Load<DropTableSO>("Drops/DropBoss.asset");
+        foreach (string path in new[] { "Drops/DropGen1.asset", "Drops/DropGen2.asset" })
+        {
+            DropTableSO table = Load<DropTableSO>(path);
+            HashSet<ItemCategoryType> categories = new();
 
-        Assert.AreEqual(normal.Pool.Count, elite.Pool.Count);
-        Assert.AreEqual(normal.Pool.Count, boss.Pool.Count);
+            Assert.Greater(table.Pool.Count, 0, path);
+            foreach (DropPoolEntry entry in table.Pool)
+            {
+                Assert.IsNotNull(entry.Item, path);
+                Assert.Greater(entry.Weight, 0f, path);
+                Assert.Greater(entry.Item.ShapeCells.Count, 0, entry.Item.name);
+                categories.Add(DropRoller.GetCategory(entry.Item));
+            }
+            Assert.AreEqual(3, categories.Count, path);
+        }
     }
 
     [Test]
-    public void 테스트_웨이브는_일반_일반_정예이고_보스_웨이브는_보스_하나다()
+    public void 일세대_무기_풀은_검_활_창이고_이세대는_톱과_쌍도끼가_더해진다()
     {
-        WaveDataSO testWave = Load<WaveDataSO>("Waves/TestWave.asset");
-        WaveDataSO bossWave = Load<WaveDataSO>("Waves/BossWave.asset");
+        DropTableSO gen1 = Load<DropTableSO>("Drops/DropGen1.asset");
+        DropTableSO gen2 = Load<DropTableSO>("Drops/DropGen2.asset");
+        string[] basic = { "Items/Sword.asset", "Items/Bow.asset", "Items/Spear.asset" };
+        string[] extra = { "Items/Saw.asset", "Items/DualAxes.asset" };
 
-        Assert.AreEqual(3, testWave.Enemies.Count);
-        Assert.AreEqual(EnemyTierType.NORMAL, testWave.Enemies[0].Tier);
-        Assert.AreEqual(EnemyTierType.NORMAL, testWave.Enemies[1].Tier);
-        Assert.AreEqual(EnemyTierType.ELITE, testWave.Enemies[2].Tier);
-        Assert.AreEqual(1, bossWave.Enemies.Count);
-        Assert.AreEqual(EnemyTierType.BOSS, bossWave.Enemies[0].Tier);
+        foreach (string path in basic)
+        {
+            Assert.IsTrue(Contains(gen1, Load<ItemDataSO>(path)), path);
+            Assert.IsTrue(Contains(gen2, Load<ItemDataSO>(path)), path);
+        }
+        foreach (string path in extra)
+        {
+            Assert.IsFalse(Contains(gen1, Load<ItemDataSO>(path)), path);
+            Assert.IsTrue(Contains(gen2, Load<ItemDataSO>(path)), path);
+        }
+
+        int gen1Weapons = 0;
+        foreach (DropPoolEntry entry in gen1.Pool)
+        {
+            if (entry.Item is WeaponItemSO) gen1Weapons++;
+        }
+        Assert.AreEqual(3, gen1Weapons);
+        Assert.AreEqual(gen1.Pool.Count + 2, gen2.Pool.Count);
     }
 
     [Test]

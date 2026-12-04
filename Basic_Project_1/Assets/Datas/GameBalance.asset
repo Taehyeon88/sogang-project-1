@@ -18,8 +18,10 @@ MonoBehaviour:
   <TrayWarningCount>k__BackingField: 5
   <DiscardConfirmRarity>k__BackingField: 2
   <MaxUnitsPerWeapon>k__BackingField: 4
-  <MinDamage>k__BackingField: 5
+  <MinDamage>k__BackingField: 50
   <WaveDelay>k__BackingField: 1
+  <WaveTimeLimit>k__BackingField: 30
+  <SpawnSpacing>k__BackingField: 1.2
   <StatsHistoryCount>k__BackingField: 5
   <PopupDelay>k__BackingField: 0.3
   <PityThreshold>k__BackingField: 15

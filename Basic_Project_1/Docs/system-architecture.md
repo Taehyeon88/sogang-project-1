@@ -29,8 +29,9 @@
 | `AttackModeSO` | 공격 방식(Single/Pierce/Sweep/Area/MultiHit)과 파라미터 |
 | `ItemDataSO` → `WeaponItemSO` / `RelicItemSO` / `SupportItemSO` | 모양 / 무기: 직업·방향별 공격 방식·방향 고정·등급 추가 줄·세대별 외형 / 유물: 표식 / 지원: 버프·등급 가산 |
 | `GenerationSO`, `RarityTableSO` | 세대(레벨 범위·성장 곡선·경험치 표), 등급(열리는 줄 수·색). [12장](feature-spec/12_item_generation_rarity.md) |
-| `EnemyDataSO`, `DropTableSO`, `WaveDataSO` | 허수아비, 드랍 테이블, 웨이브 구성 |
-| `BingoRuleSO`, `GameBalanceSO` | 빙고 단계 효과, 전역 수치(격자 크기·대기 7칸·인원 상한 4·천장 15·웨이브 대기) |
+| `StageSO`(+ `WaveSpec`) | 스테이지 한 행: 드랍 세대·드랍 테이블·웨이브 보상(골드·경험치)·웨이브 구성(적·마리 수·체력·방어력). [13장](feature-spec/13_stage.md) |
+| `EnemyDataSO`, `DropTableSO` | 허수아비(등급·이름·스프라이트), 스테이지 구간별 드랍 테이블(기본 확률·미드랍 증가분) |
+| `BingoRuleSO`, `GameBalanceSO` | 빙고 단계 효과, 전역 수치(격자 크기·대기 7칸·인원 상한 4·천장 15·웨이브 대기·제한 시간 30초·최소 피해 50) |
 
 ### 2-2. Logic (순수 클래스, `Logic/`)
 | 클래스 | 역할 |
@@ -44,8 +45,8 @@
 | `SynergyResolver` | 격자 → 무기별 `SynergyResult`(인원, 최종 스탯, 효과 목록(출처·스탯·값)) |
 | `BingoEvaluator` | 18줄 판정, 완성 줄 수 → 전체 버프 |
 | `LayoutCalculator` | 배치 계산 단일 진입점: 격자 → `BingoEvaluator` → `SynergyResolver`(빙고 버프·희귀도 포함) → `LayoutSnapshot`. 실제 격자(`InventorySystem`)와 드래그 미리보기(`DragSession`)가 같이 쓴다 |
-| `DamageCalculator` | `max(5, 공격력×배율×치명타 배율 − 방어력)` |
-| `DropRoller` | 드랍 여부 → 종류 → 아이템 → 등급 굴림 + 천장·종류 보정·연속 방지 (난수 주입), 결과는 `ItemSpec` |
+| `DamageCalculator` | `max(최소 피해 50, 공격력×배율×치명타 배율 − 방어력)` |
+| `DropRoller` | 드랍 여부(연속 미드랍만큼 확률 상승) → 종류 → 아이템 → 등급 굴림 + 천장·종류 보정·연속 방지 (난수 주입), 결과는 `ItemSpec` |
 
 ### 2-3. Orchestration (`~System`)
 | System | 역할 / 소유 상태 | 부속 |
@@ -53,15 +54,16 @@
 | `DataSystem` | 공용 SO(`GameBalanceSO`·`BingoRuleSO`·`RarityTableSO`·`StartingLayoutSO`)를 한곳에 할당해 읽기 전용으로 제공. 실행 순서 -200(가장 먼저) | — |
 | `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·버리기·획득 처리, 개체 ID 발급. 변경 시 `LayoutCalculator` 실행 후 `OnLayoutChanged` 발행. 스스로 초기화하지 않는다(`StartSettingSystem`이 요청) | `AcquisitionQueue`, `TrayModel` |
 | `StartSettingSystem` | 게임 시작 시 `InventorySystem.Initialize` → 시작 배치(`LockCell`·`TryPlaceNew`) → `Recalculate` 순으로 요청. 실제 잠금·배치 처리는 `InventorySystem` 몫. 실행 순서 -90 | — |
-| `GrowthSystem` | 웨이브 클리어마다 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
+| `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 같은 스테이지 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
+| `GoldSystem` | 보유 골드 소유, `Add` 시 `OnGoldChanged` | — |
+| `GrowthSystem` | `StageSystem` 요청으로 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신) | `SquadReconciler` |
-| `BattleSystem` | 웨이브 상태 머신. 초안은 `SPAWN → ENGAGE → CLEAR → COLLECT → NEXT`였으나 구현은 `ENGAGE → COLLECT → NEXT`(`SPAWN`/`CLEAR`는 즉시 지나가는 순간이라 생략, `COLLECT`는 `LootSystem`이 있을 때만) | `TargetSelector`, `CombatActor` |
-| `LootSystem` | 적 사망 시 드랍 굴림·아이콘 보관(천장·직전 아이템 상태 유지), 웨이브 종료 시 회수 연출 후 `Acquire`로 전달 | `DropRoller`, `DropView` |
+| `BattleSystem` | 요청받은 웨이브(`WaveSpec`) 한 개의 전투. `ENGAGE` → 전멸 시 `NEXT`(`OnWaveCleared`) / 제한 시간 초과 시 `FAILED`(`OnWaveFailed`). 다음 웨이브는 스스로 시작하지 않는다(F16) | `TargetSelector`, `CombatActor` |
+| `LootSystem` | `StageSystem` 요청(`DropWave`)으로 웨이브 클리어 드랍을 한 번 굴림(미드랍 횟수·천장·직전 아이템 유지) → 아이콘 회수 연출 후 `Acquire`로 전달, `OnCollectFinished`. `Clear`로 획득 없이 정리 | `DropRoller`, `DropView` |
 | `WindowSystem` | 창 계층, 부속 패널 상태 복원, 일시정지(`timeScale`) | `PauseController` |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
 | `StatsSystem` | 웨이브 클리어마다 통계 기록(최근 N개, 직전 대비 증감, 배치 변경 표시)과 F2 오버레이 토글(F13) | `WaveStatsLog`, `WaveStatsFormatter` |
-| `GrowthSystem` | `BattleSystem.OnWaveCleared`마다 `InventorySystem.GrantExp`(웨이브 경험치, 임시 인스펙터 값). 이벤트 없음 | `ItemLeveling` |
 | `CheatSystem` | **임시 디버그 도구**: C 키로 지정한 아이템 중 없는 것만 `InventorySystem.Acquire`로 획득(항상 켜짐, 시연 빌드 전에 오브젝트 제거). 이벤트 없음 | `CheatItemFilter` |
 | `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위, F12 구현: 0.3초 지연·우클릭 고정), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | `PopupContentBuilder`, `PopupPlacer` |
 
@@ -77,7 +79,7 @@
 View 프리팹(`Assets/Prefabs/Views/`)은 **종류당 1개 공용**이고 자식(몸체·피격 깜빡임·체력 바·이름·강조 등)을 미리 구성해 두며, View는 `[SerializeField]`로 참조만 한다(런타임에 자식을 만들지 않음). 직업·적별 외형은 각 SO의 `Sprite`(`Assets/Art/Units|Enemies/`)가 담당하고, 초기화 때 몸체 `SpriteRenderer`에 넣는다. 색·크기는 이미지 자체에 담는다.
 
 ### 2-4. Presentation
-- **`~UI`**: `BattleWindowUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
+- **`~UI`**: `BattleWindowUI`, `StageHudUI`(스테이지·웨이브·남은 시간, 이전/다음), `GoldUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
 - **`~View`**: `UnitView`, `EnemyView`, `ArrowView` 등 투사체 View, `DropView`, `DamageTextView`
 
 ## 3. 참조 관계
@@ -89,10 +91,10 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
         ▼                     ▼                 ▼              ▼
    SquadSystem          SquadPanelUI     HighlightSystem   PopupSystem
         │
-   UnitView ◀── BattleSystem ──▶ EnemyView
-                    │ OnEnemyKilled / OnWaveCleared
-                    ▼
-               LootSystem ──획득 큐──▶ InventorySystem (AutoPlacer → 실패 시 Tray)
+   StageSystem ──StartWave(WaveSpec)──▶ BattleSystem ──▶ UnitView / EnemyView
+        ▲  │                                │ OnWaveCleared / OnWaveFailed
+        │  └─ 클리어 시: GoldSystem.Add · GrowthSystem.GrantExp · LootSystem.DropWave
+        └──── OnCollectFinished ── LootSystem ──획득 큐──▶ InventorySystem (AutoPlacer → 실패 시 Tray)
 WindowSystem ──Pause──▶ BattleSystem
 ```
 
@@ -116,12 +118,14 @@ WindowSystem ──Pause──▶ BattleSystem
 | `LootSystem` | `InventorySystem.Instance` | `Acquire(items)` (F10a 구현명. 초안은 `Enqueue`) | 웨이브 종료 시 획득 큐 전달 요청 |
 | `StartSettingSystem` | `InventorySystem` | `Initialize / LockCell / TryPlaceNew / Recalculate` | 시작 배치 실행 요청(참조는 `[SerializeField]`) |
 | `GrowthSystem` | `InventorySystem` | `Recalculate()` | 무기 레벨·경험치를 바꾼 뒤 재계산 요청 |
+| `StageSystem` | `BattleSystem` / `GoldSystem` / `GrowthSystem` / `LootSystem` | `StartWave(WaveSpec)` / `Add(WaveGold)` / `GrantExp(WaveExp)` / `DropWave(DropTable, DropGeneration, 위치)`·`Clear()` | 판 진행과 웨이브 클리어 보상을 순서대로 요청(F16). 참조는 `[SerializeField]` |
+| `StageHudUI` | `StageSystem` | `GoPrevious / GoNext` | 버튼 입력 전달 |
 | `WindowSystem` | `BattleSystem.Instance` | `SetPaused(bool)` | 일시정지 명령 |
 | `InventorySystem`, `DragDropSystem` | Logic (`LayoutCalculator` 등) | 계산 함수 호출 | Logic은 아래 계층 |
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
 | `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청(피격 깜빡임은 `EnemyView.PlayHitFlash`) |
 | `LootSystem` | `DropCreator` | `GetDrop / ReleaseDrop` | 위와 같음 |
-| 모든 System·UI | `DataSystem.Instance` | `Balance / BingoRule / RarityTable / StartingLayout` 읽기 전용 조회 | 공용 SO는 `DataSystem`에만 할당한다. 시스템마다 다른 SO(`WaveDataSO`, 드랍·치트용 `GenerationSO`)는 각 System의 `[SerializeField]` |
+| 모든 System·UI | `DataSystem.Instance` | `Balance / BingoRule / RarityTable / StartingLayout` 읽기 전용 조회 | 공용 SO는 `DataSystem`에만 할당한다. 시스템마다 다른 SO(`StageSystem`의 스테이지 목록, 치트용 `GenerationSO`)는 각 System의 `[SerializeField]` |
 | System | `~UI` / `~View` | `Show / Refresh / Highlight` | 표시 갱신 요청 |
 
 ### 4-2. 이벤트 (아래 → 위 알림)
@@ -129,9 +133,11 @@ WindowSystem ──Pause──▶ BattleSystem
 |---|---|---|
 | `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신(변경 유닛 0.5초 발광은 `SquadSystem`→`UnitView`가 처리) / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 새 빙고 줄 판정 / `GridHighlightUI` → 강조 칸 위치 갱신 / `PopupSystem` → 열린 팝업 갱신 |
 | `InventorySystem` | `OnItemAcquired(AcquireResult) / OnTrayChanged(슬롯 목록)` / `OnItemDiscarded(ItemDataSO)` (F10a·F10b 구현. 가득 차 버려진 신규 아이템은 `OnItemAcquired`의 `DISCARDED`, 휴지통으로 버린 아이템은 `OnItemDiscarded`) | `ToastSystem`(획득 결과) / `TrayPanelUI`, `BattleWindowUI` 대기 배지(대기 슬롯) |
-| `BattleSystem` | `OnEnemyKilled(enemy)` | `LootSystem` → 드랍 굴림 |
-| `BattleSystem` | `OnWaveCleared`, `OnWaveStarted(int)` | `LootSystem` → 회수 연출 시작·획득 큐 전달 / 새 웨이브 시작 시 잔여 드랍 정리 |
-| `LootSystem` | `OnCollectFinished` | `BattleSystem` → `COLLECT`에서 `NEXT`로 전이 |
+| `BattleSystem` | `OnWaveCleared(WaveResult)`, `OnWaveFailed(int)` | `StageSystem` → 보상 지급·드랍 요청 후 `COLLECT` / 판 실패 → 같은 스테이지 즉시 재시작 (F16) |
+| `BattleSystem` | `OnEnemyKilled(enemy)` | 현재 구독자 없음(드랍 위치는 `LastKillPosition` 읽기 프로퍼티) |
+| `LootSystem` | `OnCollectFinished` | `StageSystem` → `COLLECT`에서 `NEXT`(웨이브 대기)로 전이 |
+| `StageSystem` | `OnProgressChanged` | `StageHudUI` → 스테이지·웨이브·버튼 갱신 (남은 시간은 `RemainingTime`을 `Update`에서 읽음) |
+| `GoldSystem` | `OnGoldChanged(int)` | `GoldUI` → 골드 표시 |
 | `BattleSystem` | `OnUnitDamaged(damage)` | 피해 숫자 View(구현은 `BattleSystem`이 `EnemyView.ShowDamage`를 직접 호출). 통계 오버레이는 이 이벤트 대신 `WaveElapsed`·`WaveDamage` 읽기 프로퍼티를 `Update`에서 읽는다 |
 | `BattleSystem` | `OnWaveStarted(int)`, `OnWaveCleared(WaveResult)` | `StatsSystem` → 기록 추가·배치 변경 플래그 초기화 (F13) |
 | `StatsSystem` | `OnRecordsChanged`, `OnVisibilityChanged(bool)` (F13) | `StatsOverlayUI` → 본문 갱신 / 표시·숨김 |
@@ -143,7 +149,7 @@ WindowSystem ──Pause──▶ BattleSystem
 
 ### 4-3. 금지·주의
 - 아래 계층 → 위 계층 직접 호출 금지 (예: `InventorySystem` → `SquadSystem.Instance.Refresh()`). 이벤트 구독으로 대체한다.
-- `BattleSystem` → `LootSystem`은 **이벤트(`OnEnemyKilled`)로 통일**한다. 직접 호출로 굴림을 요청하지 않는다.
+- 웨이브 클리어 보상(골드·경험치·드랍)은 **`StageSystem` 한 곳이 순서대로 요청**한다. `LootSystem`·`GrowthSystem`이 `OnWaveCleared`를 따로 구독하지 않는다(구독자 순서 의존 방지).
 - `~UI`가 `GridModel`을 직접 수정하지 않는다. 입력은 System에 요청으로만 전달한다.
 - 이벤트 선언은 `public event Action<...> OnXxx;`, 외부에서 `Invoke` 금지. 이벤트 종류마다 발행자는 한 곳.
 - 구독자끼리 실행 순서에 의존하지 않는다. 순서가 중요하면 한 System이 순서대로 호출한다.
@@ -154,8 +160,8 @@ WindowSystem ──Pause──▶ BattleSystem
 ## 5. 전체 흐름
 
 1. **배치 루프(플레이어)**: 집기 → 복제 격자로 `CanPlace`(초록/빨강) → 놓기 판정(배치/교체/대기/휴지통/원위치) → `InventorySystem` 반영 → `SynergyResolver` → `OnLayoutChanged` → 유닛·패널·강조 갱신
-2. **전투 루프(자동)**: 허수아비 스폰 → 가장 가까운 적 타깃팅·이동·공격(`DamageCalculator`) → 적 사망(`OnEnemyKilled`) → 드랍 굴림 보관 → 전멸(`OnWaveCleared`)
-3. **회수 루프**: 드랍 회수 연출 → 획득 큐(등급순) → `AutoPlacer` → 실패 시 대기 슬롯(가득 차면 버림+토스트) → 1초 후 다음 웨이브
+2. **전투 루프(자동)**: `StageSystem`이 현재 웨이브 요청 → 허수아비 스폰 → 가장 가까운 적 타깃팅·이동·공격(`DamageCalculator`) → 전멸(`OnWaveCleared`) 또는 30초 초과(`OnWaveFailed` → 판 실패, 재시도·이전 스테이지)
+3. **보상·회수 루프**: 골드·경험치 지급 → 드랍 1회 굴림(미드랍 시 확률 상승) → 회수 연출 → 획득 큐(등급순) → `AutoPlacer` → 실패 시 대기 슬롯(가득 차면 버림+토스트) → 1초 후 다음 웨이브, 3웨이브를 마치면 판 클리어 후 같은 스테이지 반복(다음 스테이지 버튼 열림)
 4. **일시정지**: 인벤토리 창이 열리면 `timeScale=0`. UI 애니메이션은 unscaled time. 일시정지 중에도 레이아웃 재계산과 유닛 수 반영은 동작한다.
 5. **검증 지표**: 웨이브 총 피해량·처치 시간 오버레이로 배치 변경 전후를 비교한다.
 

@@ -63,7 +63,7 @@ public class CombatViewTests
     {
         EnemyView view = MakeView<EnemyView>();
         CombatActor actor = Actor(5f, hp: 20f);
-        view.Initialize(actor, TestSoFactory.EnemyData("허수아비", 20f, 8f), -4.6f);
+        view.Initialize(actor, TestSoFactory.EnemyData("허수아비"), -4.6f);
         Assert.IsTrue(view.IsVisible);
 
         actor.TakeDamage(20f);
@@ -102,7 +102,7 @@ public class CombatViewTests
     {
         EnemyView view = MakeView<EnemyView>();
 
-        view.Initialize(Actor(5f), TestSoFactory.EnemyData("허수아비", 20f, 8f), -4.6f);
+        view.Initialize(Actor(5f), TestSoFactory.EnemyData("허수아비"), -4.6f);
 
         Assert.AreEqual("허수아비", view.LabelText);
     }

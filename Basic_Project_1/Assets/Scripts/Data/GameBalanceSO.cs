@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//전역 수치 데이터. 격자 크기, 대기 슬롯·인원 상한, 최소 피해·웨이브 대기, 드랍 천장 등 밸런스 수치를 한곳에 모은다.
+//전역 수치 데이터. 격자 크기, 대기 슬롯·인원 상한, 최소 피해·웨이브 대기·제한 시간, 드랍 천장 등 밸런스 수치를 한곳에 모은다.
 [CreateAssetMenu(menuName = "Data/GameBalance")]
 public class GameBalanceSO : ScriptableObject
 {
@@ -17,6 +17,8 @@ public class GameBalanceSO : ScriptableObject
     [Header("전투")]
     [field: SerializeField] public int MinDamage { get; private set; } = 5;
     [field: SerializeField] public float WaveDelay { get; private set; } = 1f;
+    [field: SerializeField] public float WaveTimeLimit { get; private set; } = 30f;
+    [field: SerializeField] public float SpawnSpacing { get; private set; } = 1.2f;
 
     [Header("통계")]
     [field: SerializeField] public int StatsHistoryCount { get; private set; } = 5;

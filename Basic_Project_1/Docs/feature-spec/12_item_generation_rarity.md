@@ -9,7 +9,7 @@
 - 레벨이 0 이하로 들어오면 세대 시작 레벨(세대 없으면 1).
 
 ## 세대 (`GenerationSO`, 세대당 에셋 1개)
-`Number`, `StartLevel`, `LevelCap`, `StageMin`, `StageMax`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`(시작 레벨부터의 레벨업 순서).
+`Number`, `StartLevel`, `LevelCap`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`(시작 레벨부터의 레벨업 순서).
 - 무기 공격력 = `BaseAttack + LinearCoef × d + QuadCoef × d²`(d = 레벨 − 시작 레벨), 소수에서 반올림(`ItemLevelCurve`).
 - 세대가 있는 무기는 **곡선 공격력이 `UnitClassSO.Attack`을 대체**한다(나머지 스탯은 직업 그대로). 세대가 없으면 기존처럼 직업 공격력.
 - 2세대 = 220 / 1.5 / 0.3 → 10·15·20·25·30레벨 220·235·265·310·370(역전 표, 테스트로 고정).
@@ -33,7 +33,7 @@
 ## 레벨·경험치
 - `ItemLeveling.AddExp`: 경험치를 더해 필요량을 채울 때마다 레벨업(여러 단계 가능), 레벨 상한에 닿으면 남은 경험치를 버린다.
 - `GrowthSystem`(`SYSTEMS/Core`): `BattleSystem.OnWaveCleared`마다 `InventorySystem.GrantExp(waveClearExp)`. 격자 무기 중 **부대원 1명 이상 + 세대 있음**만 받는다(대기 슬롯·0명 무기 제외). 바뀌면 재계산 → `OnLayoutChanged`.
-- 스테이지 시스템이 없어 지급량(`waveClearExp` = 10)과 드랍 세대(`LootSystem.dropGeneration`, `CheatSystem.generation`)는 **인스펙터 임시값**이다. 스테이지별 값은 스테이지 기능에서 연결한다.
+- F16에서 연결: 지급량은 `StageSO.WaveExp`, 드랍 세대는 `StageSO.DropGeneration`(스테이지 ↔ 세대 기준이 여기 하나라 `StageMin/StageMax`는 삭제). `CheatSystem.generation`만 인스펙터 값으로 남는다.
 
 ## 드랍
 굴림 순서는 드랍 여부 → 종류 → 아이템 → 등급. 등급 가중치 `RarityWeights`는 일반·희귀·에픽 3칸(기획 70/25/5). 천장은 굴린 등급 기준(희귀 이상이 나오면 0). 무기에는 `DropContext.Generation`을 붙인다. 자세한 규칙은 [09_loot.md](09_loot.md).
@@ -45,4 +45,4 @@
 `Datas/Generations/Gen1`·`Gen2`, `Datas/RarityTable`(희귀 색 (0.35, 0.6, 1), 에픽 (1, 0.35, 0.35) — 격자에서 읽히도록 밝게), 무기 5종 `RarityLines`·기수 `RarityBuffBonus`(기획 표), 드랍 테이블 3종 등급 70/25/5·풀 13개, 시작 장비 1세대 일반 검·활·창. 등급 변형 무기(단검·장검·장궁·성검) 에셋은 삭제했다.
 
 ## 범위 밖
-스테이지 시스템(판·제한 시간·스테이지별 경험치·드랍 세대·세대별 무기 풀), 웨이브 클리어 기반 드랍 확률 증가, 강화·판매·골드.
+강화·판매·골드 소비. (스테이지·판·웨이브 보상·오르는 드랍 확률은 F16 [13_stage.md](13_stage.md)에서 구현)

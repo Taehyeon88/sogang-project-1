@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::AttackModeSO
   <DisplayName>k__BackingField: "\uAD00\uD1B5 \uD654\uC0B4"
   <Type>k__BackingField: 1
-  <DamageMultiplier>k__BackingField: 0.8
+  <DamageMultiplier>k__BackingField: 0.6
   <MaxTargets>k__BackingField: 5
   <Radius>k__BackingField: 0
   <Angle>k__BackingField: 0

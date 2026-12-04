@@ -15,8 +15,6 @@ MonoBehaviour:
   <Number>k__BackingField: 1
   <StartLevel>k__BackingField: 1
   <LevelCap>k__BackingField: 10
-  <StageMin>k__BackingField: 1
-  <StageMax>k__BackingField: 2
   <BaseAttack>k__BackingField: 100
   <LinearCoef>k__BackingField: 4
   <QuadCoef>k__BackingField: 0.79

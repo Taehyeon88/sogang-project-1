@@ -4,7 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-//F11 DropRoller 검증. 난수 시퀀스를 주입해 드랍 확률, 확정 드랍, 굴림 개수, 종류 보정, 등급 굴림·천장, 연속 방지, 풀 대체, 빈 풀, 드랍 세대를 결정적으로 확인한다.
+//F11·F16 DropRoller 검증. 난수 시퀀스를 주입해 드랍 확률(연속 미드랍 상승 포함), 확정 드랍, 굴림 개수, 종류 보정, 등급 굴림·천장, 연속 방지, 풀 대체, 빈 풀, 드랍 세대를 결정적으로 확인한다.
 //난수 순서(굴림 1회): [드랍 확률(forceDrop이 아닐 때 한 번)] → 종류 → 아이템 → 등급(추가 수치가 있는 아이템만)
 public class DropRollerTests
 {
@@ -271,6 +271,35 @@ public class DropRollerTests
 
         Assert.AreEqual(0, result.Items.Count);
         Assert.AreEqual(2, result.PityCounter);
+    }
+
+    //연속 미드랍 확률 상승
+    [Test]
+    public void 드랍_확률은_연속_미드랍마다_증가분만큼_오르고_1을_넘지_않는다()
+    {
+        DropTableSO first = TestSoFactory.DropTable(0.5f, 0.25f, 1, categoryWeights, rarityWeights, PlainWeapon());
+        DropTableSO second = TestSoFactory.DropTable(0.2f, 0.2f, 1, categoryWeights, rarityWeights, PlainWeapon());
+
+        Assert.AreEqual(0.5f, DropRoller.GetDropChance(first, 0), 0.0001f);
+        Assert.AreEqual(0.75f, DropRoller.GetDropChance(first, 1), 0.0001f);
+        Assert.AreEqual(1f, DropRoller.GetDropChance(first, 2), 0.0001f);
+        Assert.AreEqual(1f, DropRoller.GetDropChance(first, 5), 0.0001f);
+        Assert.AreEqual(0.6f, DropRoller.GetDropChance(second, 2), 0.0001f);
+        Assert.AreEqual(1f, DropRoller.GetDropChance(second, 4), 0.0001f);
+        Assert.AreEqual(0f, DropRoller.GetDropChance(null, 3), 0.0001f);
+    }
+
+    [Test]
+    public void 연속_미드랍_횟수만큼_오른_확률로_드랍_여부를_굴린다()
+    {
+        DropTableSO table = TestSoFactory.DropTable(0.5f, 0.25f, 1, weaponOnly, rarityWeights, PlainWeapon());
+        DropContext missedOnce = new(5, 0, null, 0, null, 1);
+
+        DropRollResult miss = DropRoller.Roll(table, Context(), rules, false, Seq(0.6f));
+        DropRollResult hit = DropRoller.Roll(table, missedOnce, rules, false, Seq(0.6f));
+
+        Assert.AreEqual(0, miss.Items.Count);
+        Assert.AreEqual(1, hit.Items.Count);
     }
 
     [Test]

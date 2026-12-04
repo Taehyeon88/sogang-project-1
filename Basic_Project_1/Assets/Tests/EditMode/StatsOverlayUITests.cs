@@ -11,6 +11,7 @@ public class StatsOverlayUITests
 
     private readonly List<GameObject> created = new();
     private BattleSystem battle;
+    private WaveSpec wave;
     private StatsSystem stats;
     private StatsOverlayUI ui;
     private GameObject panel;
@@ -39,15 +40,13 @@ public class StatsOverlayUITests
         squadSo.ApplyModifiedPropertiesWithoutUndo();
         squad.Apply(inventory.Current);
 
-        EnemyDataSO enemy = TestSoFactory.EnemyData(maxHP: 20f, defense: 8f);
-        WaveDataSO wave = TestSoFactory.WaveData(1.2f, enemy, enemy, enemy);
+        wave = new WaveSpec(TestSoFactory.EnemyData(), 3, 20f, 8f);
 
         GameObject battleObject = new("BattleForOverlay");
         created.Add(battleObject);
         battle = battleObject.AddComponent<BattleSystem>();
         SerializedObject battleSo = new(battle);
         battleSo.FindProperty("squad").objectReferenceValue = squad;
-        battleSo.FindProperty("wave").objectReferenceValue = wave;
         battleSo.FindProperty("unitCreator").objectReferenceValue = creator;
         battleSo.FindProperty("damageTextCreator").objectReferenceValue = TestCreators.DamageText(created);
         battleSo.ApplyModifiedPropertiesWithoutUndo();
@@ -91,7 +90,11 @@ public class StatsOverlayUITests
 
     private void RunUntilRecords(int target)
     {
-        for (int i = 0; i < 50000 && stats.Records.Count < target; i++) battle.Tick(0.1f);
+        for (int i = 0; i < 50000 && stats.Records.Count < target; i++)
+        {
+            if (battle.State == WaveStateType.NEXT) battle.StartWave(wave);
+            else battle.Tick(0.1f);
+        }
     }
 
     [Test]
@@ -103,7 +106,7 @@ public class StatsOverlayUITests
     [Test]
     public void 웨이브_진행_중에는_경과_시간과_누적_피해량이_나온다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
         for (int i = 0; i < 5; i++) battle.Tick(0.1f);
 
         ui.Refresh();
@@ -115,7 +118,7 @@ public class StatsOverlayUITests
     [Test]
     public void 웨이브가_끝나면_기록_줄이_생기고_웨이브_사이에는_대기_문구가_나온다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
 
         RunUntilRecords(1);
         string[] lines = ui.BodyText.Split('\n');
@@ -128,7 +131,7 @@ public class StatsOverlayUITests
     [Test]
     public void 기록은_최신이_위에_나온다()
     {
-        battle.StartWave();
+        battle.StartWave(wave);
 
         RunUntilRecords(2);
         string[] lines = ui.BodyText.Split('\n');
@@ -155,7 +158,7 @@ public class StatsOverlayUITests
         TestLifecycle.Disable(ui);
 
         stats.ToggleOverlay();
-        battle.StartWave();
+        battle.StartWave(wave);
         RunUntilRecords(1);
 
         Assert.IsTrue(ui.IsContentVisible);

@@ -106,15 +106,11 @@ public static class TestSoFactory
         return so;
     }
 
-    public static EnemyDataSO EnemyData(string displayName = "허수아비", float maxHP = 20f, float defense = 8f,
-        DropTableSO dropTable = null, EnemyTierType tier = EnemyTierType.NORMAL)
+    public static EnemyDataSO EnemyData(string displayName = "허수아비", EnemyTierType tier = EnemyTierType.NORMAL)
     {
         EnemyDataSO so = ScriptableObject.CreateInstance<EnemyDataSO>();
         SerializedObject obj = new(so);
         obj.FindProperty("<DisplayName>k__BackingField").stringValue = displayName;
-        obj.FindProperty("<MaxHP>k__BackingField").floatValue = maxHP;
-        obj.FindProperty("<Defense>k__BackingField").floatValue = defense;
-        obj.FindProperty("<DropTable>k__BackingField").objectReferenceValue = dropTable;
         obj.FindProperty("<Tier>k__BackingField").enumValueIndex = (int)tier;
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
@@ -124,9 +120,17 @@ public static class TestSoFactory
     public static DropTableSO DropTable(float chance, int rolls, float[] categoryWeights, float[] rarityWeights,
         params ItemDataSO[] pool)
     {
+        return DropTable(chance, 0f, rolls, categoryWeights, rarityWeights, pool);
+    }
+
+    //미드랍 시 확률 증가분(chanceIncrease)까지 정하는 드랍 테이블
+    public static DropTableSO DropTable(float chance, float chanceIncrease, int rolls, float[] categoryWeights,
+        float[] rarityWeights, params ItemDataSO[] pool)
+    {
         DropTableSO so = ScriptableObject.CreateInstance<DropTableSO>();
         SerializedObject obj = new(so);
         obj.FindProperty("<DropChance>k__BackingField").floatValue = chance;
+        obj.FindProperty("<ChanceIncrease>k__BackingField").floatValue = chanceIncrease;
         obj.FindProperty("<Rolls>k__BackingField").intValue = rolls;
         SetFloats(obj.FindProperty("<CategoryWeights>k__BackingField"), categoryWeights);
         SetFloats(obj.FindProperty("<RarityWeights>k__BackingField"), rarityWeights);
@@ -238,17 +242,27 @@ public static class TestSoFactory
         }
     }
 
-    public static WaveDataSO WaveData(float spawnSpacing, params EnemyDataSO[] enemies)
+    //스테이지. 웨이브는 순서대로
+    public static StageSO Stage(int number, int waveGold, int waveExp, DropTableSO dropTable, GenerationSO dropGeneration,
+        params WaveSpec[] waves)
     {
-        WaveDataSO so = ScriptableObject.CreateInstance<WaveDataSO>();
+        StageSO so = ScriptableObject.CreateInstance<StageSO>();
         SerializedObject obj = new(so);
-        obj.FindProperty("<SpawnSpacing>k__BackingField").floatValue = spawnSpacing;
+        obj.FindProperty("<Number>k__BackingField").intValue = number;
+        obj.FindProperty("<WaveGold>k__BackingField").intValue = waveGold;
+        obj.FindProperty("<WaveExp>k__BackingField").intValue = waveExp;
+        obj.FindProperty("<DropTable>k__BackingField").objectReferenceValue = dropTable;
+        obj.FindProperty("<DropGeneration>k__BackingField").objectReferenceValue = dropGeneration;
 
-        SerializedProperty list = obj.FindProperty("<Enemies>k__BackingField");
-        list.arraySize = enemies.Length;
-        for (int i = 0; i < enemies.Length; i++)
+        SerializedProperty list = obj.FindProperty("<Waves>k__BackingField");
+        list.arraySize = waves.Length;
+        for (int i = 0; i < waves.Length; i++)
         {
-            list.GetArrayElementAtIndex(i).objectReferenceValue = enemies[i];
+            SerializedProperty wave = list.GetArrayElementAtIndex(i);
+            wave.FindPropertyRelative("<Enemy>k__BackingField").objectReferenceValue = waves[i].Enemy;
+            wave.FindPropertyRelative("<Count>k__BackingField").intValue = waves[i].Count;
+            wave.FindPropertyRelative("<MaxHP>k__BackingField").floatValue = waves[i].MaxHP;
+            wave.FindPropertyRelative("<Defense>k__BackingField").floatValue = waves[i].Defense;
         }
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 686490a2755006f40a24dc6b22b7bb7e, type: 3}
+  m_Name: Stage3
+  m_EditorClassIdentifier: Game::StageSO
+  <Number>k__BackingField: 3
+  <DropGeneration>k__BackingField: {fileID: 11400000, guid: a6d8c624f1eda664db1726accaed6d34, type: 2}
+  <DropTable>k__BackingField: {fileID: 11400000, guid: 21033c5429791fb4c86fb06da4afb422, type: 2}
+  <WaveGold>k__BackingField: 45
+  <WaveExp>k__BackingField: 30
+  <Waves>k__BackingField:
+  - <Enemy>k__BackingField: {fileID: 11400000, guid: d1fabd70fa3f7fd439fc430a63eeff37, type: 2}
+    <Count>k__BackingField: 3
+    <MaxHP>k__BackingField: 10500
+    <Defense>k__BackingField: 100
+  - <Enemy>k__BackingField: {fileID: 11400000, guid: d1fabd70fa3f7fd439fc430a63eeff37, type: 2}
+    <Count>k__BackingField: 3
+    <MaxHP>k__BackingField: 12700
+    <Defense>k__BackingField: 100
+  - <Enemy>k__BackingField: {fileID: 11400000, guid: 7bf91923a8f078c49a6906f471608dcf, type: 2}
+    <Count>k__BackingField: 1
+    <MaxHP>k__BackingField: 19600
+    <Defense>k__BackingField: 140

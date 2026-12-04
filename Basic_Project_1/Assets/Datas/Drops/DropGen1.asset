@@ -10,14 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 79fce7cc017e21241a0f0b88b2d12019, type: 3}
-  m_Name: DropBoss
+  m_Name: DropGen1
   m_EditorClassIdentifier: Game::DropTableSO
-  <DropChance>k__BackingField: 1
-  <Rolls>k__BackingField: 2
+  <DropChance>k__BackingField: 0.5
+  <ChanceIncrease>k__BackingField: 0.25
+  <Rolls>k__BackingField: 1
   <CategoryWeights>k__BackingField:
-  - 45
-  - 35
-  - 20
+  - 65
+  - 25
+  - 10
   <RarityWeights>k__BackingField:
   - 70
   - 25
@@ -44,8 +45,4 @@ MonoBehaviour:
   - <Item>k__BackingField: {fileID: 11400000, guid: a2294a4188d38f54ab0e4b5cf1147c21, type: 2}
     <Weight>k__BackingField: 1
   - <Item>k__BackingField: {fileID: 11400000, guid: 257a2594b87cb2a45b4291bf97400b4e, type: 2}
-    <Weight>k__BackingField: 1
-  - <Item>k__BackingField: {fileID: 11400000, guid: aa6cfb6ff6c7d0f469d08651d87a7d9c, type: 2}
-    <Weight>k__BackingField: 1
-  - <Item>k__BackingField: {fileID: 11400000, guid: d363c87526353c74fb7db2f594c84fe8, type: 2}
     <Weight>k__BackingField: 1
