@@ -14,7 +14,7 @@ Assets/
 │  ├─ Enums/
 │  ├─ Interfaces/
 │  └─ General/       # Singleton 등 공용
-├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/, Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
+├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (Weapons·Relics·Supports — 아이템 종류별), Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/
 │  ├─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView

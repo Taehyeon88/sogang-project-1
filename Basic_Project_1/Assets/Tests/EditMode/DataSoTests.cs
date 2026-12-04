@@ -48,7 +48,7 @@ public class DataSoTests
     [Test]
     public void 무기는_직업과_방향별_공격_방식을_참조한다()
     {
-        foreach (string path in new[] { "Items/Sword.asset", "Items/Bow.asset", "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset" })
+        foreach (string path in new[] { "Items/Weapons/Sword.asset", "Items/Weapons/Bow.asset", "Items/Weapons/Spear.asset", "Items/Weapons/DualAxes.asset", "Items/Weapons/Saw.asset" })
         {
             WeaponItemSO weapon = Load<WeaponItemSO>(path);
             Assert.IsNotNull(weapon.UnitClass, path);
@@ -62,8 +62,8 @@ public class DataSoTests
     {
         foreach (string path in new[]
         {
-            "Items/Sword.asset", "Items/Bow.asset", "Items/RelicGift.asset", "Items/SupportBanner.asset",
-            "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset"
+            "Items/Weapons/Sword.asset", "Items/Weapons/Bow.asset", "Items/Relics/RelicGift.asset", "Items/Supports/SupportBanner.asset",
+            "Items/Weapons/Spear.asset", "Items/Weapons/DualAxes.asset", "Items/Weapons/Saw.asset"
         })
         {
             ItemDataSO item = Load<ItemDataSO>(path);
@@ -76,13 +76,13 @@ public class DataSoTests
     public void 아이템_모양_크기가_기획서_계획과_같다()
     {
         //아이템 모양은 사용자가 에디터에서 바꿨다: 검 7칸 十자, 활 7칸 C자, 기수 6칸, 창 1×5, 쌍도끼 십자 5칸, 톱 계단 6칸
-        Assert.AreEqual(new Vector2Int(3, 5), new ItemShape(Load<ItemDataSO>("Items/Sword.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(2, 5), new ItemShape(Load<ItemDataSO>("Items/Bow.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(2, 1), new ItemShape(Load<ItemDataSO>("Items/RelicGift.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(2, 4), new ItemShape(Load<ItemDataSO>("Items/SupportBanner.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(1, 5), new ItemShape(Load<ItemDataSO>("Items/Spear.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(3, 3), new ItemShape(Load<ItemDataSO>("Items/DualAxes.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(4, 3), new ItemShape(Load<ItemDataSO>("Items/Saw.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(3, 5), new ItemShape(Load<ItemDataSO>("Items/Weapons/Sword.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 5), new ItemShape(Load<ItemDataSO>("Items/Weapons/Bow.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 1), new ItemShape(Load<ItemDataSO>("Items/Relics/RelicGift.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 4), new ItemShape(Load<ItemDataSO>("Items/Supports/SupportBanner.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(1, 5), new ItemShape(Load<ItemDataSO>("Items/Weapons/Spear.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(3, 3), new ItemShape(Load<ItemDataSO>("Items/Weapons/DualAxes.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(4, 3), new ItemShape(Load<ItemDataSO>("Items/Weapons/Saw.asset").ShapeCells).GetSize(0));
     }
 
     [Test]
@@ -95,7 +95,7 @@ public class DataSoTests
         };
         foreach (string name in names)
         {
-            string path = $"Items/Relic{name}.asset";
+            string path = $"Items/Relics/Relic{name}.asset";
             RelicItemSO relic = Load<RelicItemSO>(path);
             Assert.GreaterOrEqual(relic.ShapeCells.Count, 2, path);
             Assert.Greater(relic.Markers.Count, 0, path);
@@ -106,23 +106,23 @@ public class DataSoTests
     [Test]
     public void 유물_시안의_조건이_기획서와_같다()
     {
-        RelicItemSO root = Load<RelicItemSO>("Items/RelicRoot.asset");
+        RelicItemSO root = Load<RelicItemSO>("Items/Relics/RelicRoot.asset");
         Assert.IsTrue(root.RotationLocked);
         Assert.AreEqual(RelicPlacementType.BOTTOM_ROW, root.Placement);
-        Assert.IsTrue(Load<RelicItemSO>("Items/RelicHarvest.asset").RotationLocked);
-        Assert.IsTrue(Load<RelicItemSO>("Items/RelicGift.asset").ExcludeFromBingo);
-        Assert.AreEqual(RelicConditionType.TOUCH_WALL, Load<RelicItemSO>("Items/RelicSeesaw.asset").Condition);
-        Assert.AreEqual(RelicConditionType.ISOLATED, Load<RelicItemSO>("Items/RelicHunt.asset").Condition);
+        Assert.IsTrue(Load<RelicItemSO>("Items/Relics/RelicHarvest.asset").RotationLocked);
+        Assert.IsTrue(Load<RelicItemSO>("Items/Relics/RelicGift.asset").ExcludeFromBingo);
+        Assert.AreEqual(RelicConditionType.TOUCH_WALL, Load<RelicItemSO>("Items/Relics/RelicSeesaw.asset").Condition);
+        Assert.AreEqual(RelicConditionType.ISOLATED, Load<RelicItemSO>("Items/Relics/RelicHunt.asset").Condition);
         foreach (string name in new[] { "Journey", "Ordeal", "Fence", "Bounty" })
         {
-            Assert.AreEqual(RelicConditionType.AVOID_WALL, Load<RelicItemSO>($"Items/Relic{name}.asset").Condition, name);
+            Assert.AreEqual(RelicConditionType.AVOID_WALL, Load<RelicItemSO>($"Items/Relics/Relic{name}.asset").Condition, name);
         }
     }
 
     [Test]
     public void 언약은_가운데_홈에_플러스_3이고_에픽이다()
     {
-        RelicItemSO relic = Load<RelicItemSO>("Items/RelicCovenant.asset");
+        RelicItemSO relic = Load<RelicItemSO>("Items/Relics/RelicCovenant.asset");
 
         Assert.AreEqual(RarityType.EPIC, relic.Rarity);
         Assert.AreEqual(5, relic.ShapeCells.Count);
@@ -135,9 +135,9 @@ public class DataSoTests
     [Test]
     public void 신규_무기_세_종은_각자_다른_직업을_가진다()
     {
-        WeaponItemSO spear = Load<WeaponItemSO>("Items/Spear.asset");
-        WeaponItemSO axes = Load<WeaponItemSO>("Items/DualAxes.asset");
-        WeaponItemSO saw = Load<WeaponItemSO>("Items/Saw.asset");
+        WeaponItemSO spear = Load<WeaponItemSO>("Items/Weapons/Spear.asset");
+        WeaponItemSO axes = Load<WeaponItemSO>("Items/Weapons/DualAxes.asset");
+        WeaponItemSO saw = Load<WeaponItemSO>("Items/Weapons/Saw.asset");
         UnitClassSO swordsman = Load<UnitClassSO>("Units/Swordsman.asset");
 
         foreach (WeaponItemSO weapon in new[] { spear, axes, saw })
@@ -216,7 +216,7 @@ public class DataSoTests
             TestDataSystem.Start(system);
 
             Assert.AreEqual(layout.Placements.Count, system.Current.Grid.Items.Count);
-            WeaponItemSO bow = Load<WeaponItemSO>("Items/Bow.asset");
+            WeaponItemSO bow = Load<WeaponItemSO>("Items/Weapons/Bow.asset");
             WeaponSynergy bowSynergy = null;
             foreach (WeaponSynergy weapon in system.Current.Synergy.Weapons)
             {
@@ -235,7 +235,7 @@ public class DataSoTests
     [Test]
     public void 기수는_이웃_범위에_공격력_공속_버프를_가진다()
     {
-        SupportItemSO banner = Load<SupportItemSO>("Items/SupportBanner.asset");
+        SupportItemSO banner = Load<SupportItemSO>("Items/Supports/SupportBanner.asset");
 
         Assert.AreEqual(SupportAreaType.ADJACENT, banner.Area);
         Assert.AreEqual(2, banner.Buffs.Count);

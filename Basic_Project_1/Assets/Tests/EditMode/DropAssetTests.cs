@@ -75,8 +75,8 @@ public class DropAssetTests
     {
         DropTableSO gen1 = Load<DropTableSO>("Drops/DropGen1.asset");
         DropTableSO gen2 = Load<DropTableSO>("Drops/DropGen2.asset");
-        string[] basic = { "Items/Sword.asset", "Items/Bow.asset", "Items/Spear.asset" };
-        string[] extra = { "Items/Saw.asset", "Items/DualAxes.asset" };
+        string[] basic = { "Items/Weapons/Sword.asset", "Items/Weapons/Bow.asset", "Items/Weapons/Spear.asset" };
+        string[] extra = { "Items/Weapons/Saw.asset", "Items/Weapons/DualAxes.asset" };
 
         foreach (string path in basic)
         {
