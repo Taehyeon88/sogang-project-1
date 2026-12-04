@@ -13,18 +13,19 @@
 - 회전 후 최소 x, y가 0이 되도록 이동(정규화)한다. 회전 0도 같은 방식으로 정규화한다.
 - 모양은 비어 있거나 중복 셀이 있으면 생성할 수 없다(`ArgumentException`).
 
-## 배치 판정 `Check(shape, position, rotation)`
+## 배치 판정 `Check(shape, position, rotation, data = null)`
 우선순위 순서:
 
 | 순서 | 조건 | 결과 |
 |---|---|---|
 | 1 | 점유 셀 중 격자 밖이 있음 | `OUT_OF_BOUNDS` |
 | 2 | 잠긴 칸과 겹침 | `LOCKED` |
-| 3 | 서로 다른 아이템 2개 이상과 겹침 | `OVERLAP` |
-| 4 | 정확히 아이템 1개와 겹침 | `REPLACE` (겹친 아이템 반환) |
-| 5 | 전부 빈칸 | `VALID` |
+| 3 | `data`가 유물이고 배치 조건(회전 불가·맨 아래 줄)을 어김 (F18) | `RULE_BLOCKED` |
+| 4 | 서로 다른 아이템 2개 이상과 겹침 | `OVERLAP` |
+| 5 | 정확히 아이템 1개와 겹침 | `REPLACE` (겹친 아이템 반환) |
+| 6 | 전부 빈칸 | `VALID` |
 
-- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`.
+- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`. 둘 다 같은 선택 인자 `data`를 받는다. `Place`/`Replace`는 `item.Data`를 넘긴다. `data`가 없으면 배치 조건을 보지 않는다.
 - 대기 슬롯이 가득 찬 경우의 교체 불가는 `InventorySystem`이 판단한다. `GridModel`은 대기 슬롯을 모른다.
 - 드래그 중 원래 자리를 비워 두는 처리는 `Clone()` 후 `Remove`한 복제본으로 판정한다.
 

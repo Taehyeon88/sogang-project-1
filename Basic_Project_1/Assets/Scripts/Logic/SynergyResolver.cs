@@ -66,6 +66,8 @@ public static class SynergyResolver
     private static void ApplyRelic(GridModel grid, PlacedItem relicItem, RelicItemSO relic,
         Dictionary<int, List<SynergyEffect>> effects, Dictionary<int, int> rawHeadcounts)
     {
+        if (!RelicRules.IsActive(grid, relicItem)) return;
+
         Dictionary<int, int> sums = new();
         Dictionary<int, int> counts = new();
         List<int> order = new();

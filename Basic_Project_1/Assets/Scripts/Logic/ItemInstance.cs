@@ -10,14 +10,14 @@ public class ItemInstance
     public int Exp { get; private set; }
     public int EnhanceLevel { get; private set; }
 
-    //level이 0 이하이면 세대 시작 레벨(세대가 없으면 1)
+    //level이 0 이하이면 세대 시작 레벨(세대가 없으면 1). 유물은 rarity를 무시하고 SO에 고정된 등급을 쓴다
     public ItemInstance(int id, ItemDataSO data, GenerationSO generation = null, RarityType rarity = RarityType.COMMON,
         int level = 0, int exp = 0)
     {
         Id = id;
         Data = data;
         Generation = generation;
-        Rarity = rarity;
+        Rarity = data is RelicItemSO relic ? relic.Rarity : rarity;
         Level = level > 0 ? level : generation != null ? generation.StartLevel : 1;
         Exp = exp;
     }

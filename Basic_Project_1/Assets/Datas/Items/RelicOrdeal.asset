@@ -10,22 +10,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 099ce420550d7ea4f81def34b7728986, type: 3}
-  m_Name: RelicFocus
+  m_Name: RelicOrdeal
   m_EditorClassIdentifier: Game::RelicItemSO
-  <Id>k__BackingField: relic_focus
-  <DisplayName>k__BackingField: "\uC9D1\uC911"
-  <Description>k__BackingField: "\uC778\uC6D0 +1 \uC138 \uCE78\uC758 \uD45C\uC2DD
-    (\uC784\uC2DC)"
-  <Rarity>k__BackingField: 2
+  <Id>k__BackingField: relic_ordeal
+  <DisplayName>k__BackingField: "\uC2DC\uB828"
+  <Description>k__BackingField: "\u16BB \uD574\uAE00 \xB7 \u16BE \uB2C8\uB4DC: \"\uC6B0\uBC15
+    \uB9DE\uC740 \uBC2D\uC5D0\uC11C \uBB34\uC5C7\uC774 \uD544\uC694\uD55C\uC9C0 \uC548\uB2E4\""
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
   - {x: 0, y: 1}
   <Icon>k__BackingField: {fileID: 0}
-  <TintColor>k__BackingField: {r: 0.6, g: 0.5, b: 1, a: 1}
   <Markers>k__BackingField:
   - <Offset>k__BackingField: {x: 1, y: 0}
-    <Value>k__BackingField: 1
+    <Value>k__BackingField: -1
   - <Offset>k__BackingField: {x: 1, y: 1}
-    <Value>k__BackingField: 1
+    <Value>k__BackingField: -1
   - <Offset>k__BackingField: {x: -1, y: 0}
     <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: -1, y: 1}
+    <Value>k__BackingField: 1
+  <Rarity>k__BackingField: 2
+  <Runes>k__BackingField: []
+  <RotationLocked>k__BackingField: 0
+  <Placement>k__BackingField: 0
+  <Condition>k__BackingField: 2
+  <ExcludeFromBingo>k__BackingField: 0

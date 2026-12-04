@@ -24,7 +24,7 @@
 - 지원 아이템 등급 가산 = `SupportItemSO.RarityBuffBonus`(같은 스탯 버프에 %p로 더하고, 없는 스탯이면 새 버프).
 - 추가 줄은 레벨에 따라 커지지 않는다. (결정 필요: 기획 "추가 수치도 레벨에 따라 함께 증가"의 식)
 - 등급 색은 `RarityTableSO.TileColor` 하나로 격자 타일·배치 미리보기·대기 슬롯·드랍 아이콘·팝업 머리말에 쓴다. 표가 없으면 흰색(격자는 `defaultItemColor`). `ItemDataSO.TintColor`·`Rarity`, `WeaponItemSO.GradeMultiplier`는 제거했다.
-- 등급은 추가 수치가 있는 아이템(줄이 있는 무기, 가산이 있는 지원)만 굴린다. 유물·그 외는 항상 일반.
+- 등급은 추가 수치가 있는 아이템(줄이 있는 무기, 가산이 있는 지원)만 굴린다. 그 외는 일반. **유물은 F18부터 굴리지 않고 `RelicItemSO.Rarity`에 고정된 등급**을 쓴다(`ItemInstance`가 SO 등급으로 덮어씀). 천장(pity)은 굴린 등급만 세므로 유물은 등급과 관계없이 일반으로 센다.
 
 ## 치명타
 - `UnitClassSO.CritChance`(기본 0%), `CritDamage`(기본 100 = 추가 +100%, 치명타 시 ×2). `UnitStats`·`CombatActor`가 그대로 가진다.

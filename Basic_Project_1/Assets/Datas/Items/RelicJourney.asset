@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099ce420550d7ea4f81def34b7728986, type: 3}
+  m_Name: RelicJourney
+  m_EditorClassIdentifier: Game::RelicItemSO
+  <Id>k__BackingField: relic_journey
+  <DisplayName>k__BackingField: "\uC5EC\uC815"
+  <Description>k__BackingField: "\u16B1 \uB77C\uB4DC \xB7 \u16D6 \uC5D0\uD750: \"\uB9D0
+    \uB4F1\uC5D0\uC11C \uBCF4\uB294 \uAE38\uC740 \uB298 \uC870\uAE08 \uBA40\uB2E4\""
+  <ShapeCells>k__BackingField:
+  - {x: 0, y: 0}
+  - {x: 1, y: 0}
+  <Icon>k__BackingField: {fileID: 0}
+  <Markers>k__BackingField:
+  - <Offset>k__BackingField: {x: 1, y: 1}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 2, y: 0}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: -1, y: 0}
+    <Value>k__BackingField: -1
+  <Rarity>k__BackingField: 0
+  <Runes>k__BackingField: []
+  <RotationLocked>k__BackingField: 0
+  <Placement>k__BackingField: 0
+  <Condition>k__BackingField: 2
+  <ExcludeFromBingo>k__BackingField: 0

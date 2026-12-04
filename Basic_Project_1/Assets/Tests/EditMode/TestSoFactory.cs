@@ -67,6 +67,21 @@ public static class TestSoFactory
         return so;
     }
 
+    //유물 등급·조건 설정(F18). 같은 SO를 돌려준다
+    public static RelicItemSO WithRules(RelicItemSO so, RarityType rarity = RarityType.COMMON, bool rotationLocked = false,
+        RelicPlacementType placement = RelicPlacementType.NONE, RelicConditionType condition = RelicConditionType.NONE,
+        bool excludeFromBingo = false)
+    {
+        SerializedObject obj = new(so);
+        obj.FindProperty("<Rarity>k__BackingField").intValue = (int)rarity;
+        obj.FindProperty("<RotationLocked>k__BackingField").boolValue = rotationLocked;
+        obj.FindProperty("<Placement>k__BackingField").intValue = (int)placement;
+        obj.FindProperty("<Condition>k__BackingField").intValue = (int)condition;
+        obj.FindProperty("<ExcludeFromBingo>k__BackingField").boolValue = excludeFromBingo;
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
     public static SupportItemSO Support(IList<Vector2Int> shape, SupportAreaType area, params (StatType stat, float percent)[] buffs)
     {
         SupportItemSO so = ScriptableObject.CreateInstance<SupportItemSO>();

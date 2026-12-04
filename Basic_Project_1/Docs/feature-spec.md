@@ -10,7 +10,7 @@
 | 02 | [02_drag_drop.md](feature-spec/02_drag_drop.md) | 집기·놓기·회전·취소, 미리보기 색(초록/빨강/주황 외곽선), 드래그 중 정보 표시 | `DragDropSystem`, `PlacementPreviewUI` | 5장 | F05, F06 | (구현됨: 교체·대기·휴지통 제외) |
 | 03 | [03_windows_pause.md](feature-spec/03_windows_pause.md) | 창 계층(전투→인벤토리→부속 패널), 패널 상태 복원(일시정지는 제거: 창을 열어도 전투 계속) | `WindowSystem` | 1.1, 4.3, 4.5 | F09 | (구현됨: 대기 패널 제외) |
 | 04 | 04_acquire_tray.md | 획득 큐, 자동 배치, 대기 슬롯 7칸+휴지통, 버리기 | `InventorySystem`, `AutoPlacer` | 4장 | F10a·F10b | (구현됨) |
-| 05 | [05_synergy.md](feature-spec/05_synergy.md) | 계산 순서, 유물 표식(인접), 지원 아이템, 인원 공식·상한·0명 무기, `SynergyResult` | `SynergyResolver` | 6.1~6.2, 7장 | F03, F14 | (구현됨: 빙고 제외) |
+| 05 | [05_synergy.md](feature-spec/05_synergy.md) | 계산 순서, 유물 표식(인접)·유물 등급·조건(F18), 지원 아이템, 인원 공식·상한·0명 무기, `SynergyResult` | `SynergyResolver`, `RelicRules` | 6.1~6.2, 7장, 별도 기획 「유물」 | F03, F14, F18 | (구현됨: 빙고 제외) |
 | 06 | [06_bingo.md](feature-spec/06_bingo.md) | 18줄 판정, 완성 줄 수별 전체 버프 | `BingoEvaluator`, `BingoRuleSO` | 7.4 | F04 | (구현됨) |
 | 07 | [07_squad_unit.md](feature-spec/07_squad_unit.md) | 부대 재구성(스폰·제거·스탯 갱신), 유닛 표시, 발광 | `SquadSystem`, `UnitView` | 6.3~6.4, 8.2 | F08 | (일부 구현됨: F08 범위, 부대 패널은 F09) |
 | 08 | 08_battle.md | 웨이브 상태 머신, 타깃팅·이동, 공격 방식 5종, 피해 계산, 허수아비 | `BattleSystem`, `DamageCalculator`, `EnemyView`, `StatsSystem` | 8장 | F07, F13, F14 | (일부 구현됨: F07·F13 범위, 공격 방식 5종은 F14) |

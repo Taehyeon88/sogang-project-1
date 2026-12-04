@@ -75,7 +75,7 @@ public class InventorySystem : Singleton<InventorySystem>
 
             ItemInstance item = spec.ToInstance(nextInstanceId++);
             ItemShape shape = new(item.Data.ShapeCells);
-            if (AutoPlacer.TryFind(grid, shape, out AutoPlacement placement))
+            if (AutoPlacer.TryFind(grid, shape, out AutoPlacement placement, item.Data))
             {
                 PlacedItem placed = new(item.Id, shape, placement.Position, placement.Rotation, item);
                 grid.Place(placed);
@@ -105,7 +105,7 @@ public class InventorySystem : Singleton<InventorySystem>
         PlacedItem removed = grid.Remove(instanceId);
         if (removed == null) return false;
 
-        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation);
+        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation, removed.Data);
         if (check.Type != PlaceCheckType.VALID)
         {
             grid.Place(removed);
@@ -128,7 +128,7 @@ public class InventorySystem : Singleton<InventorySystem>
         PlacedItem removed = grid.Remove(instanceId);
         if (removed == null) return false;
 
-        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation);
+        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation, removed.Data);
         if (check.Type != PlaceCheckType.REPLACE || check.Overlapped.Data == null)
         {
             grid.Place(removed);
@@ -150,7 +150,7 @@ public class InventorySystem : Singleton<InventorySystem>
         if (item == null || item.Data.ShapeCells.Count == 0) return false;
 
         ItemShape shape = new(item.Data.ShapeCells);
-        PlaceCheckResult check = grid.Check(shape, position, rotation);
+        PlaceCheckResult check = grid.Check(shape, position, rotation, item.Data);
         if (check.Type == PlaceCheckType.VALID)
         {
             tray.Remove(slotIndex);

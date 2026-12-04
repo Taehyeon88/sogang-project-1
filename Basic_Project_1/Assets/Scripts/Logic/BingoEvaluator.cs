@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//빙고 판정기. 가로·세로·대각선 중 모든 셀이 점유/잠김인 줄을 찾고, 줄 수에 맞는 전체 % 버프를 계산한다.
+//빙고 판정기. 가로·세로·대각선 중 모든 셀이 점유/잠김인 줄을 찾고(빙고 제외 유물 칸은 빈칸으로 본다), 줄 수에 맞는 전체 % 버프를 계산한다.
 public static class BingoEvaluator
 {
     //Publics
@@ -85,6 +85,7 @@ public static class BingoEvaluator
         foreach (Vector2Int cell in cells)
         {
             if (!grid.IsOccupied(cell) && !grid.IsLocked(cell)) return;
+            if (RelicRules.IsExcludedFromBingo(grid, cell)) return;
         }
         result.Add(new BingoLine(type, index, cells));
     }

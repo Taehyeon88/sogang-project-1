@@ -201,6 +201,18 @@ public class DropRollerTests
         Assert.AreEqual(16, result.PityCounter);
     }
 
+    [Test]
+    public void 유물은_SO에_고정된_등급으로_나오고_천장은_굴리지_않은_일반으로_센다()
+    {
+        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(cell1), RarityType.EPIC);
+        DropTableSO table = TestSoFactory.DropTable(1f, 1, new float[] { 0f, 1f, 0f }, rarityWeights, relic);
+
+        DropRollResult result = DropRoller.Roll(table, Context(pity: 3), rules, true, Seq());
+
+        Assert.AreEqual(RarityType.EPIC, result.Items[0].Rarity);
+        Assert.AreEqual(4, result.PityCounter);
+    }
+
     //드랍 세대
     [Test]
     public void 드랍_세대는_무기에만_붙는다()

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//드랍 굴림기(순수 함수). 드랍 여부(연속 미드랍만큼 확률 상승) → 종류 → 아이템 → 등급 순으로 굴리고, 종류 보정·천장·연속 방지·풀 대체를 적용한다. 등급은 추가 수치가 있는 아이템만 굴리며(나머지는 일반), 무기에는 현재 드랍 세대를 붙인다. 난수는 주입(0 이상 1 미만)받는다.
+//드랍 굴림기(순수 함수). 드랍 여부(연속 미드랍만큼 확률 상승) → 종류 → 아이템 → 등급 순으로 굴리고, 종류 보정·천장·연속 방지·풀 대체를 적용한다. 등급은 추가 수치가 있는 아이템만 굴리며(유물은 SO 고정 등급, 나머지는 일반. 천장은 굴린 등급만 센다), 무기에는 현재 드랍 세대를 붙인다. 난수는 주입(0 이상 1 미만)받는다.
 public static class DropRoller
 {
     private const int CATEGORY_COUNT = 3;
@@ -33,7 +33,8 @@ public static class DropRoller
             }
 
             RarityType rarity = RarityLookup.CanHaveRarity(item) ? RollRarity(table, pityActive, rng) : RarityType.COMMON;
-            items.Add(new ItemSpec(item, context.Generation, rarity));
+            RarityType fixedRarity = item is RelicItemSO relic ? relic.Rarity : rarity;
+            items.Add(new ItemSpec(item, context.Generation, fixedRarity));
             previous = item;
             pity = rarity >= RarityType.RARE ? 0 : pity + 1;
         }

@@ -10,17 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 099ce420550d7ea4f81def34b7728986, type: 3}
-  m_Name: RelicSpark
+  m_Name: RelicEmber
   m_EditorClassIdentifier: Game::RelicItemSO
-  <Id>k__BackingField: relic_spark
+  <Id>k__BackingField: relic_ember
   <DisplayName>k__BackingField: "\uBD88\uC528"
-  <Description>k__BackingField: "\uC778\uC6D0 +1 \uD55C \uCE78\uC758 \uD45C\uC2DD
-    (\uC784\uC2DC)"
-  <Rarity>k__BackingField: 0
+  <Description>k__BackingField: "\u16B3 \uCF04: \"\uC791\uC740 \uBD88\uC774\uB77C\uB3C4
+    \uD55C \uAC78\uC74C \uC55E\uC740 \uBE44\uCD98\uB2E4\""
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
+  - {x: 0, y: 1}
   <Icon>k__BackingField: {fileID: 0}
-  <TintColor>k__BackingField: {r: 1, g: 0.5, b: 0.3, a: 1}
   <Markers>k__BackingField:
-  - <Offset>k__BackingField: {x: 1, y: 0}
+  - <Offset>k__BackingField: {x: 0, y: 2}
     <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 0, y: -1}
+    <Value>k__BackingField: -1
+  <Rarity>k__BackingField: 0
+  <Runes>k__BackingField: []
+  <RotationLocked>k__BackingField: 0
+  <Placement>k__BackingField: 0
+  <Condition>k__BackingField: 0
+  <ExcludeFromBingo>k__BackingField: 0

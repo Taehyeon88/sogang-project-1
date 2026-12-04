@@ -14,21 +14,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::RelicItemSO
   <Id>k__BackingField: relic_bounty
   <DisplayName>k__BackingField: "\uD48D\uC694"
-  <Description>k__BackingField: "\uC778\uC6D0 +1 \uB124 \uCE78\uC758 \uD45C\uC2DD
-    (\uC784\uC2DC)"
-  <Rarity>k__BackingField: 3
+  <Description>k__BackingField: "\u16A0 \uD398\uC624 \xB7 \u16DD \uC789 \xB7 \u16E1
+    \uC774\uC624\uB974: \"\uC7AC\uBB3C\uACFC \uC528\uC557\uC774 \uAC15\uC744 \uB530\uB77C
+    \uD758\uB7EC\uB4E0\uB2E4\""
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
+  - {x: 1, y: 0}
   - {x: 0, y: 1}
-  - {x: 0, y: 2}
+  - {x: 1, y: 1}
   <Icon>k__BackingField: {fileID: 0}
-  <TintColor>k__BackingField: {r: 1, g: 0.85, b: 0.4, a: 1}
   <Markers>k__BackingField:
-  - <Offset>k__BackingField: {x: 1, y: 0}
-    <Value>k__BackingField: 1
-  - <Offset>k__BackingField: {x: 1, y: 1}
+  - <Offset>k__BackingField: {x: 0, y: 2}
     <Value>k__BackingField: 1
   - <Offset>k__BackingField: {x: 1, y: 2}
     <Value>k__BackingField: 1
-  - <Offset>k__BackingField: {x: -1, y: 1}
+  - <Offset>k__BackingField: {x: 2, y: 0}
     <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 2, y: 1}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 0, y: -1}
+    <Value>k__BackingField: -1
+  - <Offset>k__BackingField: {x: 1, y: -1}
+    <Value>k__BackingField: -1
+  - <Offset>k__BackingField: {x: -1, y: 0}
+    <Value>k__BackingField: -1
+  - <Offset>k__BackingField: {x: -1, y: 1}
+    <Value>k__BackingField: -1
+  <Rarity>k__BackingField: 4
+  <Runes>k__BackingField: []
+  <RotationLocked>k__BackingField: 0
+  <Placement>k__BackingField: 0
+  <Condition>k__BackingField: 2
+  <ExcludeFromBingo>k__BackingField: 0

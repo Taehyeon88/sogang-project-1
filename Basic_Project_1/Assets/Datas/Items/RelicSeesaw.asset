@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099ce420550d7ea4f81def34b7728986, type: 3}
+  m_Name: RelicSeesaw
+  m_EditorClassIdentifier: Game::RelicItemSO
+  <Id>k__BackingField: relic_seesaw
+  <DisplayName>k__BackingField: "\uC2DC\uC18C"
+  <Description>k__BackingField: "\u16E0 \uC5D0\uC544\uB974 \xB7 \u16CF \uD2F0\uB974:
+    \"\uD55C\uCABD\uC774 \uD759\uC5D0 \uB2FF\uC544\uC57C \uB2E4\uB978 \uCABD\uC774
+    \uD558\uB298\uC744 \uBCF8\uB2E4\""
+  <ShapeCells>k__BackingField:
+  - {x: 0, y: 0}
+  - {x: 1, y: 0}
+  <Icon>k__BackingField: {fileID: 0}
+  <Markers>k__BackingField:
+  - <Offset>k__BackingField: {x: 0, y: 1}
+    <Value>k__BackingField: -2
+  - <Offset>k__BackingField: {x: 1, y: 1}
+    <Value>k__BackingField: 2
+  <Rarity>k__BackingField: 0
+  <Runes>k__BackingField: []
+  <RotationLocked>k__BackingField: 0
+  <Placement>k__BackingField: 0
+  <Condition>k__BackingField: 1
+  <ExcludeFromBingo>k__BackingField: 0

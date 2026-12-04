@@ -38,6 +38,7 @@ public static class PopupContentBuilder
             case RelicItemSO relic:
                 AddSpacer(lines);
                 lines.Add(new PopupLine(PopupLineType.INFO, DescribeMarkers(relic)));
+                AddRelicConditions(lines, relic);
                 AddTrayNotice(lines);
                 break;
             case SupportItemSO support:
@@ -213,13 +214,17 @@ public static class PopupContentBuilder
     {
         AddSpacer(lines);
         lines.Add(new PopupLine(PopupLineType.INFO, DescribeMarkers(relic)));
+        AddRelicConditions(lines, relic);
+
+        bool active = RelicRules.IsActive(snapshot.Grid, item);
+        if (!active) lines.Add(new PopupLine(PopupLineType.NEGATIVE, "발동 조건 불충족 → 표식 무효"));
 
         foreach (RelicMarker marker in relic.Markers)
         {
             Vector2Int cell = item.Position + item.Shape.TransformCell(marker.Offset, item.Rotation);
             PlacedItem target = snapshot.Grid.GetItemAt(cell);
             string value = Signed(marker.Value);
-            if (target != null && target.Data is WeaponItemSO)
+            if (active && target != null && target.Data is WeaponItemSO)
             {
                 lines.Add(new PopupLine(GetSignType(marker.Value), $"표식 {value} → {GetName(target.Data)} 인원 {value}"));
             }
@@ -267,6 +272,22 @@ public static class PopupContentBuilder
             buffs.Add($"{GetStatName(buff.Stat)} {Signed(buff.Percent)}%");
         }
         lines.Add(new PopupLine(PopupLineType.INFO, $"범위: {area} · {string.Join(", ", buffs)}"));
+    }
+
+    //유물 조건 한 줄(없으면 생략)
+    private static void AddRelicConditions(List<PopupLine> lines, RelicItemSO relic)
+    {
+        List<string> conditions = new();
+        if (relic.RotationLocked) conditions.Add("회전 불가");
+        if (relic.Placement == RelicPlacementType.BOTTOM_ROW) conditions.Add("맨 아래 줄에만 배치");
+        switch (relic.Condition)
+        {
+            case RelicConditionType.TOUCH_WALL: conditions.Add("벽에 닿아야 발동"); break;
+            case RelicConditionType.AVOID_WALL: conditions.Add("벽에 닿으면 무효"); break;
+            case RelicConditionType.ISOLATED: conditions.Add("주변 8칸에 다른 유물이 있으면 무효"); break;
+        }
+        if (relic.ExcludeFromBingo) conditions.Add("빙고에 포함되지 않음");
+        if (conditions.Count > 0) lines.Add(new PopupLine(PopupLineType.INFO, $"조건: {string.Join(", ", conditions)}"));
     }
 
     private static string DescribeMarkers(RelicItemSO relic)

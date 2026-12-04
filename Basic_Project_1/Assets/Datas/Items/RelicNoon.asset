@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099ce420550d7ea4f81def34b7728986, type: 3}
+  m_Name: RelicNoon
+  m_EditorClassIdentifier: Game::RelicItemSO
+  <Id>k__BackingField: relic_noon
+  <DisplayName>k__BackingField: "\uC815\uC624"
+  <Description>k__BackingField: "\u16DE \uB300\uADF8 \xB7 \u16D7 \uB9CC: \"\uB0AE\uC774
+    \uC0AC\uB78C\uC758 \uACC1\uC744 \uBE44\uCD94\uB2C8, \uBA38\uB9AC \uC704\uC640
+    \uBC1C\uBC11\uC5D4 \uADF8\uB9BC\uC790\uAC00 \uC9C0\uB9AC\uB77C\""
+  <ShapeCells>k__BackingField:
+  - {x: 0, y: 0}
+  - {x: 0, y: 1}
+  <Icon>k__BackingField: {fileID: 0}
+  <Markers>k__BackingField:
+  - <Offset>k__BackingField: {x: 0, y: 2}
+    <Value>k__BackingField: -1
+  - <Offset>k__BackingField: {x: 0, y: 3}
+    <Value>k__BackingField: -1
+  - <Offset>k__BackingField: {x: 0, y: -1}
+    <Value>k__BackingField: -1
+  - <Offset>k__BackingField: {x: 0, y: -2}
+    <Value>k__BackingField: -1
+  - <Offset>k__BackingField: {x: -1, y: 0}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 1, y: 0}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: -1, y: 1}
+    <Value>k__BackingField: 1
+  - <Offset>k__BackingField: {x: 1, y: 1}
+    <Value>k__BackingField: 1
+  <Rarity>k__BackingField: 2
+  <Runes>k__BackingField: []
+  <RotationLocked>k__BackingField: 0
+  <Placement>k__BackingField: 0
+  <Condition>k__BackingField: 0
+  <ExcludeFromBingo>k__BackingField: 0

@@ -41,7 +41,8 @@
 | `ItemInstance`, `ItemSpec` | 아이템 개체(ID·SO·세대·등급·레벨·경험치, 격자↔대기에서 유지) / 획득 요청(ID 없음, `InventorySystem`이 발급) |
 | `PlacedItem` | 아이템 개체(`Item`) + 위치 + 회전, `InstanceId` = 개체 ID |
 | `ItemStatCalculator`, `ItemLevelCurve`, `ItemLeveling` | 개체 기본 스탯(곡선 공격력·등급 줄), 성장 곡선, 경험치·레벨업 |
-| `AutoPlacer` | 빈칸에만 배치(회전 0→270°, 왼쪽 아래부터 행 우선) |
+| `AutoPlacer` | 빈칸에만 배치(회전 0→270°, 왼쪽 아래부터 행 우선, 유물 배치 조건 준수) |
+| `RelicRules` | 유물 배치 조건(회전 불가·맨 아래 줄), 발동 조건(벽 필수·벽 금지·주변 8칸 고립), 빙고 제외 칸 판정 (F18) |
 | `SynergyResolver` | 격자 → 무기별 `SynergyResult`(인원, 최종 스탯, 효과 목록(출처·스탯·값)) |
 | `BingoEvaluator` | 18줄 판정, 완성 줄 수 → 전체 버프 |
 | `LayoutCalculator` | 배치 계산 단일 진입점: 격자 → `BingoEvaluator` → `SynergyResolver`(빙고 버프·희귀도 포함) → `LayoutSnapshot`. 실제 격자(`InventorySystem`)와 드래그 미리보기(`DragSession`)가 같이 쓴다 |

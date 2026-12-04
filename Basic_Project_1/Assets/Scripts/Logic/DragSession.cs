@@ -79,8 +79,10 @@ public class DragSession
         return new DragSession(item, Source, SlotIndex, Rotation, grabbedBaseCell, grid, snapshot.Synergy);
     }
 
+    //회전 불가 유물은 돌지 않는다
     public void Rotate()
     {
+        if (Original.Data is RelicItemSO relic && relic.RotationLocked) return;
         Rotation = ItemShape.NormalizeRotation(Rotation + 1);
     }
 
@@ -97,7 +99,7 @@ public class DragSession
     {
         Vector2Int position = GetPosition(cursorCell);
         PlacedItem candidate = new(Original.InstanceId, Original.Shape, position, Rotation, Original.Item);
-        PlaceCheckResult check = gridWithoutItem.Check(Original.Shape, position, Rotation);
+        PlaceCheckResult check = gridWithoutItem.Check(Original.Shape, position, Rotation, Original.Data);
         List<MarkerPreview> markers = BuildMarkers(candidate);
         bool fromTray = Source == DragSourceType.TRAY;
 
@@ -185,11 +187,12 @@ public class DragSession
         List<MarkerPreview> markers = new();
         if (!(candidate.Data is RelicItemSO relic)) return markers;
 
+        bool active = RelicRules.IsActive(gridWithoutItem, candidate);
         foreach (RelicMarker marker in relic.Markers)
         {
             Vector2Int cell = candidate.Position + candidate.Shape.TransformCell(marker.Offset, candidate.Rotation);
             PlacedItem target = gridWithoutItem.GetItemAt(cell);
-            markers.Add(new MarkerPreview(cell, marker.Value, target != null && target.Data is WeaponItemSO));
+            markers.Add(new MarkerPreview(cell, marker.Value, active && target != null && target.Data is WeaponItemSO));
         }
         return markers;
     }

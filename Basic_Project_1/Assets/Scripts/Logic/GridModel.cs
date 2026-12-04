@@ -59,7 +59,8 @@ public class GridModel
         return items[cells[cell.x, cell.y]];
     }
 
-    public PlaceCheckResult Check(ItemShape shape, Vector2Int position, int rotation)
+    //data가 유물이면 배치 조건(회전 불가·맨 아래 줄)도 검사한다
+    public PlaceCheckResult Check(ItemShape shape, Vector2Int position, int rotation, ItemDataSO data = null)
     {
         Vector2Int[] occupied = shape.GetCells(rotation);
         for (int i = 0; i < occupied.Length; i++)
@@ -77,6 +78,8 @@ public class GridModel
             if (locked[cell.x, cell.y]) return new PlaceCheckResult(PlaceCheckType.LOCKED);
         }
 
+        if (!RelicRules.IsPlacementAllowed(data, occupied, rotation)) return new PlaceCheckResult(PlaceCheckType.RULE_BLOCKED);
+
         PlacedItem overlapped = null;
         foreach (Vector2Int cell in occupied)
         {
@@ -92,20 +95,20 @@ public class GridModel
         return new PlaceCheckResult(PlaceCheckType.VALID);
     }
 
-    public bool CanPlace(ItemShape shape, Vector2Int position, int rotation)
+    public bool CanPlace(ItemShape shape, Vector2Int position, int rotation, ItemDataSO data = null)
     {
-        return Check(shape, position, rotation).Type == PlaceCheckType.VALID;
+        return Check(shape, position, rotation, data).Type == PlaceCheckType.VALID;
     }
 
-    public bool CanReplace(ItemShape shape, Vector2Int position, int rotation)
+    public bool CanReplace(ItemShape shape, Vector2Int position, int rotation, ItemDataSO data = null)
     {
-        return Check(shape, position, rotation).Type == PlaceCheckType.REPLACE;
+        return Check(shape, position, rotation, data).Type == PlaceCheckType.REPLACE;
     }
 
     public bool Place(PlacedItem item)
     {
         if (items.ContainsKey(item.InstanceId)) return false;
-        if (!CanPlace(item.Shape, item.Position, item.Rotation)) return false;
+        if (!CanPlace(item.Shape, item.Position, item.Rotation, item.Data)) return false;
 
         Put(item);
         return true;
@@ -115,7 +118,7 @@ public class GridModel
     {
         if (items.ContainsKey(item.InstanceId)) return null;
 
-        PlaceCheckResult result = Check(item.Shape, item.Position, item.Rotation);
+        PlaceCheckResult result = Check(item.Shape, item.Position, item.Rotation, item.Data);
         if (result.Type != PlaceCheckType.REPLACE) return null;
 
         PlacedItem removed = Remove(result.Overlapped.InstanceId);

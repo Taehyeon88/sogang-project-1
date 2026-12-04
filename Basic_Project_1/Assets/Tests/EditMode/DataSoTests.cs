@@ -62,7 +62,7 @@ public class DataSoTests
     {
         foreach (string path in new[]
         {
-            "Items/Sword.asset", "Items/Bow.asset", "Items/RelicNurture.asset", "Items/SupportBanner.asset",
+            "Items/Sword.asset", "Items/Bow.asset", "Items/RelicGift.asset", "Items/SupportBanner.asset",
             "Items/Spear.asset", "Items/DualAxes.asset", "Items/Saw.asset"
         })
         {
@@ -78,7 +78,7 @@ public class DataSoTests
         //아이템 모양은 사용자가 에디터에서 바꿨다: 검 7칸 十자, 활 7칸 C자, 기수 6칸, 창 1×5, 쌍도끼 십자 5칸, 톱 계단 6칸
         Assert.AreEqual(new Vector2Int(3, 5), new ItemShape(Load<ItemDataSO>("Items/Sword.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(2, 5), new ItemShape(Load<ItemDataSO>("Items/Bow.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(1, 2), new ItemShape(Load<ItemDataSO>("Items/RelicNurture.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 1), new ItemShape(Load<ItemDataSO>("Items/RelicGift.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(2, 4), new ItemShape(Load<ItemDataSO>("Items/SupportBanner.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(1, 5), new ItemShape(Load<ItemDataSO>("Items/Spear.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(3, 3), new ItemShape(Load<ItemDataSO>("Items/DualAxes.asset").ShapeCells).GetSize(0));
@@ -86,18 +86,49 @@ public class DataSoTests
     }
 
     [Test]
-    public void 양육은_표식_여섯_개이고_모두_플러스_1이다()
+    public void 유물_시안_15종은_2칸_이상이고_등급이_일반_희귀_에픽_중_하나다()
     {
-        RelicItemSO relic = Load<RelicItemSO>("Items/RelicNurture.asset");
-
-        Assert.AreEqual(6, relic.Markers.Count);
-        int sum = 0;
-        foreach (RelicMarker marker in relic.Markers)
+        string[] names =
         {
-            Assert.AreEqual(1, marker.Value);
-            sum += marker.Value;
+            "Ember", "Ice", "Gift", "Journey", "Harvest", "Seesaw", "Ordeal", "Rainbow", "Fence", "Root", "Wager", "Noon",
+            "Hunt", "Bounty", "Covenant"
+        };
+        foreach (string name in names)
+        {
+            string path = $"Items/Relic{name}.asset";
+            RelicItemSO relic = Load<RelicItemSO>(path);
+            Assert.GreaterOrEqual(relic.ShapeCells.Count, 2, path);
+            Assert.Greater(relic.Markers.Count, 0, path);
+            CollectionAssert.Contains(new[] { RarityType.COMMON, RarityType.RARE, RarityType.EPIC }, relic.Rarity, path);
         }
-        Assert.AreEqual(6, sum);
+    }
+
+    [Test]
+    public void 유물_시안의_조건이_기획서와_같다()
+    {
+        RelicItemSO root = Load<RelicItemSO>("Items/RelicRoot.asset");
+        Assert.IsTrue(root.RotationLocked);
+        Assert.AreEqual(RelicPlacementType.BOTTOM_ROW, root.Placement);
+        Assert.IsTrue(Load<RelicItemSO>("Items/RelicHarvest.asset").RotationLocked);
+        Assert.IsTrue(Load<RelicItemSO>("Items/RelicGift.asset").ExcludeFromBingo);
+        Assert.AreEqual(RelicConditionType.TOUCH_WALL, Load<RelicItemSO>("Items/RelicSeesaw.asset").Condition);
+        Assert.AreEqual(RelicConditionType.ISOLATED, Load<RelicItemSO>("Items/RelicHunt.asset").Condition);
+        foreach (string name in new[] { "Journey", "Ordeal", "Fence", "Bounty" })
+        {
+            Assert.AreEqual(RelicConditionType.AVOID_WALL, Load<RelicItemSO>($"Items/Relic{name}.asset").Condition, name);
+        }
+    }
+
+    [Test]
+    public void 언약은_가운데_홈에_플러스_3이고_에픽이다()
+    {
+        RelicItemSO relic = Load<RelicItemSO>("Items/RelicCovenant.asset");
+
+        Assert.AreEqual(RarityType.EPIC, relic.Rarity);
+        Assert.AreEqual(5, relic.ShapeCells.Count);
+        Assert.AreEqual(new Vector2Int(1, 1), relic.Markers[0].Offset);
+        Assert.AreEqual(3, relic.Markers[0].Value);
+        Assert.IsFalse(relic.ShapeCells.Contains(new Vector2Int(1, 1)));
     }
 
     //신규 무기·직업 (톱·쌍도끼·창)

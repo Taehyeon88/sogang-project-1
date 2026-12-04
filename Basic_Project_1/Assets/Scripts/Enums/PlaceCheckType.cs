@@ -4,5 +4,6 @@ public enum PlaceCheckType
     OUT_OF_BOUNDS,
     LOCKED,
     OVERLAP,
-    REPLACE
+    REPLACE,
+    RULE_BLOCKED
 }
