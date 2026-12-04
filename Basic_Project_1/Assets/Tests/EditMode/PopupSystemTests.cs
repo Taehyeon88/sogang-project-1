@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//F12 PopupSystem 검증. 호버 지연 후 표시, 대상 변경 시 타이머 리셋, 우클릭 고정·대체·해제, 드래그·창 닫힘 처리, 레이아웃 변경 시 내용 갱신, 대기 슬롯 팝업을 확인한다.
+//F12 PopupSystem 검증. 호버 지연 후 표시, 대상 변경 시 타이머 리셋, 드래그·창 닫힘 처리, 레이아웃 변경 시 내용 갱신, 대기 슬롯 팝업을 확인한다.
 public class PopupSystemTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -18,7 +18,6 @@ public class PopupSystemTests
     private HighlightSystem highlight;
     private PopupSystem popupSystem;
     private ItemPopupUI hoverPopup;
-    private ItemPopupUI pinnedPopup;
 
     [SetUp]
     public void SetUp()
@@ -55,7 +54,6 @@ public class PopupSystemTests
         highlight = highlightObject.AddComponent<HighlightSystem>();
 
         hoverPopup = MakePopup("HoverPopup");
-        pinnedPopup = MakePopup("PinnedPopup");
 
         GameObject popupObject = new("PopupSystemTest");
         created.Add(popupObject);
@@ -66,7 +64,6 @@ public class PopupSystemTests
         popupSo.FindProperty("dragDrop").objectReferenceValue = drag;
         popupSo.FindProperty("window").objectReferenceValue = window;
         popupSo.FindProperty("hoverPopup").objectReferenceValue = hoverPopup;
-        popupSo.FindProperty("pinnedPopup").objectReferenceValue = pinnedPopup;
         popupSo.ApplyModifiedPropertiesWithoutUndo();
         TestLifecycle.Enable(popupSystem);
     }
@@ -174,123 +171,51 @@ public class PopupSystemTests
         StringAssert.Contains("활", hoverPopup.BodyText);
     }
 
-    //고정
-    [Test]
-    public void 우클릭하면_호버_팝업이_고정되고_호버_팝업은_사라진다()
-    {
-        highlight.SetHover(HoverTarget.GridItem(1, rect));
-        popupSystem.Tick(0.4f);
-
-        popupSystem.OnRightClick();
-
-        Assert.IsTrue(popupSystem.IsPinned);
-        Assert.IsTrue(pinnedPopup.IsPinned);
-        StringAssert.Contains("(고정)", pinnedPopup.BodyText);
-        Assert.IsFalse(hoverPopup.IsVisible);
-    }
-
-    [Test]
-    public void 고정한_뒤_다른_아이템을_호버하면_두_팝업이_동시에_뜬다()
-    {
-        highlight.SetHover(HoverTarget.GridItem(1, rect));
-        popupSystem.Tick(0.4f);
-        popupSystem.OnRightClick();
-
-        highlight.SetHover(HoverTarget.GridItem(2, rect));
-        popupSystem.Tick(0.4f);
-
-        Assert.IsTrue(pinnedPopup.IsVisible);
-        Assert.IsTrue(hoverPopup.IsVisible);
-        StringAssert.Contains("활", pinnedPopup.BodyText);
-        StringAssert.Contains("양육", hoverPopup.BodyText);
-    }
-
-    [Test]
-    public void 새로_고정하면_이전_고정이_대체된다()
-    {
-        highlight.SetHover(HoverTarget.GridItem(1, rect));
-        popupSystem.Tick(0.4f);
-        popupSystem.OnRightClick();
-        highlight.SetHover(HoverTarget.GridItem(2, rect));
-        popupSystem.Tick(0.4f);
-
-        popupSystem.OnRightClick();
-
-        StringAssert.Contains("양육", pinnedPopup.BodyText);
-        Assert.AreEqual(2, popupSystem.PinnedTarget.InstanceId);
-    }
-
-    [Test]
-    public void 호버_팝업이_없을_때_우클릭하면_고정이_해제된다()
-    {
-        highlight.SetHover(HoverTarget.GridItem(1, rect));
-        popupSystem.Tick(0.4f);
-        popupSystem.OnRightClick();
-        highlight.SetHover(HoverTarget.None);
-
-        popupSystem.OnRightClick();
-
-        Assert.IsFalse(popupSystem.IsPinned);
-        Assert.IsFalse(pinnedPopup.IsVisible);
-    }
-
     //숨김·갱신
     [Test]
-    public void 드래그를_시작하면_호버_팝업은_숨겨지고_고정은_유지된다()
+    public void 드래그를_시작하면_호버_팝업이_숨겨진다()
     {
-        highlight.SetHover(HoverTarget.GridItem(1, rect));
-        popupSystem.Tick(0.4f);
-        popupSystem.OnRightClick();
         highlight.SetHover(HoverTarget.GridItem(2, rect));
         popupSystem.Tick(0.4f);
 
         drag.BeginDrag(new Vector2Int(6, 6));
 
         Assert.IsFalse(hoverPopup.IsVisible);
-        Assert.IsTrue(pinnedPopup.IsVisible);
     }
 
     [Test]
-    public void 창을_닫으면_호버와_고정_팝업이_모두_닫힌다()
+    public void 창을_닫으면_호버_팝업이_닫힌다()
     {
         window.OpenInventory();
         highlight.SetHover(HoverTarget.GridItem(1, rect));
-        popupSystem.Tick(0.4f);
-        popupSystem.OnRightClick();
-        highlight.SetHover(HoverTarget.GridItem(2, rect));
         popupSystem.Tick(0.4f);
 
         window.CloseInventory();
 
         Assert.IsFalse(hoverPopup.IsVisible);
-        Assert.IsFalse(pinnedPopup.IsVisible);
-        Assert.IsFalse(popupSystem.IsPinned);
     }
 
     [Test]
-    public void 레이아웃이_바뀌면_고정_팝업의_내용이_다시_만들어진다()
+    public void 레이아웃이_바뀌면_호버_팝업의_내용이_다시_만들어진다()
     {
         highlight.SetHover(HoverTarget.GridItem(1, rect));
         popupSystem.Tick(0.4f);
-        popupSystem.OnRightClick();
-        StringAssert.Contains("부대원 1명 활성화", pinnedPopup.BodyText);
+        StringAssert.Contains("부대원 1명 활성화", hoverPopup.BodyText);
 
         inventory.TryMove(2, new Vector2Int(2, 3), 0);
 
-        StringAssert.Contains("부대원 3명 활성화", pinnedPopup.BodyText);
+        StringAssert.Contains("부대원 3명 활성화", hoverPopup.BodyText);
     }
 
     [Test]
-    public void 대상_아이템이_사라지면_고정_팝업이_닫힌다()
+    public void 대상_아이템이_사라지면_호버_팝업이_닫힌다()
     {
         highlight.SetHover(HoverTarget.GridItem(2, rect));
         popupSystem.Tick(0.4f);
-        popupSystem.OnRightClick();
 
         inventory.DiscardFromGrid(2);
 
-        Assert.IsFalse(pinnedPopup.IsVisible);
-        Assert.IsFalse(popupSystem.IsPinned);
+        Assert.IsFalse(hoverPopup.IsVisible);
     }
 
     [Test]

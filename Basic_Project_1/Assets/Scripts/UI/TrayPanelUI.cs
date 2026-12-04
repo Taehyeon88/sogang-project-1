@@ -91,7 +91,7 @@ public class TrayPanelUI : MonoBehaviour
         {
             ItemInstance item = slots[i];
             slotImages[i].color = item != null ? GetItemColor(item) : emptySlotColor;
-            slotTexts[i].text = item != null ? GetItemName(item.Data) : string.Empty;
+            slotTexts[i].text = item != null ? ItemVisuals.GetLabel(item) : string.Empty;
         }
     }
 
@@ -299,11 +299,6 @@ public class TrayPanelUI : MonoBehaviour
     {
         RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
         return RarityLookup.GetColor(rarityTable, item.Rarity, Color.white);
-    }
-
-    private static string GetItemName(ItemDataSO item)
-    {
-        return string.IsNullOrEmpty(item.DisplayName) ? item.Id : item.DisplayName;
     }
 
     private static void Stretch(RectTransform rect)

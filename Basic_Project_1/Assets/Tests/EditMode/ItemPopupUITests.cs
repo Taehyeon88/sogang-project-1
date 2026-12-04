@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//F12 ItemPopupUI 검증. 줄마다 Text 생성(빈 줄은 간격만), 제목 좌우 정렬·등급 색, 스탯 값 열, 숫자만 색칠, 설명 줄바꿈·투명도, 위에서부터 쌓기, 줄 재사용, 고정 제목, 표시/숨김을 확인한다.
+//F12 ItemPopupUI 검증. 줄마다 Text 생성(빈 줄은 간격만), 제목 좌우 정렬·등급 색, 스탯 값 열, 숫자만 색칠, 설명 줄바꿈·투명도, 위에서부터 쌓기, 줄 재사용, 표시/숨김을 확인한다.
 public class ItemPopupUITests
 {
     private readonly List<GameObject> created = new();
@@ -145,27 +145,15 @@ public class ItemPopupUITests
     }
 
     [Test]
-    public void 고정이면_제목에_고정이_붙는다()
-    {
-        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f), true);
-        StringAssert.Contains("(고정)", TextContaining("<b>활").text);
-
-        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f), false);
-        StringAssert.DoesNotContain("(고정)", TextContaining("<b>활").text);
-    }
-
-    [Test]
     public void Show는_내용을_채우고_표시하고_Hide는_숨긴다()
     {
-        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f), true);
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
 
         Assert.IsTrue(popup.IsVisible);
-        Assert.IsTrue(popup.IsPinned);
         StringAssert.Contains("부대원 3명 활성화", popup.BodyText);
         StringAssert.Contains("공격력 40(30)", popup.BodyText);
 
         popup.Hide();
         Assert.IsFalse(popup.IsVisible);
-        Assert.IsFalse(popup.IsPinned);
     }
 }

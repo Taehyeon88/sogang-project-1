@@ -1,4 +1,5 @@
-//아이템 개체 하나. 같은 아이템 SO라도 개체마다 다른 세대·등급·레벨·경험치를 가진다. ID는 InventorySystem이 발급하며 격자↔대기 슬롯을 오가도 유지된다. 레벨·경험치는 GrowthSystem만 바꾼다.
+//아이템 개체 하나. 같은 아이템 SO라도 개체마다 다른 세대·등급·레벨·경험치를 가진다. 
+// ID는 InventorySystem이 발급하며 격자↔대기 슬롯을 오가도 유지된다. 레벨·경험치는 GrowthSystem, 강화 단계는 EnhanceSystem만 바꾼다.
 public class ItemInstance
 {
     public int Id { get; }
@@ -7,6 +8,7 @@ public class ItemInstance
     public RarityType Rarity { get; }
     public int Level { get; private set; }
     public int Exp { get; private set; }
+    public int EnhanceLevel { get; private set; }
 
     //level이 0 이하이면 세대 시작 레벨(세대가 없으면 1)
     public ItemInstance(int id, ItemDataSO data, GenerationSO generation = null, RarityType rarity = RarityType.COMMON,
@@ -25,5 +27,11 @@ public class ItemInstance
     {
         Level = level;
         Exp = exp;
+    }
+
+    //강화 단계(+N). EnhanceSystem만 바꾼다
+    public void SetEnhanceLevel(int enhanceLevel)
+    {
+        EnhanceLevel = enhanceLevel;
     }
 }

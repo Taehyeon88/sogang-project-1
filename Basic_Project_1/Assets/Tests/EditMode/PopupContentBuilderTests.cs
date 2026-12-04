@@ -121,6 +121,19 @@ public class PopupContentBuilderTests
     }
 
     [Test]
+    public void 강화된_무기는_제목에_강화_단계가_붙고_무기_공격력에_강화가_반영된다()
+    {
+        GenerationSO gen2 = TestSoFactory.WithEnhance(TestSoFactory.Generation(2, 10, 30, 220f, 1.5f, 0.3f), new int[0], 3.3f);
+        ItemInstance item = new(1, bow, gen2, RarityType.COMMON, 20);
+        item.SetEnhanceLevel(3);
+
+        PopupContent content = PopupContentBuilder.ForTray(item);
+
+        Assert.AreEqual("활 +3 Lv.20", content.Lines[0].Text);
+        Find(content, PopupLineStyle.BIG_VALUE, "291");
+    }
+
+    [Test]
     public void 스탯은_이름과_값_열로_나오고_배치_중이면_기본값을_괄호로_붙인다()
     {
         Put(1, bow, 3, 3);

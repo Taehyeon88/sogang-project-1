@@ -19,7 +19,7 @@
 - 임시 표현: 격자=노랑 반투명 칸(`GridHighlightUI`), 유닛=몸체 뒤 노랑 외곽 사각형(`UnitView.SetHighlighted`), 부대 줄=노랑 바(`SquadPanelUI`). 아트 교체 시 스프라이트만 바꾼다.
 
 ### 아이템 팝업
-- **열기**: 같은 대상 위에 `GameBalanceSO.PopupDelay`(0.3초, unscaled time) 머물면 표시, 벗어나면 닫힘. **우클릭**하면 그 팝업을 **고정**(고정은 하나, 새로 고정하면 대체)하고 호버 팝업은 사라진다. 이후 다른 아이템을 호버하면 호버 팝업과 고정 팝업이 동시에 떠 두 아이템을 비교할 수 있다. 호버 팝업이 없을 때 우클릭하면 고정이 해제된다. 드래그를 시작하면 호버 팝업은 숨기고 고정은 유지하며, 창을 닫으면 둘 다 닫힌다.
+- **열기**: 같은 대상 위에 `GameBalanceSO.PopupDelay`(0.3초, unscaled time) 머물면 표시, 벗어나면 닫힘. 드래그를 시작하거나 창을 닫으면 닫힌다. **F12 원안과의 차이**: 우클릭 팝업 고정(두 아이템 비교)은 F17에서 **제거**했다. 우클릭은 아이템 메뉴(강화·판매, [14_enhance_gold.md](14_enhance_gold.md))가 쓴다.
 - **대상**: 격자 아이템, 대기 슬롯 아이템, 전투 유닛과 부대 줄(원본 무기의 팝업).
 - **위치**(`PopupPlacer`): 대상 사각형의 오른쪽 위. 오른쪽이 넘치면 왼쪽으로 뒤집고, 아래가 넘치면 위로 올리며, 화면 가장자리에서 클램프한다.
 - **내용**(`PopupContentBuilder`). 줄마다 종류(`PopupLineType`, 색: 제목 흰색·등급 이름은 등급 색(`RarityTableSO`) / 기본 / +초록 / −빨강 / 비활성·효과 없음 회색 / 설명)와 모양(`PopupLineStyle`, 글자 크기·배치: 제목 / 부제 / 큰 이름표 / 큰 숫자 / 구역 / 스탯 / 본문 / 빈 줄 / 설명)을 가진다. 숫자만 따로 칠할 때는 `Value`·`ValueType`·`Suffix`를 쓴다.
@@ -46,10 +46,10 @@
 | `PopupPlacer` | `Logic/` | 팝업 왼쪽 위 좌표 계산(순수 함수) |
 | `BingoDiff` | `Logic/` | 새로 완성된 빙고 줄 계산 |
 | `HighlightSystem` | `Systems/` | 호버 판정의 단일 발행자. `OnHoverTargetChanged(HoverTarget)`, `OnBingoCompleted(IReadOnlyList<BingoLine>)`, `CanHover`, `Resolve(screenPoint)`, 테스트용 `SetHover`·`Suppress` |
-| `PopupSystem` | `Systems/` | `OnHoverTargetChanged` 구독, 지연·고정·갱신. `Tick(dt)`, `OnRightClick()` |
+| `PopupSystem` | `Systems/` | `OnHoverTargetChanged` 구독, 지연·갱신. `Tick(dt)` |
 | `SquadSystem` (확장) | `Systems/` | 호버 강조 전달, 빙고 버프 효과, 공격력 버프 플래그 |
 | `BattleSystem` (확장) | `Systems/` | `ShowDamage(damage, unit.IsAttackBuffed)` |
-| `ItemPopupUI` | `UI/` | 팝업 화면. 줄마다 Text(왼쪽 + 오른쪽 정렬 값/스탯 값 열)를 씬의 `Body` Text를 템플릿으로 복제해 위에서부터 쌓고 재사용한다(템플릿은 숨김). 글자 크기·간격·값 열 위치·설명 투명도는 인스펙터 값. 호버용·고정용 2개 |
+| `ItemPopupUI` | `UI/` | 팝업 화면. 줄마다 Text(왼쪽 + 오른쪽 정렬 값/스탯 값 열)를 씬의 `Body` Text를 템플릿으로 복제해 위에서부터 쌓고 재사용한다(템플릿은 숨김). 글자 크기·간격·값 열 위치·설명 투명도는 인스펙터 값. 호버용 1개(고정용은 F17에서 삭제) |
 | `GridHighlightUI` | `UI/` | `GridUI` 형제 오버레이: 호버 칸 강조, 빙고 줄 빛남 |
 | `GridUI`, `TrayPanelUI`, `SquadPanelUI` (확장) | `UI/` | 화면 사각형(`GetItemScreenRect`·`GetSlotScreenRect`), 부대 줄 판정(`TryGetWeaponAtScreenPoint`)·강조 바 |
 | `UnitView`, `CombatantView` (확장) | `Views/` | 강조, 버프 플래그·효과, 월드 좌표 판정, 버프 피해 색 |

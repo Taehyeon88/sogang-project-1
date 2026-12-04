@@ -3,12 +3,11 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//아이템 팝업 화면. 줄마다 Text(왼쪽 + 필요하면 오른쪽·값 열)를 만들어 위에서부터 쌓고, 대상 사각형의 오른쪽 위에 화면 밖으로 나가지 않게 놓는다. 호버용과 고정용 두 개를 씬에 둔다.
+//아이템 팝업 화면. 줄마다 Text(왼쪽 + 필요하면 오른쪽·값 열)를 만들어 위에서부터 쌓고, 대상 사각형의 오른쪽 위에 화면 밖으로 나가지 않게 놓는다.
 //씬의 Body Text는 줄 템플릿(폰트·재질 복사용)으로만 쓰고 숨긴다. 만든 줄은 다시 그릴 때 재사용한다.
 public class ItemPopupUI : MonoBehaviour
 {
     public bool IsVisible => gameObject.activeSelf;
-    public bool IsPinned { get; private set; }
     public string BodyText { get; private set; } = string.Empty;
 
     [Header("참조")]
@@ -45,18 +44,16 @@ public class ItemPopupUI : MonoBehaviour
     private float contentHeight;
 
     //Publics
-    //내용을 채우고 대상 사각형(화면 좌표) 옆에 띄운다. pinned면 제목에 (고정)을 붙인다
-    public void Show(PopupContent content, Rect targetScreenRect, bool pinned = false)
+    //내용을 채우고 대상 사각형(화면 좌표) 옆에 띄운다
+    public void Show(PopupContent content, Rect targetScreenRect)
     {
-        IsPinned = pinned;
         gameObject.SetActive(true);
-        Render(content, pinned);
+        Render(content);
         Place(targetScreenRect);
     }
 
     public void Hide()
     {
-        IsPinned = false;
         gameObject.SetActive(false);
     }
 
@@ -68,7 +65,7 @@ public class ItemPopupUI : MonoBehaviour
     }
 
     //줄마다 행을 채우고 위에서부터 쌓는다. 빈 줄은 간격만 둔다
-    private void Render(PopupContent content, bool pinned)
+    private void Render(PopupContent content)
     {
         if (bodyText == null) return;
 
@@ -82,9 +79,8 @@ public class ItemPopupUI : MonoBehaviour
         for (int i = 0; i < content.Lines.Count; i++)
         {
             PopupLine line = content.Lines[i];
-            bool isTitle = line.Style == PopupLineStyle.TITLE;
             if (plain.Length > 0) plain.Append('\n');
-            plain.Append(isTitle && pinned ? $"{line.Text} (고정) {line.Value}" : line.PlainText);
+            plain.Append(line.PlainText);
 
             if (line.Style == PopupLineStyle.SPACER)
             {
@@ -93,7 +89,7 @@ public class ItemPopupUI : MonoBehaviour
             }
 
             PopupRow row = GetRow(used++);
-            float height = Layout(row, line, content.HeadColor, isTitle && pinned, contentWidth, y);
+            float height = Layout(row, line, content.HeadColor, contentWidth, y);
             y -= height + lineSpacing;
         }
 
@@ -108,7 +104,7 @@ public class ItemPopupUI : MonoBehaviour
     }
 
     //한 줄을 그리고 높이를 돌려준다
-    private float Layout(PopupRow row, PopupLine line, Color headColor, bool pinned, float contentWidth, float y)
+    private float Layout(PopupRow row, PopupLine line, Color headColor, float contentWidth, float y)
     {
         int size = GetSize(line.Style);
         bool isStat = line.Style == PopupLineStyle.STAT;
@@ -116,7 +112,7 @@ public class ItemPopupUI : MonoBehaviour
         bool hasRight = !string.IsNullOrEmpty(line.Value) && (isStat || rightAligned);
 
         string leftColor = line.Style == PopupLineStyle.TITLE ? titleColor : GetColor(line.Type, headColor);
-        string leftText = pinned ? line.Text + " (고정)" : line.Text;
+        string leftText = line.Text;
         if (line.Style == PopupLineStyle.BODY && !string.IsNullOrEmpty(line.Value))
         {
             leftText += Colored(line.Value, GetColor(line.ValueType, headColor)) + line.Suffix;

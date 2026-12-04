@@ -55,17 +55,19 @@
 | `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·버리기·획득 처리, 개체 ID 발급. 변경 시 `LayoutCalculator` 실행 후 `OnLayoutChanged` 발행. 스스로 초기화하지 않는다(`StartSettingSystem`이 요청) | `AcquisitionQueue`, `TrayModel` |
 | `StartSettingSystem` | 게임 시작 시 `InventorySystem.Initialize` → 시작 배치(`LockCell`·`TryPlaceNew`) → `Recalculate` 순으로 요청. 실제 잠금·배치 처리는 `InventorySystem` 몫. 실행 순서 -90 | — |
 | `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 같은 스테이지 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
-| `GoldSystem` | 보유 골드 소유, `Add` 시 `OnGoldChanged` | — |
+| `GoldSystem` | 보유 골드 소유, `Add`·`TrySpend` 시 `OnGoldChanged` | — |
+| `EnhanceSystem` | 강화 창 상태(대상·재료) 소유, 강화(골드·재료 소모 → 판정 → 단계 +1)·판매(확인 → 제거 → 골드) 처리, 개체 강화 단계를 바꾸는 유일한 곳(F17) | `EnhanceCalculator` |
 | `GrowthSystem` | `StageSystem` 요청으로 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신) | `SquadReconciler` |
 | `BattleSystem` | 요청받은 웨이브(`WaveSpec`) 한 개의 전투. `ENGAGE` → 전멸 시 `NEXT`(`OnWaveCleared`) / 제한 시간 초과 시 `FAILED`(`OnWaveFailed`). 다음 웨이브는 스스로 시작하지 않는다(F16) | `TargetSelector`, `CombatActor` |
 | `LootSystem` | `StageSystem` 요청(`DropWave`)으로 웨이브 클리어 드랍을 한 번 굴림(미드랍 횟수·천장·직전 아이템 유지) → 아이콘 회수 연출 후 `Acquire`로 전달, `OnCollectFinished`. `Clear`로 획득 없이 정리 | `DropRoller`, `DropView` |
 | `WindowSystem` | 창 계층, 부속 패널 상태 복원(창을 열어도 전투는 멈추지 않음) | — |
-| `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
+| `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소. 강화 창 칸에 놓으면 `EnhanceSystem`에 대상·재료 지정만 요청(F17) | — |
+| `ItemMenuSystem` | 격자·대기 아이템 우클릭 메뉴(강화·판매) 열기·닫기, 선택을 `EnhanceSystem`에 요청(F17) | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
 | `StatsSystem` | 웨이브 클리어마다 통계 기록(최근 N개, 직전 대비 증감, 배치 변경 표시)과 F2 오버레이 토글(F13) | `WaveStatsLog`, `WaveStatsFormatter` |
 | `CheatSystem` | **임시 디버그 도구**: C 키로 지정한 아이템 중 없는 것만 `InventorySystem.Acquire`로 획득(항상 켜짐, 시연 빌드 전에 오브젝트 제거). 이벤트 없음 | `CheatItemFilter` |
-| `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위, F12 구현: 0.3초 지연·우클릭 고정), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | `PopupContentBuilder`, `PopupPlacer` |
+| `PopupSystem`, `ToastSystem` | 아이템 팝업(효과 출처 줄 단위, F12 구현: 0.3초 지연. 우클릭 고정은 F17에서 제거), 토스트(`ToastSystem`은 F10a 구현: `OnItemAcquired` → `ToastUI`) | `PopupContentBuilder`, `PopupPlacer` |
 
 ### 2-3a. Creation (`~Creator`)
 | Creator | 역할 | 사용처 |
@@ -123,7 +125,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
 | `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청(피격 깜빡임은 `EnemyView.PlayHitFlash`) |
 | `LootSystem` | `DropCreator` | `GetDrop / ReleaseDrop` | 위와 같음 |
-| 모든 System·UI | `DataSystem.Instance` | `Balance / BingoRule / RarityTable / StartingLayout` 읽기 전용 조회 | 공용 SO는 `DataSystem`에만 할당한다. 시스템마다 다른 SO(`StageSystem`의 스테이지 목록, 치트용 `GenerationSO`)는 각 System의 `[SerializeField]` |
+| 모든 System·UI | `DataSystem.Instance` | `Balance / BingoRule / RarityTable / EnhanceRule / StartingLayout` 읽기 전용 조회 | 공용 SO는 `DataSystem`에만 할당한다. 시스템마다 다른 SO(`StageSystem`의 스테이지 목록, 치트용 `GenerationSO`)는 각 System의 `[SerializeField]` |
 | System | `~UI` / `~View` | `Show / Refresh / Highlight` | 표시 갱신 요청 |
 
 ### 4-2. 이벤트 (아래 → 위 알림)
@@ -135,12 +137,13 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `BattleSystem` | `OnEnemyKilled(enemy)` | 현재 구독자 없음(드랍 위치는 `LastKillPosition` 읽기 프로퍼티) |
 | `LootSystem` | `OnCollectFinished` | `StageSystem` → `COLLECT`에서 `NEXT`(웨이브 대기)로 전이 |
 | `StageSystem` | `OnProgressChanged` | `StageHudUI` → 스테이지·웨이브·버튼 갱신 (남은 시간은 `RemainingTime`을 `Update`에서 읽음) |
-| `GoldSystem` | `OnGoldChanged(int)` | `GoldUI` → 골드 표시 |
+| `GoldSystem` | `OnGoldChanged(int)` | `GoldUI` → 골드 표시 / `EnhanceSystem` → 비용 색·버튼 갱신 |
 | `BattleSystem` | `OnUnitDamaged(damage)` | 피해 숫자 View(구현은 `BattleSystem`이 `EnemyView.ShowDamage`를 직접 호출). 통계 오버레이는 이 이벤트 대신 `WaveElapsed`·`WaveDamage` 읽기 프로퍼티를 `Update`에서 읽는다 |
 | `BattleSystem` | `OnWaveStarted(int)`, `OnWaveCleared(WaveResult)` | `StatsSystem` → 기록 추가·배치 변경 플래그 초기화 (F13) |
 | `StatsSystem` | `OnRecordsChanged`, `OnVisibilityChanged(bool)` (F13) | `StatsOverlayUI` → 본문 갱신 / 표시·숨김 |
 | `InventorySystem` | `OnLayoutChanged` | `StatsSystem` → 배치 변경 플래그 (F13) |
-| `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 호버 해제 / `PopupSystem` → 팝업(호버·고정) 닫기 / `DragDropSystem` → 드래그 취소 |
+| `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 호버 해제 / `PopupSystem` → 호버 팝업 닫기 / `DragDropSystem` → 드래그 취소 / `EnhanceSystem` → 강화 창 닫기 / `ItemMenuSystem` → 메뉴 닫기 |
+| `EnhanceSystem` | `OnStateChanged`, `OnEnhanced(item, success)`, `OnSold(item, price)` (F17) | `EnhanceWindowUI` → 다시 그리기 / `ToastSystem` → 강화 결과·판매 토스트 |
 | `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged`, `OnDropTargetChanged(DropTarget, valid, needsConfirm)` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 / `TrayPanelUI` → 놓을 대기 칸·휴지통 강조, 집은 슬롯 어둡게(F10b) |
 | `HighlightSystem` | `OnHoverTargetChanged(HoverTarget)` (F12 구현. 초안의 `instanceId`를 팝업 위치·종류까지 전하려고 `HoverTarget`으로 확장) | `GridHighlightUI`, `SquadSystem`(→ `UnitView`), `SquadPanelUI` → 동시 강조 / `PopupSystem` → 지연 후 팝업 |
 | `HighlightSystem` | `OnBingoCompleted(IReadOnlyList<BingoLine>)` (새로 완성된 줄만, F12) | `GridHighlightUI` → 줄 칸 0.8초 빛남 / `SquadSystem` → 모든 유닛 버프 효과 |

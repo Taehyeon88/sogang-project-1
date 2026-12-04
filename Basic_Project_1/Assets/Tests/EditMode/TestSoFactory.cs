@@ -194,15 +194,15 @@ public static class TestSoFactory
         return so;
     }
 
-    //등급 표. 일반 0줄·흰색 / 희귀 1줄·파랑 / 에픽 2줄·빨강
+    //등급 표. 일반 0줄·흰색·재료 보너스 0 / 희귀 1줄·파랑·10 / 에픽 2줄·빨강·25
     public static RarityTableSO RarityTable()
     {
         RarityTableSO so = ScriptableObject.CreateInstance<RarityTableSO>();
         SerializedObject obj = new(so);
         SerializedProperty list = obj.FindProperty("<Entries>k__BackingField");
-        (RarityType rarity, int lines, Color color)[] rows =
+        (RarityType rarity, int lines, Color color, float bonus)[] rows =
         {
-            (RarityType.COMMON, 0, Color.white), (RarityType.RARE, 1, Color.blue), (RarityType.EPIC, 2, Color.red)
+            (RarityType.COMMON, 0, Color.white, 0f), (RarityType.RARE, 1, Color.blue, 10f), (RarityType.EPIC, 2, Color.red, 25f)
         };
         list.arraySize = rows.Length;
         for (int i = 0; i < rows.Length; i++)
@@ -211,9 +211,45 @@ public static class TestSoFactory
             element.FindPropertyRelative("<Rarity>k__BackingField").enumValueIndex = (int)rows[i].rarity;
             element.FindPropertyRelative("<UnlockedLines>k__BackingField").intValue = rows[i].lines;
             element.FindPropertyRelative("<TileColor>k__BackingField").colorValue = rows[i].color;
+            element.FindPropertyRelative("<EnhanceBonus>k__BackingField").floatValue = rows[i].bonus;
         }
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
+    }
+
+    //강화 규칙(최대 단계, 단계별 기본 성공률 %)
+    public static EnhanceRuleSO EnhanceRule(int maxLevel, params float[] successRates)
+    {
+        EnhanceRuleSO so = ScriptableObject.CreateInstance<EnhanceRuleSO>();
+        SerializedObject obj = new(so);
+        obj.FindProperty("<MaxLevel>k__BackingField").intValue = maxLevel;
+        SetFloats(obj.FindProperty("<SuccessRates>k__BackingField"), successRates);
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return so;
+    }
+
+    //세대에 강화 비용·단계당 공격력 %·판매가(일반·희귀·에픽 순 행)를 넣고 그대로 돌려준다
+    public static GenerationSO WithEnhance(GenerationSO generation, int[] costs, float attackPercent, params int[][] sellPricesByRarity)
+    {
+        SerializedObject obj = new(generation);
+        SerializedProperty costList = obj.FindProperty("<EnhanceCosts>k__BackingField");
+        costList.arraySize = costs.Length;
+        for (int i = 0; i < costs.Length; i++) costList.GetArrayElementAtIndex(i).intValue = costs[i];
+        obj.FindProperty("<EnhanceAttackPercent>k__BackingField").floatValue = attackPercent;
+
+        RarityType[] rarities = { RarityType.COMMON, RarityType.RARE, RarityType.EPIC };
+        SerializedProperty rows = obj.FindProperty("<SellPrices>k__BackingField");
+        rows.arraySize = sellPricesByRarity.Length;
+        for (int i = 0; i < sellPricesByRarity.Length; i++)
+        {
+            SerializedProperty row = rows.GetArrayElementAtIndex(i);
+            row.FindPropertyRelative("<Rarity>k__BackingField").enumValueIndex = (int)rarities[i];
+            SerializedProperty prices = row.FindPropertyRelative("<Prices>k__BackingField");
+            prices.arraySize = sellPricesByRarity[i].Length;
+            for (int j = 0; j < sellPricesByRarity[i].Length; j++) prices.GetArrayElementAtIndex(j).intValue = sellPricesByRarity[i][j];
+        }
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return generation;
     }
 
     //획득 요청 목록(세대 없음, 등급 지정)

@@ -78,11 +78,12 @@ public static class PopupContentBuilder
         return null;
     }
 
-    //제목(이름 Lv.N | 등급, 등급은 머리말 색)과 부제(N세대 - 종류 | 최대 레벨 - NLv). 세대가 없으면 레벨·세대·최대 레벨 없이 종류만
+    //제목(이름 +강화 Lv.N | 등급, 등급은 머리말 색)과 부제(N세대 - 종류 | 최대 레벨 - NLv). 세대가 없으면 레벨·세대·최대 레벨 없이 종류만
     private static void AddHead(List<PopupLine> lines, ItemInstance item)
     {
+        string enhance = item.EnhanceLevel > 0 ? $" +{item.EnhanceLevel}" : string.Empty;
         string level = item.Generation != null ? $" Lv.{item.Level}" : string.Empty;
-        lines.Add(new PopupLine(PopupLineType.HEAD, $"{GetName(item.Data)}{level}", PopupLineStyle.TITLE,
+        lines.Add(new PopupLine(PopupLineType.HEAD, $"{GetName(item.Data)}{enhance}{level}", PopupLineStyle.TITLE,
             RarityLookup.GetName(item.Rarity), PopupLineType.HEAD));
 
         string category = GetCategoryName(item.Data);
@@ -122,7 +123,7 @@ public static class PopupContentBuilder
         {
             AddSpacer(lines);
             lines.Add(new PopupLine(PopupLineType.INFO, "무기 공격력", PopupLineStyle.BIG_LABEL));
-            lines.Add(new PopupLine(PopupLineType.INFO, ItemLevelCurve.GetAttack(item.Generation, item.Level).ToString(CultureInfo.InvariantCulture),
+            lines.Add(new PopupLine(PopupLineType.INFO, Mathf.RoundToInt(ItemStatCalculator.GetWeaponAttack(item)).ToString(CultureInfo.InvariantCulture),
                 PopupLineStyle.BIG_VALUE));
         }
 

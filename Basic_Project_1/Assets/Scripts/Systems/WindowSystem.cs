@@ -14,6 +14,8 @@ public class WindowSystem : Singleton<WindowSystem>
     [SerializeField] private SquadPanelUI squadPanel;
     [SerializeField] private TrayPanelUI trayPanel;
     [SerializeField] private DragDropSystem dragDrop;
+    [SerializeField] private ItemMenuSystem itemMenu;
+    [SerializeField] private EnhanceSystem enhance;
 
     private void Start()
     {
@@ -86,13 +88,15 @@ public class WindowSystem : Singleton<WindowSystem>
         ToggleInventory();
     }
 
-    //Esc 키: 확인 팝업이 열려 있으면 팝업만 취소, 드래그 중이면 드래그만 취소하고 창은 유지, 그 외에는 창을 닫는다
+    //Esc 키: 확인 팝업 → 드래그 → 아이템 메뉴 → 강화 창 순으로 열려 있는 것 하나만 닫고, 아무것도 없으면 창을 닫는다
     public void OnEscapeKey()
     {
         if (!IsInventoryOpen) return;
 
         if (dragDrop != null && dragDrop.IsConfirmOpen) dragDrop.CancelConfirm();
         else if (dragDrop != null && dragDrop.IsDragging) dragDrop.Cancel();
+        else if (itemMenu != null && itemMenu.IsOpen) itemMenu.Close();
+        else if (enhance != null && enhance.IsOpen) enhance.Close();
         else CloseInventory();
     }
 

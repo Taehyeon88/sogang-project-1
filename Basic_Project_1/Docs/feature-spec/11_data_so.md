@@ -45,6 +45,9 @@
 ### GenerationSO / RarityTableSO (F15)
 `GenerationSO` = `Number`, `StartLevel`, `LevelCap`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`. `RarityTableSO` = `Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`). 규칙은 [12_item_generation_rarity.md](12_item_generation_rarity.md).
 
+### EnhanceRuleSO / 강화 필드 (F17)
+`EnhanceRuleSO` = `MaxLevel`, `SuccessRates`(`DataSystem.EnhanceRule`). `GenerationSO`에 `EnhanceCosts`, `EnhanceAttackPercent`, `SellPrices`(`SellPriceRow` = `Rarity`, `Prices`), `RarityEntry`에 `EnhanceBonus`를 더했다. 규칙은 [14_enhance_gold.md](14_enhance_gold.md).
+
 ### BingoRuleSO / BingoTier (F04)
 `BingoTier` = `Lines`, `Buffs`(`List<StatBuff>`). `BingoRuleSO` = `Tiers`, `ExtraLineBuffs`(마지막 단계 줄 수를 넘는 줄 하나당 추가). 자세한 규칙은 [06_bingo.md](06_bingo.md).
 

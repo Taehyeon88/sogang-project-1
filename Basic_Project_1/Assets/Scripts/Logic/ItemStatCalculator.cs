@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-//개체의 기본 수치 계산(순수 함수). 무기는 직업 스탯에 세대 곡선 공격력(세대가 있을 때)과 등급으로 열린 추가 수치 줄을 적용하고, 지원 아이템은 등급 가산 %p를 더한 버프 목록을 만든다.
+//개체의 기본 수치 계산(순수 함수). 무기는 직업 스탯에 세대 곡선 공격력 × 강화 배율(세대가 있을 때)과 등급으로 열린 추가 수치 줄을 적용하고, 지원 아이템은 등급 가산 %p를 더한 버프 목록을 만든다.
 public static class ItemStatCalculator
 {
     //Publics
@@ -10,7 +10,7 @@ public static class ItemStatCalculator
         if (item == null || !(item.Data is WeaponItemSO weapon) || weapon.UnitClass == null) return default;
 
         UnitClassSO unit = weapon.UnitClass;
-        float attack = item.Generation != null ? ItemLevelCurve.GetAttack(item.Generation, item.Level) : unit.Attack;
+        float attack = item.Generation != null ? GetWeaponAttack(item) : unit.Attack;
         UnitStats stats = new(attack, unit.MaxHP, unit.Defense, unit.AttackSpeed, unit.AttackRange, unit.MoveSpeed,
             unit.CritChance, unit.CritDamage);
 
@@ -19,6 +19,14 @@ public static class ItemStatCalculator
             stats.ApplyPercent(line.Stat, line.Percent);
         }
         return stats;
+    }
+
+    //세대 무기의 기본 공격력: 곡선 공격력 × 강화 배율(등급 추가 줄 적용 전). 세대가 없으면 0
+    public static float GetWeaponAttack(ItemInstance item)
+    {
+        if (item == null || item.Generation == null) return 0f;
+
+        return ItemLevelCurve.GetAttack(item.Generation, item.Level) * EnhanceCalculator.GetAttackMultiplier(item);
     }
 
     //등급으로 열린 추가 수치 줄(무기 RarityLines 또는 지원 RarityBuffBonus의 앞에서부터)

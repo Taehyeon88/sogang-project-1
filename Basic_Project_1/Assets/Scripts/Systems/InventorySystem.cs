@@ -210,6 +210,42 @@ public class InventorySystem : Singleton<InventorySystem>
         return true;
     }
 
+    //격자나 대기 슬롯에 이 개체가 있는지
+    public bool Contains(ItemInstance item)
+    {
+        return item != null && (FindPlaced(item) != null || FindTraySlot(item) >= 0);
+    }
+
+    //개체를 격자·대기 어디에 있든 뺀다(강화 재료 소모·판매용). 버리기가 아니므로 버림 이벤트는 내지 않는다
+    public bool Remove(ItemInstance item)
+    {
+        if (grid == null || item == null) return false;
+
+        PlacedItem placed = FindPlaced(item);
+        if (placed != null)
+        {
+            grid.Remove(placed.InstanceId);
+            Recalculate();
+            return true;
+        }
+
+        int slotIndex = FindTraySlot(item);
+        if (slotIndex < 0) return false;
+
+        tray.Remove(slotIndex);
+        OnTrayChanged?.Invoke(tray.Slots);
+        return true;
+    }
+
+    //개체 상태(강화 단계 등)를 바꾼 쪽이 격자·대기 표시 모두에 반영을 요청한다
+    public void NotifyItemChanged()
+    {
+        if (grid == null) return;
+
+        Recalculate();
+        OnTrayChanged?.Invoke(tray.Slots);
+    }
+
     //현재 격자로 빙고·시너지를 다시 계산해 스냅샷을 갱신하고 알린다. 아이템 개체 상태(레벨 등)를 바꾼 쪽도 이걸로 반영을 요청한다
     public void Recalculate()
     {
@@ -221,6 +257,28 @@ public class InventorySystem : Singleton<InventorySystem>
     }
 
     //Privates
+    private PlacedItem FindPlaced(ItemInstance item)
+    {
+        if (grid == null) return null;
+
+        foreach (PlacedItem placed in grid.Items)
+        {
+            if (placed.Item == item) return placed;
+        }
+        return null;
+    }
+
+    private int FindTraySlot(ItemInstance item)
+    {
+        if (tray == null) return -1;
+
+        for (int i = 0; i < tray.Slots.Count; i++)
+        {
+            if (tray.Slots[i] == item) return i;
+        }
+        return -1;
+    }
+
     //격자에서 빠진 아이템을 대기 슬롯 첫 빈 칸에 넣고, 레이아웃·획득·대기 이벤트를 한 번씩 발행한다(호출 전에 빈 슬롯이 있음을 보장해야 한다)
     private void SendDisplacedToTray(PlacedItem displaced)
     {

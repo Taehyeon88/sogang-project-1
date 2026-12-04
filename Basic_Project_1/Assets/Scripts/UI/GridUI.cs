@@ -223,6 +223,7 @@ public class GridUI : MonoBehaviour
     private static string GetLabelText(PlacedItem item)
     {
         if (item.Data == null) return "?";
+        if (item.Item != null) return ItemVisuals.GetLabel(item.Item);
         return string.IsNullOrEmpty(item.Data.DisplayName) ? item.Data.Id : item.Data.DisplayName;
     }
 

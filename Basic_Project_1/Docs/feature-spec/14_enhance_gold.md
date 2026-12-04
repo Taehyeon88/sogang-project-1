@@ -1,0 +1,54 @@
+# 14. 강화·판매 (F17)
+
+> 기획 `기획/강화·골드 경제` 기준. 상태: **(구현됨: 코드·테스트·에셋·씬 연결)**
+
+## 데이터
+| 위치 | 필드 | 값(기획 표) |
+|---|---|---|
+| `EnhanceRuleSO`(`Datas/EnhanceRule`, `DataSystem.EnhanceRule`) | `MaxLevel`, `SuccessRates`(0번 = +0→+1, %) | 9 / 100·95·90·80·70·55·40·30·20 |
+| `RarityEntry.EnhanceBonus`(%p) | 재료 등급 보너스 | 일반 0 / 희귀 10 / 에픽 25 |
+| `GenerationSO.EnhanceCosts` | 다음 단계 비용(0번 = +0→+1) | 1세대 10·20·35·50·70·95·120·150·185, 2세대 = ×3 |
+| `GenerationSO.EnhanceAttackPercent` | 단계당 공격력 % | 3.3 (두 세대 같음) |
+| `GenerationSO.SellPrices`(`SellPriceRow` = `Rarity`, `Prices` +0~+9) | 판매가 | 1세대 일반 15·20·25·35·50·70·100·135·180·235, 희귀 = 일반 + 45, 에픽 = 일반 + 185, 2세대 = ×3 |
+| `ItemInstance.EnhanceLevel` | 개체 강화 단계 | `EnhanceSystem`만 바꾼다 |
+
+- 승인안과의 차이: 단계당 공격력 %를 `EnhanceRuleSO`가 아니라 **`GenerationSO.EnhanceAttackPercent`**에 뒀다. 공격력 계산(`ItemStatCalculator`)이 개체의 세대만 보고 끝나도록 해서 `LayoutCalculator`·`SynergyResolver`·`DragSession`에 규칙 SO를 새로 넘기지 않기 위해서다. 값은 두 세대 모두 3.3(에셋 테스트로 고정).
+
+## 계산 (`EnhanceCalculator`, 순수 함수)
+- 강화·판매 가능 = **세대가 있는 무기**(`CanEnhance`). 유물·지원·세대 없는 무기는 강화·판매 불가.
+- 성공률 = 단계 기본 확률 + 재료 등급 보너스, 최대 100(`EnhanceChance`). 재료가 없으면 보너스 0. 실패 누적 보정 없음.
+- 검사(`EnhanceCheckType`) 순서: `NO_TARGET` → `NOT_ENHANCEABLE` → `MAX_LEVEL` → `NO_MATERIAL` → `SAME_ITEM` → `MATERIAL_MISMATCH`(같은 아이템 SO·같은 세대가 아님) → `NOT_ENOUGH_GOLD` → `OK`. 재료의 등급·레벨·강화 단계는 검사에 영향이 없다.
+- 판정 `Roll(chance, rng)`: `rng() × 100 < 성공률`.
+- 강화 효과: 곡선 공격력 × (1 + 단계 × 3.3 / 100) — **단순 합산**, 등급 추가 줄보다 먼저 곱한다(`ItemStatCalculator.GetWeaponAttack`). 1세대 에픽 10레벨 +9 ≈ 337, 2세대 일반 30레벨 +9 ≈ 480, 같은 레벨 일반 +9 < 에픽 +0.
+- 판매가는 세대·등급·강화 단계로 정해지고 **레벨과 무관**하다.
+
+## 시스템
+- `EnhanceSystem`(`SYSTEMS/Core`): 강화 창 상태(`IsOpen`, `Target`, `Material`) 소유.
+  - `TryEnhance`: 검사 `OK` → `GoldSystem.TrySpend(비용)` → 재료 `InventorySystem.Remove` → 판정 → 성공이면 단계 +1 후 `InventorySystem.NotifyItemChanged`(격자 재계산 + 대기 표시 갱신). 실패해도 골드·재료는 돌려주지 않는다. 재료 칸은 비우고 대상은 유지한다.
+  - `RequestSell(item)`: 판매가를 보여 주는 확인 팝업(`ConfirmPopupUI`, 모든 판매에 확인) → `Remove` → `GoldSystem.Add`. 버리기가 아니므로 `OnItemDiscarded`(버림 토스트)는 나지 않는다.
+  - 대상·재료가 다른 경로(버리기·교체·판매)로 인벤토리에서 사라지면 칸을 비운다. 인벤토리 창이 닫히면 강화 창도 닫힌다.
+  - 이벤트: `OnStateChanged`, `OnEnhanced(item, success)`, `OnSold(item, price)`.
+- `ItemMenuSystem`(`INTERACTIONS`): 인벤토리 창에서 격자·대기 아이템 **우클릭** → 커서 위치에 `ItemMenuUI`(`강화`·`판매 (가격G)`). 강화 불가(유물·지원·세대 없음·+9)·판매 불가 항목은 회색. 메뉴 밖 클릭·우클릭·Esc·창 닫힘·아이템이 사라지면 닫힌다. 열려 있는 동안 `HighlightSystem.Suppress`로 호버를 막고, `DragDropSystem`은 입력을 읽지 않는다. 강화 창 위에서는 열리지 않는다.
+- `DragDropSystem`: 드롭 대상 `ENHANCE_TARGET`/`ENHANCE_MATERIAL`(enum 확장). 강화 창 칸에 놓으면 아이템은 제자리에 두고 `SetTarget`/`SetMaterial`만 요청한다. 강화 불가 아이템은 빨강(무효). 강화 창 위에서 누르면 집지 않는다.
+- `WindowSystem` Esc 순서: 확인 팝업 → 드래그 → 아이템 메뉴 → 강화 창 → 인벤토리 창.
+- `GoldSystem.TrySpend(int)`: 모자라면 false, 쓰면 `OnGoldChanged`.
+- `ToastSystem`: `강화 성공 활 +7` / `강화 실패 — 재료와 골드가 소모되었습니다` / `판매 +35골드`.
+
+## UI
+- `EnhanceWindowUI`(`Canvas/EnhanceWindow`, 390×740, 부대 패널 자리 위): 기획 6장 이미지 레이아웃. 내용은 코드로 만든다(`UiBuilder`). 루트는 켜 둔 채 안쪽 `Panel`만 켜고 끈다(이벤트 구독 유지).
+  - 머리줄 `강화` + `X`
+  - 대상 칸 `+` 재료 칸(테두리 = 등급 색, 아이콘 = `ItemVisuals.GetIcon`, 아이콘이 없으면 칸 안에 `활 +6`), 칸 아래 `대상`/`재료` 글자, 칸 우클릭으로 비우기
+  - 가운데 제목 `활 +6 → +7`(+9면 `활 +9 (최대 강화)`)
+  - 구분선 / `기본 확률 … 40%`, `에픽 재료 … +25%p`(초록) — 이름 왼쪽·값 오른쪽 / 구분선 / **`성공률 … 65%`**(크게, 값 노랑)
+  - 비용 상자 `비용 … ● 120`: 골드가 모자라면 숫자 빨강, 강화 버튼은 검사 `OK`일 때만 활성, 그 아래 불가 사유 한 줄(`EnhanceMessages.GetReason`)
+  - 큰 금색 `강화` 버튼, 그 아래 `판매 ● 35` 버튼(판매 가능한 대상일 때만 — 기획 이미지에 없는 추가)
+- `ItemMenuUI`(`Canvas/ItemMenu`): 기획 6장 두 번째 이미지 같은 목록형. 배경 없는 글자 줄(`강화`, `판매 (35G)`), 마우스를 올리면 줄이 밝아지고 막힌 줄은 회색.
+- 격자·대기 칸 라벨과 팝업 제목에 `+N`(`ItemVisuals.GetLabel`, 0이면 생략).
+
+## 검증
+- EditMode: `EnhanceCalculatorTests`, `EnhanceAssetTests`, `EnhanceSystemTests`, `ItemMenuSystemTests`.
+- Play(코드 호출, 스크린샷): 기획 이미지와 같은 배치로 `활 +6 → +7`·`40%`·`에픽 재료 +25%p`·`65%`·빨간 비용 120·`골드가 부족합니다`가 표시됐다. 강화 창이 열리고 에픽 재료 보너스·성공률·비용이 표시됐고, 강화 → `활 +1` 라벨·`강화 성공 활 +1` 토스트·골드 100 → 90, 우클릭 메뉴 `강화`·`판매 (20G)` 표시 확인. 실제 마우스 우클릭·드래그로 칸에 놓기는 눈으로 확인하지 못했다.
+
+## 결정 필요
+- 강화 결과 연출·사운드(지금은 토스트만).
+- 강화 창 위치(지금은 부대 패널 자리를 덮는다).
