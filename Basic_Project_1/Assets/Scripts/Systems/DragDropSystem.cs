@@ -22,6 +22,19 @@ public class DragDropSystem : Singleton<DragDropSystem>
 
     private DragSession session;
     private DropTarget target;
+    private InventorySystem subscribedInventory;
+
+    private void OnEnable()
+    {
+        subscribedInventory = inventory;
+        if (subscribedInventory != null) subscribedInventory.OnLayoutChanged += OnLayoutChanged;
+    }
+
+    private void OnDisable()
+    {
+        if (subscribedInventory != null) subscribedInventory.OnLayoutChanged -= OnLayoutChanged;
+        subscribedInventory = null;
+    }
 
     private void Update()
     {
@@ -133,6 +146,32 @@ public class DragDropSystem : Singleton<DragDropSystem>
     }
 
     //Privates
+    //드래그 중 격자가 바뀌면(회수·성장 등, 창이 열려도 전투가 계속되므로) 잡은 셀·회전을 유지한 채 새 격자로 미리보기를 다시 낸다.
+    //드롭 확정은 EndDrag 뒤에 인벤토리를 바꾸므로 여기서 반응하지 않는다
+    private void OnLayoutChanged(LayoutSnapshot snapshot)
+    {
+        if (!IsDragging) return;
+
+        DragSession rebased = session.Rebase(snapshot);
+        if (rebased == null || !IsSameTrayItem(rebased))
+        {
+            Cancel();
+            return;
+        }
+
+        session = rebased;
+        RaiseTarget();
+    }
+
+    //대기 출신이면 잡은 슬롯에 여전히 같은 아이템이 있어야 한다
+    private bool IsSameTrayItem(DragSession dragSession)
+    {
+        if (dragSession.Source != DragSourceType.TRAY) return true;
+
+        IReadOnlyList<ItemInstance> items = inventory.TrayItems;
+        return items != null && dragSession.SlotIndex < items.Count && items[dragSession.SlotIndex] == dragSession.Original.Item;
+    }
+
     private void ReadInput()
     {
         if (!InputEnabled || IsConfirmOpen) return;

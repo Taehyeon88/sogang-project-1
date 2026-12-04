@@ -60,7 +60,7 @@
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신) | `SquadReconciler` |
 | `BattleSystem` | 요청받은 웨이브(`WaveSpec`) 한 개의 전투. `ENGAGE` → 전멸 시 `NEXT`(`OnWaveCleared`) / 제한 시간 초과 시 `FAILED`(`OnWaveFailed`). 다음 웨이브는 스스로 시작하지 않는다(F16) | `TargetSelector`, `CombatActor` |
 | `LootSystem` | `StageSystem` 요청(`DropWave`)으로 웨이브 클리어 드랍을 한 번 굴림(미드랍 횟수·천장·직전 아이템 유지) → 아이콘 회수 연출 후 `Acquire`로 전달, `OnCollectFinished`. `Clear`로 획득 없이 정리 | `DropRoller`, `DropView` |
-| `WindowSystem` | 창 계층, 부속 패널 상태 복원, 일시정지(`timeScale`) | `PauseController` |
+| `WindowSystem` | 창 계층, 부속 패널 상태 복원(창을 열어도 전투는 멈추지 않음) | — |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소 | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
 | `StatsSystem` | 웨이브 클리어마다 통계 기록(최근 N개, 직전 대비 증감, 배치 변경 표시)과 F2 오버레이 토글(F13) | `WaveStatsLog`, `WaveStatsFormatter` |
@@ -95,7 +95,6 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
         ▲  │                                │ OnWaveCleared / OnWaveFailed
         │  └─ 클리어 시: GoldSystem.Add · GrowthSystem.GrantExp · LootSystem.DropWave
         └──── OnCollectFinished ── LootSystem ──획득 큐──▶ InventorySystem (AutoPlacer → 실패 시 Tray)
-WindowSystem ──Pause──▶ BattleSystem
 ```
 
 규칙
@@ -120,7 +119,6 @@ WindowSystem ──Pause──▶ BattleSystem
 | `GrowthSystem` | `InventorySystem` | `Recalculate()` | 무기 레벨·경험치를 바꾼 뒤 재계산 요청 |
 | `StageSystem` | `BattleSystem` / `GoldSystem` / `GrowthSystem` / `LootSystem` | `StartWave(WaveSpec)` / `Add(WaveGold)` / `GrantExp(WaveExp)` / `DropWave(DropTable, DropGeneration, 위치)`·`Clear()` | 판 진행과 웨이브 클리어 보상을 순서대로 요청(F16). 참조는 `[SerializeField]` |
 | `StageHudUI` | `StageSystem` | `GoPrevious / GoNext` | 버튼 입력 전달 |
-| `WindowSystem` | `BattleSystem.Instance` | `SetPaused(bool)` | 일시정지 명령 |
 | `InventorySystem`, `DragDropSystem` | Logic (`LayoutCalculator` 등) | 계산 함수 호출 | Logic은 아래 계층 |
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
 | `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청(피격 깜빡임은 `EnemyView.PlayHitFlash`) |
@@ -131,7 +129,7 @@ WindowSystem ──Pause──▶ BattleSystem
 ### 4-2. 이벤트 (아래 → 위 알림)
 | 발행자 | 이벤트 | 구독자 → 반응 |
 |---|---|---|
-| `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신(변경 유닛 0.5초 발광은 `SquadSystem`→`UnitView`가 처리) / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 새 빙고 줄 판정 / `GridHighlightUI` → 강조 칸 위치 갱신 / `PopupSystem` → 열린 팝업 갱신 |
+| `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신(변경 유닛 0.5초 발광은 `SquadSystem`→`UnitView`가 처리) / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 새 빙고 줄 판정 / `GridHighlightUI` → 강조 칸 위치 갱신 / `PopupSystem` → 열린 팝업 갱신 / `DragDropSystem` → 드래그 중이면 잡은 셀·회전을 유지한 채 새 격자로 미리보기 재발행(`DragSession.Rebase`) |
 | `InventorySystem` | `OnItemAcquired(AcquireResult) / OnTrayChanged(슬롯 목록)` / `OnItemDiscarded(ItemDataSO)` (F10a·F10b 구현. 가득 차 버려진 신규 아이템은 `OnItemAcquired`의 `DISCARDED`, 휴지통으로 버린 아이템은 `OnItemDiscarded`) | `ToastSystem`(획득 결과) / `TrayPanelUI`, `BattleWindowUI` 대기 배지(대기 슬롯) |
 | `BattleSystem` | `OnWaveCleared(WaveResult)`, `OnWaveFailed(int)` | `StageSystem` → 보상 지급·드랍 요청 후 `COLLECT` / 판 실패 → 같은 스테이지 즉시 재시작 (F16) |
 | `BattleSystem` | `OnEnemyKilled(enemy)` | 현재 구독자 없음(드랍 위치는 `LastKillPosition` 읽기 프로퍼티) |
@@ -162,7 +160,7 @@ WindowSystem ──Pause──▶ BattleSystem
 1. **배치 루프(플레이어)**: 집기 → 복제 격자로 `CanPlace`(초록/빨강) → 놓기 판정(배치/교체/대기/휴지통/원위치) → `InventorySystem` 반영 → `SynergyResolver` → `OnLayoutChanged` → 유닛·패널·강조 갱신
 2. **전투 루프(자동)**: `StageSystem`이 현재 웨이브 요청 → 허수아비 스폰 → 가장 가까운 적 타깃팅·이동·공격(`DamageCalculator`) → 전멸(`OnWaveCleared`) 또는 30초 초과(`OnWaveFailed` → 판 실패, 재시도·이전 스테이지)
 3. **보상·회수 루프**: 골드·경험치 지급 → 드랍 1회 굴림(미드랍 시 확률 상승) → 회수 연출 → 획득 큐(등급순) → `AutoPlacer` → 실패 시 대기 슬롯(가득 차면 버림+토스트) → 1초 후 다음 웨이브, 3웨이브를 마치면 판 클리어 후 같은 스테이지 반복(다음 스테이지 버튼 열림)
-4. **일시정지**: 인벤토리 창이 열리면 `timeScale=0`. UI 애니메이션은 unscaled time. 일시정지 중에도 레이아웃 재계산과 유닛 수 반영은 동작한다.
+4. **창 열림 중 진행**: 인벤토리 창을 열어도 일시정지하지 않는다(전투·회수·성장 계속). 드래그 중 격자가 바뀌면 미리보기를 새 격자로 갱신한다. UI 애니메이션은 unscaled time.
 5. **검증 지표**: 웨이브 총 피해량·처치 시간 오버레이로 배치 변경 전후를 비교한다.
 
 ## 6. 결정 필요·기획서 보완점
@@ -174,8 +172,8 @@ WindowSystem ──Pause──▶ BattleSystem
 | 3 | 교체 판정을 `CanPlace`와 분리한 `CanReplace`로 함수화 (대기 슬롯 가득 찬 경우의 불가 판단은 `InventorySystem` 몫) | (반영됨, F01) |
 | 4 | `GridModel` 복제(스냅샷) 기능 — 기획서에 명시 없음 | (반영됨, F01) |
 | 5 | 기획서 4장 도입 문단이 중복되어 있음 | 기획서 정리 대상 |
-| 6 | 그 외 기획서 11.2 미결 사항(잠긴 칸, 유닛 비율 2:1, 표식 중복 합산, 교체 드롭 허용, 대기 7칸, 일시정지 유지, 빙고 "전투 시간") | (결정 필요) |
+| 6 | 그 외 기획서 11.2 미결 사항(잠긴 칸, 유닛 비율 2:1, 표식 중복 합산, 교체 드롭 허용, 대기 7칸, 빙고 "전투 시간") | (결정 필요) — 일시정지는 제거로 결정 |
 
 ## 7. 구현 순서
 
-기능(F) 단위로 하나씩 계획 → 개발한다. (`InventorySystem`은 F05에서 읽기 전용(격자 소유·시작 배치·`OnLayoutChanged` 발행)으로 먼저 도입했고, F06에서 `TryMove`(이동)를 추가했다. 교체·획득은 F10. `BattleSystem`은 F07에서 웨이브 시작 시 `InventorySystem` 스냅샷으로 유닛을 만드는 임시 연결로 도입했고, F08에서 `SquadSystem`(`OnLayoutChanged` 구독, 웨이브 도중에도 즉시 반영)으로 대체했다. 유닛 목록은 `SquadSystem`이 소유하고 `BattleSystem`은 읽기만 한다. 이벤트는 `OnWaveCleared(WaveResult)`·`OnEnemyKilled(EnemyView)`·`OnUnitDamaged(float)`로 확정했다. F09에서 `WindowSystem`(창 열림·패널 상태·일시정지·`I`/`Esc`)과 `EventSystem`(uGUI `Button`용, `InputSystemUIInputModule`)을 추가했다. `WindowSystem`은 `DragDropSystem`(`SetInputEnabled`·`Cancel`)과 UI(`SetVisible`)를 직접 호출하고 `OnInventoryWindowToggled(bool)`를 발행한다. `DragDropSystem`은 입력을 직접 폴링하므로(드래그 자체에는 EventSystem이 필요 없고) 통신은 `OnDragStateChanged`/`OnPreviewChanged` 이벤트로 `PlacementPreviewUI`에 알린다.) 기능 목록, 선행 관계, 권장 순서, 진행 절차는 [task-list.md](task-list.md) 참고.
+기능(F) 단위로 하나씩 계획 → 개발한다. (`InventorySystem`은 F05에서 읽기 전용(격자 소유·시작 배치·`OnLayoutChanged` 발행)으로 먼저 도입했고, F06에서 `TryMove`(이동)를 추가했다. 교체·획득은 F10. `BattleSystem`은 F07에서 웨이브 시작 시 `InventorySystem` 스냅샷으로 유닛을 만드는 임시 연결로 도입했고, F08에서 `SquadSystem`(`OnLayoutChanged` 구독, 웨이브 도중에도 즉시 반영)으로 대체했다. 유닛 목록은 `SquadSystem`이 소유하고 `BattleSystem`은 읽기만 한다. 이벤트는 `OnWaveCleared(WaveResult)`·`OnEnemyKilled(EnemyView)`·`OnUnitDamaged(float)`로 확정했다. F09에서 `WindowSystem`(창 열림·패널 상태·일시정지(이후 제거)·`I`/`Esc`)과 `EventSystem`(uGUI `Button`용, `InputSystemUIInputModule`)을 추가했다. `WindowSystem`은 `DragDropSystem`(`SetInputEnabled`·`Cancel`)과 UI(`SetVisible`)를 직접 호출하고 `OnInventoryWindowToggled(bool)`를 발행한다. `DragDropSystem`은 입력을 직접 폴링하므로(드래그 자체에는 EventSystem이 필요 없고) 통신은 `OnDragStateChanged`/`OnPreviewChanged` 이벤트로 `PlacementPreviewUI`에 알린다.) 기능 목록, 선행 관계, 권장 순서, 진행 절차는 [task-list.md](task-list.md) 참고.

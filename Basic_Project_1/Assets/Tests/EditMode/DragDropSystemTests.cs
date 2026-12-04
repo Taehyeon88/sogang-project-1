@@ -469,4 +469,79 @@ public class DragDropSystemTests
 
         Assert.IsNull(previewEvents[previewEvents.Count - 1]);
     }
+
+    //창이 열려도 전투가 계속되므로, 드래그 중 회수 등으로 격자가 바뀔 수 있다
+    //1칸 아이템이 자동 배치될 칸(획득 전 격자 기준)
+    private Vector2Int NextAutoPlaceCell()
+    {
+        Assert.IsTrue(AutoPlacer.TryFind(inventory.Current.Grid, new ItemShape(cell1), out AutoPlacement placement));
+        return placement.Position;
+    }
+
+    private void AcquireOneCell()
+    {
+        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass()) }));
+    }
+
+    [Test]
+    public void 드래그_중_획득으로_목표_칸이_차면_드래그를_유지한_채_새_격자로_미리보기를_다시_낸다()
+    {
+        TestLifecycle.Enable(drag);
+        Vector2Int cell = NextAutoPlaceCell();
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveCursor(cell);
+        Assert.AreEqual(PlaceCheckType.VALID, previewEvents[previewEvents.Count - 1].Type);
+        previewEvents.Clear();
+
+        AcquireOneCell();
+
+        Assert.IsTrue(drag.IsDragging);
+        Assert.AreEqual(1, previewEvents.Count);
+        Assert.AreEqual(PlaceCheckType.REPLACE, previewEvents[0].Type);
+        Assert.AreEqual(cell, previewEvents[0].Candidate.Position);
+    }
+
+    [Test]
+    public void 대기_출신_드래그도_획득_후_유지된다()
+    {
+        TestLifecycle.Enable(drag);
+        inventory.MoveToTray(3);
+        ItemInstance trayItem = inventory.TrayItems[0];
+        drag.BeginDragFromTray(0);
+        drag.MoveCursor(new Vector2Int(7, 7));
+        previewEvents.Clear();
+
+        AcquireOneCell();
+
+        Assert.IsTrue(drag.IsDragging);
+        Assert.AreEqual(1, previewEvents.Count);
+        Assert.AreSame(trayItem, previewEvents[0].Original.Item);
+    }
+
+    [Test]
+    public void 구독_중에도_자기_드롭은_미리보기를_다시_내지_않고_드래그를_끝낸다()
+    {
+        TestLifecycle.Enable(drag);
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveCursor(new Vector2Int(7, 0));
+
+        Assert.IsTrue(drag.Confirm());
+
+        Assert.IsFalse(drag.IsDragging);
+        CollectionAssert.AreEqual(new[] { true, false }, stateEvents);
+        Assert.IsNull(previewEvents[previewEvents.Count - 1]);
+    }
+
+    [Test]
+    public void 비활성화하면_레이아웃_구독이_해제된다()
+    {
+        TestLifecycle.Enable(drag);
+        TestLifecycle.Disable(drag);
+        drag.BeginDrag(new Vector2Int(6, 6));
+        previewEvents.Clear();
+
+        AcquireOneCell();
+
+        Assert.AreEqual(0, previewEvents.Count);
+    }
 }

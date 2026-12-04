@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-//F09 WindowSystem 검증. 열기·닫기, 일시정지(timeScale) 저장·복원, 패널 상태 복원, 드래그 취소·입력 게이팅, I/Esc 키 동작을 확인한다.
+//F09 WindowSystem 검증. 열기·닫기(창을 열어도 timeScale은 그대로), 패널 상태 복원, 드래그 취소·입력 게이팅, I/Esc 키 동작을 확인한다.
 public class WindowSystemTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -15,14 +15,11 @@ public class WindowSystemTests
     private SquadPanelUI squadUI;
     private DragDropSystem drag;
     private InventorySystem inventory;
-    private float originalTimeScale;
     private readonly List<bool> toggles = new();
 
     [SetUp]
     public void SetUp()
     {
-        originalTimeScale = Time.timeScale;
-        Time.timeScale = 1f;
         toggles.Clear();
 
         GameObject inventoryObject = new("InventoryForWindow");
@@ -64,7 +61,6 @@ public class WindowSystemTests
     [TearDown]
     public void TearDown()
     {
-        Time.timeScale = originalTimeScale;
         foreach (GameObject go in created)
         {
             if (go != null) Object.DestroyImmediate(go);
@@ -75,26 +71,24 @@ public class WindowSystemTests
 
     //열기·닫기
     [Test]
-    public void 열면_일시정지되고_이벤트와_창이_표시된다()
+    public void 열면_이벤트와_창이_표시된다()
     {
         window.OpenInventory();
 
         Assert.IsTrue(window.IsInventoryOpen);
-        Assert.AreEqual(0f, Time.timeScale);
         CollectionAssert.AreEqual(new[] { true }, toggles);
         Assert.IsTrue(inventoryUI.gameObject.activeSelf);
         Assert.IsTrue(squadUI.gameObject.activeSelf);
     }
 
     [Test]
-    public void 닫으면_재개되고_이벤트와_창이_숨겨진다()
+    public void 닫으면_이벤트와_창이_숨겨진다()
     {
         window.OpenInventory();
 
         window.CloseInventory();
 
         Assert.IsFalse(window.IsInventoryOpen);
-        Assert.AreEqual(1f, Time.timeScale);
         CollectionAssert.AreEqual(new[] { true, false }, toggles);
         Assert.IsFalse(inventoryUI.gameObject.activeSelf);
         Assert.IsFalse(squadUI.gameObject.activeSelf);
@@ -123,15 +117,15 @@ public class WindowSystemTests
     }
 
     [Test]
-    public void 열기_전_timeScale을_저장했다가_닫을_때_복원한다()
+    public void 창을_열고_닫아도_timeScale이_바뀌지_않는다()
     {
-        Time.timeScale = 0.5f;
+        float before = Time.timeScale;
 
         window.OpenInventory();
-        Assert.AreEqual(0f, Time.timeScale);
+        Assert.AreEqual(before, Time.timeScale);
         window.CloseInventory();
 
-        Assert.AreEqual(0.5f, Time.timeScale);
+        Assert.AreEqual(before, Time.timeScale);
     }
 
     //패널 상태
@@ -277,7 +271,6 @@ public class WindowSystemTests
 
         Assert.IsFalse(popup.IsOpen);
         Assert.IsTrue(window.IsInventoryOpen);
-        Assert.AreEqual(0f, Time.timeScale);
     }
 
     [Test]
@@ -340,7 +333,6 @@ public class WindowSystemTests
 
         Assert.IsFalse(drag.IsDragging);
         Assert.IsTrue(window.IsInventoryOpen);
-        Assert.AreEqual(0f, Time.timeScale);
     }
 
     [Test]
@@ -362,9 +354,9 @@ public class WindowSystemTests
         Assert.AreEqual(0, toggles.Count);
     }
 
-    //일시정지 중 반영
+    //창이 열린 채 반영
     [Test]
-    public void 일시정지_중에도_배치를_바꾸면_스냅샷과_인원이_즉시_갱신된다()
+    public void 창이_열린_채_배치를_바꾸면_스냅샷과_인원이_즉시_갱신된다()
     {
         RelicItemSO relic = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1));
         TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
@@ -373,12 +365,10 @@ public class WindowSystemTests
         TestDataSystem.Start(inventory);
 
         window.OpenInventory();
-        Assert.AreEqual(0f, Time.timeScale);
         Assert.AreEqual(1, inventory.Current.Synergy.Get(1).Headcount);
 
         Assert.IsTrue(inventory.TryMove(2, new Vector2Int(2, 3), 0));
 
         Assert.AreEqual(3, inventory.Current.Synergy.Get(1).Headcount);
-        Assert.AreEqual(0f, Time.timeScale);
     }
 }

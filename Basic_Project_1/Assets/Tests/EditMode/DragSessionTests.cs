@@ -324,4 +324,51 @@ public class DragSessionTests
         }
         Assert.IsTrue(displacedToZero);
     }
+
+    //드래그 중 격자 변경(Rebase)
+    [Test]
+    public void Rebase는_회전과_잡은_셀을_유지하고_새_격자로_판정한다()
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(cell1), 3, 3);
+        DragSession session = new(Snapshot(grid), 1, new Vector2Int(3, 3));
+        session.Rotate();
+        Assert.AreEqual(PlaceCheckType.VALID, session.Preview(new Vector2Int(6, 6), null, maxUnits, null).Type);
+
+        Put(grid, 2, Weapon(cell1), 6, 6);
+        DragSession rebased = session.Rebase(Snapshot(grid));
+
+        Assert.AreEqual(1, rebased.Rotation);
+        Assert.AreEqual(DragSourceType.GRID, rebased.Source);
+        PlacementPreview preview = rebased.Preview(new Vector2Int(6, 6), null, maxUnits, null, true);
+        Assert.AreEqual(PlaceCheckType.REPLACE, preview.Type);
+        Assert.AreEqual(new Vector2Int(6, 6), preview.Candidate.Position);
+        Assert.AreEqual(PlaceCheckType.VALID, rebased.Preview(new Vector2Int(3, 3), null, maxUnits, null).Type);
+    }
+
+    [Test]
+    public void Rebase는_잡은_아이템이_새_격자에_없으면_null이다()
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(cell1), 3, 3);
+        DragSession session = new(Snapshot(grid), 1, new Vector2Int(3, 3));
+
+        Assert.IsNull(session.Rebase(Snapshot(NewGrid())));
+    }
+
+    [Test]
+    public void 대기_출신_Rebase는_슬롯과_아이템을_유지한다()
+    {
+        ItemInstance item = new(99, Weapon(cell1));
+        DragSession session = new(Snapshot(NewGrid()), item, 2);
+
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(cell1), 0, 0);
+        DragSession rebased = session.Rebase(Snapshot(grid));
+
+        Assert.AreEqual(DragSourceType.TRAY, rebased.Source);
+        Assert.AreEqual(2, rebased.SlotIndex);
+        Assert.AreSame(item, rebased.Original.Item);
+        Assert.AreEqual(PlaceCheckType.REPLACE, rebased.Preview(new Vector2Int(0, 0), null, maxUnits, null).Type);
+    }
 }

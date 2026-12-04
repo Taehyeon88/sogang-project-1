@@ -17,7 +17,7 @@
 | F06 | 드래그 앤 드롭 | `DragDropSystem`, `PlacementPreviewUI`, `InventorySystem`(배치·교체·`OnLayoutChanged`), 회전·취소 | F03, F05 | 02 | 초록/빨강 미리보기, 놓기 확정, 인원 변화량 표시 | (완료: 교체·대기·휴지통은 F10b에서 추가) |
 | F07 | 전투 최소판 | `DamageCalculator`, `UnitView`, `EnemyView`, `BattleSystem`(허수아비 고정 3개, 타깃팅·이동·단일 공격) | F02 | 08 | 유닛이 허수아비를 쓰러뜨림, 총 피해량 Console 로그 | (완료: 공격 방식은 단일만, 실시간 부대 반영은 F08) |
 | F08 | 부대 연동 | `SquadSystem`, `SquadReconciler`(스폰·제거·스탯 갱신) | F06, F07 | 07 | 배치 변경 시 유닛 수 즉시 변경 | (완료) |
-| F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (완료: 대기 패널은 F10a에서 추가) |
+| F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (완료: 대기 패널은 F10a에서 추가. 이후 일시정지 제거 — 창을 열어도 전투 계속, 드래그 중 격자 변경 시 미리보기 갱신) |
 | F10a | 획득·자동 배치·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, `ToastSystem`, 대기 배지, 임시 `TestSupplySystem`(F11에서 제거) | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 대기, 가득 차면 버림 | (완료: 휴지통·드래그·교체는 F10b) |
 | F10b | 대기·휴지통 드래그 | 대기↔격자 드래그, 휴지통 버리기+희귀 이상 확인 팝업, 교체 드롭(주황/빨강) | F10a | 04, 02 | 대기 슬롯 아이템을 격자에 놓기, 휴지통 버리기, 교체 시 밀려난 아이템이 대기로 | (완료) |
 | F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 `COLLECT` 상태 | F08, F10a | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (완료: `SPAWN`/`CLEAR`는 만들지 않고 `COLLECT`만 추가, `TestSupplySystem` 제거) |

@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//창 시스템. 인벤토리 창(1차)과 부대 패널(2차)의 열림·닫힘, 패널 상태 복원, 일시정지(Time.timeScale)를 관리하고 I/Esc 키를 처리한다.
+//창 시스템. 인벤토리 창(1차)과 부대 패널(2차)의 열림·닫힘, 패널 상태 복원을 관리하고 I/Esc 키를 처리한다. 창을 열어도 전투는 멈추지 않는다.
 public class WindowSystem : Singleton<WindowSystem>
 {
     public event Action<bool> OnInventoryWindowToggled;
@@ -15,9 +15,6 @@ public class WindowSystem : Singleton<WindowSystem>
     [SerializeField] private TrayPanelUI trayPanel;
     [SerializeField] private DragDropSystem dragDrop;
 
-    private bool paused;
-    private float previousTimeScale = 1f;
-
     private void Start()
     {
         if (cannotInitialize) return;
@@ -29,18 +26,12 @@ public class WindowSystem : Singleton<WindowSystem>
         ReadKeys();
     }
 
-    private void OnDisable()
-    {
-        Resume();
-    }
-
     //Publics
     public void OpenInventory()
     {
         if (IsInventoryOpen) return;
 
         IsInventoryOpen = true;
-        Pause();
         if (inventoryWindow != null) inventoryWindow.SetVisible(true);
         if (squadPanel != null) squadPanel.SetVisible(SquadOpen);
         if (trayPanel != null) trayPanel.SetVisible(TrayOpen);
@@ -62,7 +53,6 @@ public class WindowSystem : Singleton<WindowSystem>
         if (squadPanel != null) squadPanel.SetVisible(false);
         if (trayPanel != null) trayPanel.SetVisible(false);
         if (inventoryWindow != null) inventoryWindow.SetVisible(false);
-        Resume();
         OnInventoryWindowToggled?.Invoke(false);
     }
 
@@ -122,22 +112,5 @@ public class WindowSystem : Singleton<WindowSystem>
         if (squadPanel != null) squadPanel.SetVisible(false);
         if (trayPanel != null) trayPanel.SetVisible(false);
         if (dragDrop != null) dragDrop.SetInputEnabled(false);
-    }
-
-    private void Pause()
-    {
-        if (paused) return;
-
-        previousTimeScale = Time.timeScale;
-        Time.timeScale = 0f;
-        paused = true;
-    }
-
-    private void Resume()
-    {
-        if (!paused) return;
-
-        Time.timeScale = previousTimeScale;
-        paused = false;
     }
 }

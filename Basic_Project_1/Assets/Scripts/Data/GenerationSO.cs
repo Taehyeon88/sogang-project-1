@@ -17,4 +17,11 @@ public class GenerationSO : ScriptableObject
 
     [Header("레벨업 필요 경험치 (0번 = 시작 레벨 → 다음 레벨)")]
     [field: SerializeField] public List<int> ExpToNext { get; private set; } = new();
+
+    [Header("강화 (0번 = +0 → +1 비용, 단계당 기본 공격력 % 단순 합산)")]
+    [field: SerializeField] public List<int> EnhanceCosts { get; private set; } = new();
+    [field: SerializeField] public float EnhanceAttackPercent { get; private set; } = 3.3f;
+
+    [Header("판매가 (등급별, 0번 = +0. 레벨과 무관)")]
+    [field: SerializeField] public List<SellPriceRow> SellPrices { get; private set; } = new();
 }

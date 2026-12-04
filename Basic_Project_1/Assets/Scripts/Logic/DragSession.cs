@@ -50,7 +50,35 @@ public class DragSession
         gridWithoutItem = snapshot.Grid.Clone();
     }
 
+    private DragSession(PlacedItem original, DragSourceType source, int slotIndex, int rotation, Vector2Int grabbedBaseCell,
+        GridModel gridWithoutItem, SynergyResult before)
+    {
+        Original = original;
+        Source = source;
+        SlotIndex = slotIndex;
+        Rotation = rotation;
+        this.grabbedBaseCell = grabbedBaseCell;
+        this.gridWithoutItem = gridWithoutItem;
+        this.before = before;
+    }
+
     //Publics
+    //드래그 중 격자가 바뀌었을 때(회수·성장 등), 잡은 셀·회전은 유지하고 새 스냅샷 기준으로 판정하는 세션을 만든다. 격자 출신 아이템이 새 격자에 없으면 null
+    public DragSession Rebase(LayoutSnapshot snapshot)
+    {
+        GridModel grid = snapshot.Grid.Clone();
+        if (Source == DragSourceType.TRAY)
+        {
+            return new DragSession(Original, Source, SlotIndex, Rotation, grabbedBaseCell, grid, snapshot.Synergy);
+        }
+
+        PlacedItem item = FindItem(snapshot.Grid, Original.InstanceId);
+        if (item == null) return null;
+
+        grid.Remove(item.InstanceId);
+        return new DragSession(item, Source, SlotIndex, Rotation, grabbedBaseCell, grid, snapshot.Synergy);
+    }
+
     public void Rotate()
     {
         Rotation = ItemShape.NormalizeRotation(Rotation + 1);

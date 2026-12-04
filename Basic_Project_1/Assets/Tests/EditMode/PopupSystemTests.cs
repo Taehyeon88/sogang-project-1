@@ -19,14 +19,10 @@ public class PopupSystemTests
     private PopupSystem popupSystem;
     private ItemPopupUI hoverPopup;
     private ItemPopupUI pinnedPopup;
-    private float originalTimeScale;
 
     [SetUp]
     public void SetUp()
     {
-        originalTimeScale = Time.timeScale;
-        Time.timeScale = 1f;
-
         UnitClassSO archer = TestSoFactory.UnitClass(className: "궁수");
         WeaponItemSO bow = TestSoFactory.Weapon(square2, archer, displayName: "활");
         RelicItemSO relic = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1));
@@ -78,7 +74,6 @@ public class PopupSystemTests
     [TearDown]
     public void TearDown()
     {
-        Time.timeScale = originalTimeScale;
         foreach (GameObject go in created)
         {
             if (go != null) Object.DestroyImmediate(go);

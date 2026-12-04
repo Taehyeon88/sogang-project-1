@@ -16,15 +16,12 @@ public class HighlightSystemTests
     private DragDropSystem drag;
     private HighlightSystem highlight;
     private GridUI gridUI;
-    private float originalTimeScale;
     private readonly List<HoverTarget> hoverEvents = new();
     private readonly List<IReadOnlyList<BingoLine>> bingoEvents = new();
 
     [SetUp]
     public void SetUp()
     {
-        originalTimeScale = Time.timeScale;
-        Time.timeScale = 1f;
         hoverEvents.Clear();
         bingoEvents.Clear();
 
@@ -72,7 +69,6 @@ public class HighlightSystemTests
     [TearDown]
     public void TearDown()
     {
-        Time.timeScale = originalTimeScale;
         foreach (GameObject go in created)
         {
             if (go != null) Object.DestroyImmediate(go);

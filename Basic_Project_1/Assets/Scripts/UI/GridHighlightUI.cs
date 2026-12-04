@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//격자 강조 오버레이. 호버한 아이템의 칸을 노랗게 덮고, 빙고 줄이 새로 완성되면 그 줄의 칸을 잠시 밝게 빛낸다(unscaled time이라 일시정지 중에도 보인다). GridUI의 형제로 두고 같은 위치·크기로 맞춘다.
+//격자 강조 오버레이. 호버한 아이템의 칸을 노랗게 덮고, 빙고 줄이 새로 완성되면 그 줄의 칸을 잠시 밝게 빛낸다(unscaled time). GridUI의 형제로 두고 같은 위치·크기로 맞춘다.
 public class GridHighlightUI : MonoBehaviour
 {
     public int ActiveHighlightCount { get; private set; }

@@ -15,7 +15,7 @@
 - **웨이브 흐름 (F16에서 변경)**: `BattleSystem`은 `StageSystem`이 `StartWave(WaveSpec)`로 요청한 웨이브 하나만 싸운다. 적 전멸 → `NEXT` + `OnWaveCleared`, 제한 시간(`GameBalanceSO.WaveTimeLimit` 30초) 초과 → `FAILED` + `OnWaveFailed`. 다음 웨이브·회수 대기·스테이지 진행은 [13_stage.md](13_stage.md). 아래는 F16 이전 흐름: `ENGAGE`(전투) → 적 전멸 → 로그·이벤트 → `COLLECT`(드랍 회수, F11) → `NEXT`(`GameBalanceSO.WaveDelay` 대기) → 다음 웨이브(유닛 재구성, 체력·위치 초기화). `BattleSystem.loot`가 비어 있으면 `COLLECT`를 건너뛴다. 새 웨이브 시작 시 `OnWaveStarted(int)` 발행. `SPAWN`/`CLEAR`는 즉시 지나가는 순간이라 상태로 만들지 않았다.
 - **집계**: 총 피해량 = 실제로 깎인 체력의 합(초과 피해 제외), 처치 시간 = 웨이브 시작~전멸(scaled time). 로그: `[Battle] 웨이브 n 클리어 — 총 피해량 …, 처치 시간 …초, 유닛 …명`.
 - **버프 받은 피해 숫자(F12)**: 시너지로 공격력이 기본보다 오른 유닛(`UnitView.IsAttackBuffed`)이 낸 피해 숫자는 기본 노랑과 다른 주황으로 표시한다(`ShowDamage(damage, buffed)`, 색은 `CombatantView.GetDamageColor`). 자세한 내용은 [10_popup_highlight.md](10_popup_highlight.md).
-- 시간은 scaled time이라 F09의 일시정지와 연동된다.
+- 시간은 scaled time이다. 인벤토리 창을 열어도 전투는 멈추지 않는다.
 - 유닛이 없거나 적이 없으면 웨이브는 끝나지 않는다. 유닛이 0명이던 웨이브도 배치 변경으로 유닛이 생기면 그때부터 진행된다(F08).
 
 ## 구성
@@ -49,7 +49,7 @@
 - **직전 대비 증감**: 직전 기록이 있으면 처치 시간 증감(`WaveRecord.ClearTimeDelta`)과 총 피해량 증감(`DamageDelta`)을 계산한다. 화면에는 처치 시간 증감만 표시하며, **줄어들수록 좋으므로** 감소=초록 `-21.0초`, 증가=빨강 `+15.5초`, ±0.05초 이내=회색 `±0초`. 첫 기록은 증감 없음.
 - **배치 변경 표시(`*`)**: 직전 기록이 만들어진 뒤(그 웨이브가 클리어된 뒤) `InventorySystem.OnLayoutChanged`가 한 번이라도 있었으면 그 줄에 `*`를 붙인다. 드래그 이동·교체뿐 아니라 **드랍 회수로 새 아이템이 배치되는 것도 포함**하므로, 드랍 루프가 도는 동안은 대부분의 줄에 `*`가 붙는다. 첫 웨이브 시작 전의 초기 배치는 변경으로 치지 않는다(기록이 없을 때의 `OnWaveStarted`에서 플래그를 초기화).
 - **개수**: 최근 `GameBalanceSO.StatsHistoryCount`(5)개만 보관하고 오래된 것부터 버린다. 세션 중에만 유지(저장·초기화 키 없음).
-- **진행 중 줄**: 현재 웨이브의 경과 시간(`BattleSystem.WaveElapsed`)과 누적 피해량(`WaveDamage`)을 매 프레임 갱신(scaled time이라 일시정지 중에는 멈춤). 웨이브 사이(`COLLECT`/`NEXT`)와 첫 웨이브 전에는 `다음 웨이브 준비 중`.
+- **진행 중 줄**: 현재 웨이브의 경과 시간(`BattleSystem.WaveElapsed`)과 누적 피해량(`WaveDamage`)을 매 프레임 갱신(scaled time). 웨이브 사이(`COLLECT`/`NEXT`)와 첫 웨이브 전에는 `다음 웨이브 준비 중`.
 - **표시·토글**: 항상 표시하고 `F2`로 켜고 끈다(`StatsSystem`이 폴링). 최신 기록이 위. 문구 예: `#3  22.2초 (-47.8초)  피해 800  DPS 36.0  유닛 6 *`.
 - 빙고 효과 "전투 시간"은 웨이브 제한 시간이 생겨야 의미가 있어 보류 상태를 유지한다.
 

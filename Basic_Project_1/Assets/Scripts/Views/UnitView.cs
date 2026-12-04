@@ -35,7 +35,7 @@ public class UnitView : CombatantView
     }
 
     //Publics
-    //배치가 바뀐 유닛 표시: 몸체 뒤 후광이 커지며 옅어진다. 일시정지(timeScale 0) 중에도 보이도록 unscaled time을 쓴다(재생은 Play 모드에서만)
+    //배치가 바뀐 유닛 표시: 몸체 뒤 후광이 커지며 옅어진다(unscaled time, 재생은 Play 모드에서만)
     public void PlayChangeGlow()
     {
         GlowPlayCount++;

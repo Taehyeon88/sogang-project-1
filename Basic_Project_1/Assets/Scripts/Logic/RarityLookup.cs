@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//등급 조회(순수 함수). 등급 표에서 열린 추가 수치 줄 수·등급 색을 찾고, 등급을 굴릴 수 있는 아이템인지 판정한다.
+//등급 조회(순수 함수). 등급 표에서 열린 추가 수치 줄 수·등급 색·강화 재료 보너스를 찾고, 등급을 굴릴 수 있는 아이템인지 판정한다.
 public static class RarityLookup
 {
     //Publics
@@ -9,6 +9,13 @@ public static class RarityLookup
     {
         RarityEntry entry = Find(table, rarity);
         return entry != null ? entry.UnlockedLines : 0;
+    }
+
+    //강화 재료 등급 보너스(%p). 표가 없거나 등급 행이 없으면 0
+    public static float GetEnhanceBonus(RarityTableSO table, RarityType rarity)
+    {
+        RarityEntry entry = Find(table, rarity);
+        return entry != null ? entry.EnhanceBonus : 0f;
     }
 
     public static Color GetColor(RarityTableSO table, RarityType rarity, Color fallback)

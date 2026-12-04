@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//토스트 표시. 알림 문구를 화면 위쪽 가운데에 쌓아 보여 주고, 일정 시간(unscaled)이 지나면 지운다. 일시정지 중에도 동작한다.
+//토스트 표시. 알림 문구를 화면 위쪽 가운데에 쌓아 보여 주고, 일정 시간(unscaled)이 지나면 지운다.
 public class ToastUI : MonoBehaviour
 {
     public int Count => entries.Count;

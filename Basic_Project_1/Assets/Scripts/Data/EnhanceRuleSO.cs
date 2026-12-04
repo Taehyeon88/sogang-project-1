@@ -1,0 +1,12 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+//강화 규칙 데이터. 세대와 무관한 최대 강화 단계와 단계별 기본 성공률을 정의한다(재료 등급 보너스는 RarityTableSO, 비용·판매가·단계당 공격력은 GenerationSO).
+[CreateAssetMenu(menuName = "Data/EnhanceRule")]
+public class EnhanceRuleSO : ScriptableObject
+{
+    [field: SerializeField, Min(0)] public int MaxLevel { get; private set; } = 9;
+
+    [Header("기본 성공률 % (0번 = +0 → +1)")]
+    [field: SerializeField] public List<float> SuccessRates { get; private set; } = new();
+}
