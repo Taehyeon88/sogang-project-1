@@ -5,5 +5,5 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Data/RarityTable")]
 public class RarityTableSO : ScriptableObject
 {
-    [field: SerializeField] public List<RarityEntry> Entries { get; private set; } = new();
+    [field: SerializeField, Tooltip("등급별 설정 목록(열리는 추가 줄 수, 등급 색, 강화 재료 보너스)")] public List<RarityEntry> Entries { get; private set; } = new();
 }

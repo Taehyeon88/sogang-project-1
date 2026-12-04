@@ -2,6 +2,7 @@
 
 > 졸업작품 프로젝트의 컨벤션에서 장르 무관 규칙만 가져와 새로 쓴 문서다. 아직 코드가 거의 없으므로 **관찰이 아니라 새로 도입하는 규칙**이다.
 > `ActionSystem`/`GameAction`/`~GA`/`~Processor`는 이 프로젝트에서 쓰지 않는다.
+> **예외 — 외부 패키지**: `Assets/TableForge/` 안의 코드는 이 규약을 적용하지 않는다. 프로젝트에서 추가·수정한 부분(`// [Project]` 표시)도 패키지 원본 스타일(네임스페이스·영어 XML 주석 등)을 따른다.
 
 ## 목차
 
@@ -95,6 +96,7 @@
 - 클래스명은 `~SO` 접미사. 예: `UnitClassSO`, `WeaponItemSO`.
 - `[CreateAssetMenu(menuName = "Data/...")]` + `[field: SerializeField] public X Prop { get; private set; }`.
 - **SO는 데이터만 들고 동작은 넣지 않는다.**
+- SO와 SO에 들어가는 `[Serializable]` 행의 필드에는 인스펙터 호버 설명을 한글로 단다: `[field: SerializeField, Tooltip("…")]`. 무엇인지 + 단위(초·칸·%·배율·월드 단위 등) + 필요하면 범위·특이값(예: "0 = 무제한")을 쓰고, 아직 게임에서 쓰지 않는 필드는 그렇다고 적는다. 필드 설명은 `//` 주석 대신 Tooltip 한 곳에만 둔다.
 - 스프라이트·프리팹은 SO가 참조한다 (아트 교체 대비). 단, 풀링되는 월드 View 프리팹(`UnitView`·`EnemyView`·`DropView`·`DamageTextView`)과 토스트 프리팹(`ToastMessageUI`)은 종류당 1개 공용으로 `~Creator`가 참조하고, UI 창·반복 요소 프리팹(`Prefabs/UI`)은 그것을 쓰는 `~UI`가 `[SerializeField]`로 참조한다. 이때 직업·적별 외형은 SO의 `Sprite`가 담당한다(색·크기는 이미지에 담음).
 - 스크립트 정의와 `.asset` 인스턴스 폴더는 분리한다.
 

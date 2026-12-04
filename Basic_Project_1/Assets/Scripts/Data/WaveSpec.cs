@@ -5,10 +5,10 @@ using UnityEngine;
 [Serializable]
 public class WaveSpec
 {
-    [field: SerializeField] public EnemyDataSO Enemy { get; private set; }
-    [field: SerializeField, Min(1)] public int Count { get; private set; } = 1;
-    [field: SerializeField, Min(1f)] public float MaxHP { get; private set; } = 1f;
-    [field: SerializeField, Min(0f)] public float Defense { get; private set; }
+    [field: SerializeField, Tooltip("이 웨이브에 등장하는 적(외형·이름)")] public EnemyDataSO Enemy { get; private set; }
+    [field: SerializeField, Min(1), Tooltip("등장하는 적 마리 수")] public int Count { get; private set; } = 1;
+    [field: SerializeField, Min(1f), Tooltip("적 한 마리의 최대 체력")] public float MaxHP { get; private set; } = 1f;
+    [field: SerializeField, Min(0f), Tooltip("적 한 마리의 방어력")] public float Defense { get; private set; }
 
     public WaveSpec() { }
 

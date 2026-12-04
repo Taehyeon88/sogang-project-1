@@ -5,38 +5,35 @@ using UnityEngine;
 public class GameBalanceSO : ScriptableObject
 {
     [Header("격자")]
-    [field: SerializeField] public int GridWidth { get; private set; } = 8;
-    [field: SerializeField] public int GridHeight { get; private set; } = 8;
+    [field: SerializeField, Tooltip("격자 가로 칸 수")] public int GridWidth { get; private set; } = 8;
+    [field: SerializeField, Tooltip("격자 세로 칸 수")] public int GridHeight { get; private set; } = 8;
 
     [Header("인벤토리")]
-    [field: SerializeField] public int TrayCapacity { get; private set; } = 7;
-    [field: SerializeField] public int TrayWarningCount { get; private set; } = 5;
-    [field: SerializeField] public RarityType DiscardConfirmRarity { get; private set; } = RarityType.RARE;
-    [field: SerializeField] public int MaxUnitsPerWeapon { get; private set; } = 4;
+    [field: SerializeField, Tooltip("대기 슬롯 칸 수. 격자에 자동 배치하지 못한 아이템이 여기 들어가고, 가득 차면 새로 얻은 아이템은 버려진다")] public int TrayCapacity { get; private set; } = 7;
+    [field: SerializeField, Tooltip("대기 슬롯이 이 개수 이상 차면 전투 창의 대기 배지가 경고색(주황)으로 바뀐다")] public int TrayWarningCount { get; private set; } = 5;
+    [field: SerializeField, Tooltip("이 등급 이상의 아이템을 휴지통에 버릴 때 확인 팝업을 띄운다")] public RarityType DiscardConfirmRarity { get; private set; } = RarityType.RARE;
+    [field: SerializeField, Tooltip("무기 하나가 만드는 유닛 수의 상한. 유물 표식으로 늘어나도 이 값을 넘지 않는다")] public int MaxUnitsPerWeapon { get; private set; } = 4;
 
     [Header("전투")]
-    [field: SerializeField] public int MinDamage { get; private set; } = 5;
-    [field: SerializeField] public float WaveDelay { get; private set; } = 1f;
-    [field: SerializeField] public float WaveTimeLimit { get; private set; } = 30f;
-    [field: SerializeField] public float SpawnSpacing { get; private set; } = 1.2f;
-    //유닛이 서는 원(사거리 지점 중심)의 지름. 모든 직업 공통
-    [field: SerializeField] public float FormationDiameter { get; private set; } = 0.8f;
-    //같은 직업 유닛끼리 띄우려는 최소 거리(원이 꽉 차면 가능한 만큼만)
-    [field: SerializeField] public float FormationMinDistance { get; private set; } = 0.3f;
-    //타깃과 최소한 이만큼 떨어져 선다(적보다 앞에 서지 않게)
-    [field: SerializeField] public float MinStopDistance { get; private set; } = 0.3f;
+    [field: SerializeField, Tooltip("한 번 공격의 최소 피해. (공격력 × 배율 × 치명타 − 방어력)이 이보다 작으면 이 값을 준다")] public int MinDamage { get; private set; } = 5;
+    [field: SerializeField, Tooltip("웨이브 클리어 후 드랍 회수가 끝나고 다음 웨이브가 시작되기까지의 대기 시간(초)")] public float WaveDelay { get; private set; } = 1f;
+    [field: SerializeField, Tooltip("웨이브 제한 시간(초). 이 시간 안에 적을 모두 잡지 못하면 웨이브 실패")] public float WaveTimeLimit { get; private set; } = 30f;
+    [field: SerializeField, Tooltip("적을 일렬로 세울 때 적 사이의 가로 간격(월드 단위, 1 = 100px)")] public float SpawnSpacing { get; private set; } = 1.2f;
+    [field: SerializeField, Tooltip("유닛이 서는 원(사거리 지점 중심)의 지름(월드 단위). 모든 직업 공통")] public float FormationDiameter { get; private set; } = 0.8f;
+    [field: SerializeField, Tooltip("같은 직업 유닛끼리 띄우려는 최소 거리(월드 단위). 원이 꽉 차면 가능한 만큼만 띄운다")] public float FormationMinDistance { get; private set; } = 0.3f;
+    [field: SerializeField, Tooltip("유닛이 타깃과 최소한 이만큼 떨어져 선다(월드 단위). 적보다 앞에 서지 않게 한다")] public float MinStopDistance { get; private set; } = 0.3f;
 
     [Header("통계")]
-    [field: SerializeField] public int StatsHistoryCount { get; private set; } = 5;
+    [field: SerializeField, Tooltip("웨이브 통계 오버레이가 보관하는 최근 웨이브 기록 수")] public int StatsHistoryCount { get; private set; } = 5;
 
     [Header("팝업")]
-    [field: SerializeField] public float PopupDelay { get; private set; } = 0.3f;
+    [field: SerializeField, Tooltip("아이템에 마우스를 올린 뒤 팝업이 뜨기까지의 지연(초)")] public float PopupDelay { get; private set; } = 0.3f;
 
     [Header("드랍")]
-    [field: SerializeField] public int PityThreshold { get; private set; } = 15;
-    [field: SerializeField] public float CollectDuration { get; private set; } = 0.5f;
-    [field: SerializeField] public int WeaponBoostMaxCount { get; private set; } = 2;
-    [field: SerializeField] public float WeaponBoostMultiplier { get; private set; } = 2f;
-    [field: SerializeField] public float RelicOverWeaponMultiplier { get; private set; } = 0.5f;
-    [field: SerializeField] public float RepeatItemMultiplier { get; private set; } = 0.5f;
+    [field: SerializeField, Tooltip("희귀 미만 아이템이 이 횟수만큼 연속으로 나오면, 다음 드랍은 희귀 이상만 나온다(천장)")] public int PityThreshold { get; private set; } = 15;
+    [field: SerializeField, Tooltip("웨이브가 끝난 뒤 드랍이 인벤토리로 날아가 회수되기까지 걸리는 시간(초)")] public float CollectDuration { get; private set; } = 0.5f;
+    [field: SerializeField, Tooltip("보유 무기 수가 이 값 이하이면 드랍 종류 중 무기 가중치에 WeaponBoostMultiplier를 곱한다")] public int WeaponBoostMaxCount { get; private set; } = 2;
+    [field: SerializeField, Tooltip("보유 무기가 적을 때(WeaponBoostMaxCount 이하) 무기 드랍 가중치에 곱하는 배율")] public float WeaponBoostMultiplier { get; private set; } = 2f;
+    [field: SerializeField, Tooltip("보유 유물 수가 무기 수 이상이면 유물 드랍 가중치에 곱하는 배율")] public float RelicOverWeaponMultiplier { get; private set; } = 0.5f;
+    [field: SerializeField, Tooltip("직전에 드랍된 아이템과 같은 아이템의 선택 가중치에 곱하는 배율(같은 아이템 연속 드랍 완화)")] public float RepeatItemMultiplier { get; private set; } = 0.5f;
 }

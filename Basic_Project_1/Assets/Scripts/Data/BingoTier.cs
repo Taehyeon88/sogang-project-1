@@ -6,8 +6,8 @@ using UnityEngine;
 [Serializable]
 public class BingoTier
 {
-    [field: SerializeField] public int Lines { get; private set; }
-    [field: SerializeField] public List<StatBuff> Buffs { get; private set; } = new();
+    [field: SerializeField, Tooltip("이 단계가 적용되는 최소 완성 줄 수")] public int Lines { get; private set; }
+    [field: SerializeField, Tooltip("이 단계에서 모든 무기에 주는 % 버프 목록")] public List<StatBuff> Buffs { get; private set; } = new();
 
     public BingoTier() { }
 

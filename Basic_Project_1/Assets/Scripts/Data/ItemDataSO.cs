@@ -5,13 +5,13 @@ using UnityEngine;
 public abstract class ItemDataSO : ScriptableObject
 {
     [Header("기본 정보")]
-    [field: SerializeField] public string Id { get; private set; }
-    [field: SerializeField] public string DisplayName { get; private set; }
-    [field: SerializeField, TextArea] public string Description { get; private set; }
+    [field: SerializeField, Tooltip("아이템 고유 ID. 표시 이름이 비어 있으면 대신 표시된다")] public string Id { get; private set; }
+    [field: SerializeField, Tooltip("화면에 표시되는 아이템 이름")] public string DisplayName { get; private set; }
+    [field: SerializeField, TextArea, Tooltip("아이템 팝업 아래쪽에 표시되는 설명 문구")] public string Description { get; private set; }
 
     [Header("모양 (회전 0 = 세로 기준)")]
-    [field: SerializeField] public List<Vector2Int> ShapeCells { get; private set; } = new();
+    [field: SerializeField, Tooltip("아이템이 차지하는 칸 목록. 회전 0(세로) 기준, (0,0) = 왼쪽 아래 칸, x는 오른쪽, y는 위쪽")] public List<Vector2Int> ShapeCells { get; private set; } = new();
 
     [Header("표시")]
-    [field: SerializeField] public Sprite Icon { get; private set; }
+    [field: SerializeField, Tooltip("아이템 아이콘. 무기는 세대별 외형(Variants)에 맞는 아이콘이 있으면 그것을 먼저 쓴다")] public Sprite Icon { get; private set; }
 }

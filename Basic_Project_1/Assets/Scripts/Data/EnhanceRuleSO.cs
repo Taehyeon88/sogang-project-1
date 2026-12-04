@@ -5,8 +5,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Data/EnhanceRule")]
 public class EnhanceRuleSO : ScriptableObject
 {
-    [field: SerializeField, Min(0)] public int MaxLevel { get; private set; } = 9;
+    [field: SerializeField, Min(0), Tooltip("최대 강화 단계(+N). 이 단계에 도달하면 더 강화할 수 없다")] public int MaxLevel { get; private set; } = 9;
 
     [Header("기본 성공률 % (0번 = +0 → +1)")]
-    [field: SerializeField] public List<float> SuccessRates { get; private set; } = new();
+    [field: SerializeField, Tooltip("강화 단계별 기본 성공률(%). 0번 = +0 → +1. 재료 등급 보너스(%p)가 여기에 더해진다")] public List<float> SuccessRates { get; private set; } = new();
 }

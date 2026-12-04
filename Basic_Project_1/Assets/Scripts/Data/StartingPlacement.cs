@@ -5,11 +5,11 @@ using UnityEngine;
 [Serializable]
 public class StartingPlacement
 {
-    [field: SerializeField] public ItemDataSO Item { get; private set; }
-    [field: SerializeField] public Vector2Int Position { get; private set; }
-    [field: SerializeField] public int Rotation { get; private set; }
-    [field: SerializeField] public GenerationSO Generation { get; private set; }
-    [field: SerializeField] public RarityType Rarity { get; private set; }
+    [field: SerializeField, Tooltip("미리 놓을 아이템")] public ItemDataSO Item { get; private set; }
+    [field: SerializeField, Tooltip("아이템 기준점(회전 후 모양의 왼쪽 아래)이 놓일 격자 좌표")] public Vector2Int Position { get; private set; }
+    [field: SerializeField, Tooltip("회전 단계(0~3, 시계 방향 90°씩). 0·2 = 세로, 1·3 = 가로")] public int Rotation { get; private set; }
+    [field: SerializeField, Tooltip("아이템의 세대(무기만 의미 있음). 레벨은 그 세대의 시작 레벨")] public GenerationSO Generation { get; private set; }
+    [field: SerializeField, Tooltip("아이템 등급")] public RarityType Rarity { get; private set; }
 
     public StartingPlacement() { }
 

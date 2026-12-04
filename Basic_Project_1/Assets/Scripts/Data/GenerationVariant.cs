@@ -5,6 +5,6 @@ using UnityEngine;
 [Serializable]
 public class GenerationVariant
 {
-    [field: SerializeField] public GenerationSO Generation { get; private set; }
-    [field: SerializeField] public Sprite Icon { get; private set; }
+    [field: SerializeField, Tooltip("이 외형을 쓰는 세대")] public GenerationSO Generation { get; private set; }
+    [field: SerializeField, Tooltip("이 세대에서 쓰는 아이콘")] public Sprite Icon { get; private set; }
 }

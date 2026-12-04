@@ -6,8 +6,8 @@ using UnityEngine;
 public class StartingLayoutSO : ScriptableObject
 {
     [Header("잠긴 칸")]
-    [field: SerializeField] public List<Vector2Int> LockedCells { get; private set; } = new();
+    [field: SerializeField, Tooltip("게임 시작 시 잠가 두는 격자 칸 좌표 목록(아이템을 놓을 수 없음)")] public List<Vector2Int> LockedCells { get; private set; } = new();
 
     [Header("시작 배치")]
-    [field: SerializeField] public List<StartingPlacement> Placements { get; private set; } = new();
+    [field: SerializeField, Tooltip("게임 시작 시 격자에 미리 놓아 두는 아이템 목록")] public List<StartingPlacement> Placements { get; private set; } = new();
 }

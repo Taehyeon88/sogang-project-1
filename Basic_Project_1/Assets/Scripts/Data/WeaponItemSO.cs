@@ -6,14 +6,14 @@ using UnityEngine;
 public class WeaponItemSO : ItemDataSO
 {
     [Header("무기")]
-    [field: SerializeField] public UnitClassSO UnitClass { get; private set; }
-    [field: SerializeField] public AttackModeSO VerticalMode { get; private set; }
-    [field: SerializeField] public AttackModeSO HorizontalMode { get; private set; }
-    [field: SerializeField] public bool OrientationLocked { get; private set; }
+    [field: SerializeField, Tooltip("이 무기를 격자에 놓으면 생성되는 유닛의 직업")] public UnitClassSO UnitClass { get; private set; }
+    [field: SerializeField, Tooltip("무기를 세로(회전 0·2)로 놓았을 때의 공격 방식")] public AttackModeSO VerticalMode { get; private set; }
+    [field: SerializeField, Tooltip("무기를 가로(회전 1·3)로 놓았을 때의 공격 방식")] public AttackModeSO HorizontalMode { get; private set; }
+    [field: SerializeField, Tooltip("켜면 방향과 상관없이 세로 공격 방식(VerticalMode)만 쓴다")] public bool OrientationLocked { get; private set; }
 
     [Header("등급 추가 수치 (0번 = 희귀부터, 1번 = 에픽부터 열림)")]
-    [field: SerializeField] public List<StatBuff> RarityLines { get; private set; } = new();
+    [field: SerializeField, Tooltip("등급이 오르면 열리는 추가 수치 줄. 0번 = 희귀부터, 1번 = 에픽부터 열린다")] public List<StatBuff> RarityLines { get; private set; } = new();
 
     [Header("세대별 외형")]
-    [field: SerializeField] public List<GenerationVariant> Variants { get; private set; } = new();
+    [field: SerializeField, Tooltip("세대별 외형(아이콘) 목록")] public List<GenerationVariant> Variants { get; private set; } = new();
 }

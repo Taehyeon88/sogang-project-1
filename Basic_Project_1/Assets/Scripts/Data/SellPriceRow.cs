@@ -6,8 +6,8 @@ using UnityEngine;
 [Serializable]
 public class SellPriceRow
 {
-    [field: SerializeField] public RarityType Rarity { get; private set; }
-    [field: SerializeField] public List<int> Prices { get; private set; } = new();
+    [field: SerializeField, Tooltip("이 행이 정의하는 등급")] public RarityType Rarity { get; private set; }
+    [field: SerializeField, Tooltip("강화 단계별 판매가(골드). 0번 = +0")] public List<int> Prices { get; private set; } = new();
 
     public SellPriceRow() { }
 

@@ -94,6 +94,7 @@ namespace TableForge.Editor.UI
         {
             CellAnchor = cellAnchor;
             TableControl = tableControl;
+            tooltip = FieldTooltipResolver.Resolve(cellAnchor); // [Project] SO Tooltip 표시
             
             IsSelected = tableControl.CellSelector.IsAnchorSelected(cellAnchor);
             IsSubSelected = tableControl.CellSelector.IsAnchorSubSelected(cellAnchor);

@@ -5,8 +5,8 @@ using UnityEngine;
 [Serializable]
 public class StatBuff
 {
-    [field: SerializeField] public StatType Stat { get; private set; }
-    [field: SerializeField] public float Percent { get; private set; }
+    [field: SerializeField, Tooltip("올릴 스탯")] public StatType Stat { get; private set; }
+    [field: SerializeField, Tooltip("올리는 비율(%). 예: 15 = +15%")] public float Percent { get; private set; }
 
     public StatBuff() { }
 

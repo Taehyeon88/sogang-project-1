@@ -5,22 +5,22 @@ using UnityEngine;
 public class UnitClassSO : ScriptableObject
 {
     [Header("표시")]
-    [field: SerializeField] public string ClassName { get; private set; }
-    [field: SerializeField] public Color BodyColor { get; private set; } = Color.white;
-    [field: SerializeField] public Sprite Sprite { get; private set; }
+    [field: SerializeField, Tooltip("직업 이름. 유닛 머리 위(체력 바 위)와 부대 패널에 표시된다")] public string ClassName { get; private set; }
+    [field: SerializeField, Tooltip("부대 패널에서 이 직업 줄 앞에 표시되는 색")] public Color BodyColor { get; private set; } = Color.white;
+    [field: SerializeField, Tooltip("유닛 몸체 스프라이트. 비우면 프리팹 기본 스프라이트를 쓴다")] public Sprite Sprite { get; private set; }
 
     [Header("스탯")]
-    [field: SerializeField] public float Attack { get; private set; }
-    [field: SerializeField] public float MaxHP { get; private set; }
-    [field: SerializeField] public float Defense { get; private set; }
-    [field: SerializeField] public float AttackSpeed { get; private set; }
-    [field: SerializeField] public float AttackRange { get; private set; }
-    [field: SerializeField] public float MoveSpeed { get; private set; }
+    [field: SerializeField, Tooltip("기본 공격력. 세대가 있는 무기는 세대 공격력 곡선 값으로 대체된다")] public float Attack { get; private set; }
+    [field: SerializeField, Tooltip("최대 체력")] public float MaxHP { get; private set; }
+    [field: SerializeField, Tooltip("방어력. 받는 피해에서 그대로 뺀다(최소 피해 보장)")] public float Defense { get; private set; }
+    [field: SerializeField, Tooltip("초당 공격 횟수. 공격 간격 = 1 ÷ 공격 속도(초)")] public float AttackSpeed { get; private set; }
+    [field: SerializeField, Tooltip("사거리(월드 단위, 1 = 100px). 타깃과 이 거리 안이면 공격한다")] public float AttackRange { get; private set; }
+    [field: SerializeField, Tooltip("이동 속도(월드 단위/초)")] public float MoveSpeed { get; private set; }
 
     [Header("치명타 (%: 확률 0~100, 피해는 치명타 때 더해지는 피해 비율)")]
-    [field: SerializeField] public float CritChance { get; private set; }
-    [field: SerializeField] public float CritDamage { get; private set; } = 100f;
+    [field: SerializeField, Tooltip("치명타 확률(%, 0~100)")] public float CritChance { get; private set; }
+    [field: SerializeField, Tooltip("치명타 때 더해지는 피해 비율(%). 100 = 치명타 피해 2배")] public float CritDamage { get; private set; } = 100f;
 
     [Header("공격 방식")]
-    [field: SerializeField] public AttackModeSO DefaultAttackMode { get; private set; }
+    [field: SerializeField, Tooltip("무기가 방향별 공격 방식을 정하지 않았을 때 쓰는 기본 공격 방식")] public AttackModeSO DefaultAttackMode { get; private set; }
 }
