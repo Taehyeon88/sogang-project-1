@@ -154,22 +154,40 @@ public class StageSystemTests
     }
 
     [Test]
-    public void 마지막_웨이브까지_클리어하면_판_클리어로_같은_스테이지를_처음부터_다시_돈다()
+    public void 마지막_웨이브까지_클리어하면_판_클리어로_다음_스테이지가_자동으로_시작된다()
     {
-        Setup(Stage(1, Easy(), Easy()), Stage(2, Easy(), Easy()));
+        Setup(Stage(1, Easy(), Easy()), Stage(2, Easy(2), Easy()));
         stage.StartStage(0);
         Assert.IsFalse(stage.CanGoNext);
 
         RunUntil(() => stage.WaveNumber == 2);
         RunUntil(() => stage.State == WaveStateType.NEXT);
+        Assert.AreEqual(0, stage.StageIndex);
         stage.Tick(waveDelay + 0.01f);
 
-        Assert.AreEqual(0, stage.StageIndex);
+        Assert.AreEqual(1, stage.StageIndex);
+        Assert.AreEqual(2, stage.CurrentStage.Number);
         Assert.AreEqual(1, stage.WaveNumber);
         Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+        Assert.AreEqual(2, battle.Enemies.Count);
         Assert.AreEqual(0, stage.HighestClearedIndex);
-        Assert.IsTrue(stage.CanGoNext);
         Assert.AreEqual(20, gold.Gold);
+    }
+
+    [Test]
+    public void 마지막_스테이지를_클리어하면_그_스테이지를_처음부터_다시_돈다()
+    {
+        Setup(Stage(1, Easy()), Stage(2, Easy(), Easy()));
+        stage.StartStage(1);
+
+        RunUntil(() => stage.WaveNumber == 2);
+        RunUntil(() => stage.State == WaveStateType.NEXT);
+        stage.Tick(waveDelay + 0.01f);
+
+        Assert.AreEqual(1, stage.StageIndex);
+        Assert.AreEqual(1, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+        Assert.AreEqual(1, stage.HighestClearedIndex);
     }
 
     //스테이지 이동
@@ -185,11 +203,14 @@ public class StageSystemTests
     }
 
     [Test]
-    public void 판을_클리어한_스테이지는_다음_스테이지로_갈_수_있다()
+    public void 판을_클리어한_스테이지로_돌아가면_다음_스테이지_버튼으로_갈_수_있다()
     {
         Setup(Stage(1, Easy()), Stage(2, Easy(2)));
         stage.StartStage(0);
         RunUntil(() => stage.HighestClearedIndex == 0);
+        stage.GoPrevious();
+        Assert.AreEqual(0, stage.StageIndex);
+        Assert.IsTrue(stage.CanGoNext);
 
         stage.GoNext();
 

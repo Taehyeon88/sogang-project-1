@@ -55,7 +55,7 @@
 | `DataSystem` | 공용 SO(`GameBalanceSO`·`BingoRuleSO`·`RarityTableSO`·`StartingLayoutSO`)를 한곳에 할당해 읽기 전용으로 제공. 실행 순서 -200(가장 먼저) | — |
 | `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·획득·개체 제거(판매·재료) 처리, 개체 ID 발급. 변경 시 `LayoutCalculator` 실행 후 `OnLayoutChanged` 발행. 스스로 초기화하지 않는다(`StartSettingSystem`이 요청) | `AcquisitionQueue`, `TrayModel` |
 | `StartSettingSystem` | 게임 시작 시 `InventorySystem.Initialize` → 시작 배치(`TryPlaceNew`) → `Recalculate` 순으로 요청. 실제 배치 처리는 `InventorySystem` 몫. 실행 순서 -90 | — |
-| `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 같은 스테이지 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
+| `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 다음 스테이지 자동 시작, 마지막 스테이지는 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
 | `GoldSystem` | 보유 골드 소유, `Add`·`TrySpend` 시 `OnGoldChanged` | — |
 | `EnhanceSystem` | 강화 창 상태(대상·재료) 소유, 강화(골드·재료 소모 → 판정 → 단계 +1)·판매(확인 → 제거 → 골드) 처리, 개체 강화 단계를 바꾸는 유일한 곳(F17) | `EnhanceCalculator` |
 | `GrowthSystem` | `StageSystem` 요청으로 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
@@ -168,7 +168,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 
 1. **배치 루프(플레이어)**: 집기 → 복제 격자로 `CanPlace`(초록/빨강) → 놓기 판정(배치/교체/창고/원위치) → `InventorySystem` 반영 → `SynergyResolver` → `OnLayoutChanged` → 유닛·패널·강조 갱신
 2. **전투 루프(자동)**: `StageSystem`이 현재 웨이브 요청 → 허수아비 스폰 → 가장 가까운 적 타깃팅·이동·공격(`DamageCalculator`) → 전멸(`OnWaveCleared`) 또는 30초 초과(`OnWaveFailed` → 판 실패, 재시도·이전 스테이지)
-3. **보상·회수 루프**: 골드·경험치 지급 → 드랍 1회 굴림(미드랍 시 확률 상승) → 회수 연출 → 획득 큐(등급순) → `AutoPlacer` → 실패 시 창고(유물은 항상 창고, 가득 차면 사라짐+토스트) → 1초 후 다음 웨이브, 3웨이브를 마치면 판 클리어 후 같은 스테이지 반복(다음 스테이지 버튼 열림)
+3. **보상·회수 루프**: 골드·경험치 지급 → 드랍 1회 굴림(미드랍 시 확률 상승) → 회수 연출 → 획득 큐(등급순) → `AutoPlacer` → 실패 시 창고(유물은 항상 창고, 가득 차면 사라짐+토스트) → 1초 후 다음 웨이브, 3웨이브를 마치면 판 클리어 후 다음 스테이지로 자동 진행(마지막 스테이지는 반복)
 4. **창 열림 중 진행**: 인벤토리 창을 열어도 일시정지하지 않는다(전투·회수·성장 계속). 드래그 중 격자가 바뀌면 미리보기를 새 격자로 갱신한다. UI 애니메이션은 unscaled time.
 5. **검증 지표**: 웨이브 총 피해량·처치 시간 오버레이로 배치 변경 전후를 비교한다.
 

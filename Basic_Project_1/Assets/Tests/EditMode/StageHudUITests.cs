@@ -92,7 +92,7 @@ public class StageHudUITests
     }
 
     [Test]
-    public void 처음에는_이전_다음_버튼이_모두_꺼져_있고_판을_클리어하면_다음이_켜진다()
+    public void 처음에는_이전_다음_버튼이_모두_꺼져_있고_판을_클리어하면_다음_스테이지로_넘어가_이전이_켜진다()
     {
         Setup(Stage(1, Easy()), Stage(2, Easy()));
         rig.Stage.StartStage(0);
@@ -101,7 +101,9 @@ public class StageHudUITests
 
         rig.RunUntil(() => rig.Stage.HighestClearedIndex == 0);
 
-        Assert.IsTrue(nextButton.interactable);
+        Assert.AreEqual("스테이지 2", hud.StageMessage);
+        Assert.IsTrue(previousButton.interactable);
+        Assert.IsFalse(nextButton.interactable);
     }
 
     [Test]
@@ -110,6 +112,8 @@ public class StageHudUITests
         Setup(Stage(1, Easy()), Stage(2, Easy()));
         rig.Stage.StartStage(0);
         rig.RunUntil(() => rig.Stage.HighestClearedIndex == 0);
+        rig.Stage.GoPrevious();
+        Assert.IsTrue(nextButton.interactable);
 
         nextButton.onClick.Invoke();
 
