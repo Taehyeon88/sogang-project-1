@@ -18,21 +18,31 @@ MonoBehaviour:
     \"\uC2DC\uC704\uC5D0 \uAC74 \uAC83\uC740 \uD654\uC0B4 \uD55C \uB300\uBFD0\""
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
-  - {x: 0, y: 1}
-  <Icon>k__BackingField: {fileID: 0}
+  - {x: 1, y: 0}
+  - {x: 2, y: 0}
+  - {x: 1, y: 1}
+  <Icon>k__BackingField: {fileID: 21300000, guid: 1032bb5697b9405ea2617c8bd0cad80a, type: 3}
   <Markers>k__BackingField:
-  - <Offset>k__BackingField: {x: 0, y: 2}
+  - <Offset>k__BackingField: {x: 1, y: 3}
     <Value>k__BackingField: 1
-  - <Offset>k__BackingField: {x: 0, y: 3}
+  - <Offset>k__BackingField: {x: 1, y: 2}
     <Value>k__BackingField: 1
-  - <Offset>k__BackingField: {x: 0, y: -1}
+  - <Offset>k__BackingField: {x: 0, y: 1}
     <Value>k__BackingField: -1
-  - <Offset>k__BackingField: {x: -1, y: 1}
+  - <Offset>k__BackingField: {x: 2, y: 1}
     <Value>k__BackingField: -1
-  - <Offset>k__BackingField: {x: 1, y: 1}
+  - <Offset>k__BackingField: {x: 1, y: -1}
     <Value>k__BackingField: -1
   <Rarity>k__BackingField: 2
-  <Runes>k__BackingField: []
+  <Runes>k__BackingField:
+  - <Sprite>k__BackingField: {fileID: 21300000, guid: 6c14e8445fb6c464c96e1d3d36b8e851, type: 3}
+    <Center>k__BackingField: {x: 1, y: 1}
+    <Height>k__BackingField: 0.69
+    <Mirror>k__BackingField: 0
+  - <Sprite>k__BackingField: {fileID: 21300000, guid: 00f2c49b2be18d84a8646e3f69bc8195, type: 3}
+    <Center>k__BackingField: {x: 1, y: 0}
+    <Height>k__BackingField: 0.69
+    <Mirror>k__BackingField: 0
   <RotationLocked>k__BackingField: 0
   <Placement>k__BackingField: 0
   <Condition>k__BackingField: 0

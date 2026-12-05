@@ -19,7 +19,7 @@ MonoBehaviour:
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
   - {x: 0, y: 1}
-  <Icon>k__BackingField: {fileID: 0}
+  <Icon>k__BackingField: {fileID: 21300000, guid: 27cc1cc9ce2d4066896ee6741d94ec2f, type: 3}
   <Markers>k__BackingField:
   - <Offset>k__BackingField: {x: 0, y: 2}
     <Value>k__BackingField: 1
@@ -32,7 +32,15 @@ MonoBehaviour:
   - <Offset>k__BackingField: {x: 1, y: 0}
     <Value>k__BackingField: 1
   <Rarity>k__BackingField: 2
-  <Runes>k__BackingField: []
+  <Runes>k__BackingField:
+  - <Sprite>k__BackingField: {fileID: 21300000, guid: 0d5de54a2a8d7724296daf0b6ac0151a, type: 3}
+    <Center>k__BackingField: {x: 0, y: 1}
+    <Height>k__BackingField: 0.69
+    <Mirror>k__BackingField: 0
+  - <Sprite>k__BackingField: {fileID: 21300000, guid: 83d697db2132dd0479f1a2aecd06a442, type: 3}
+    <Center>k__BackingField: {x: 0, y: 0}
+    <Height>k__BackingField: 0.69
+    <Mirror>k__BackingField: 0
   <RotationLocked>k__BackingField: 1
   <Placement>k__BackingField: 1
   <Condition>k__BackingField: 0

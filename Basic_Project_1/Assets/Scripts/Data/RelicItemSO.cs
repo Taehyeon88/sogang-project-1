@@ -11,7 +11,7 @@ public class RelicItemSO : ItemDataSO
 
     [Header("등급 (고정, 룬 색)")]
     [field: SerializeField, Tooltip("유물 등급. 드랍 때 굴리지 않고 이 값으로 고정된다")] public RarityType Rarity { get; private set; } = RarityType.COMMON;
-    [field: SerializeField, Tooltip("룬 스프라이트 목록(1~3개). 아직 게임에서 표시하지 않는다")] public List<Sprite> Runes { get; private set; } = new();
+    [field: SerializeField, Tooltip("석판에 얹는 룬 목록(1~3개). Tools/유물 석판 굽기가 모양 석판 위에 합성해 Icon을 만든다. 게임 화면은 합성된 Icon만 쓴다")] public List<RelicRune> Runes { get; private set; } = new();
 
     [Header("조건")]
     [field: SerializeField, Tooltip("켜면 회전할 수 없다(회전 0으로만 배치)")] public bool RotationLocked { get; private set; }

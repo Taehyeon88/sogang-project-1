@@ -14,6 +14,7 @@ Assets/
 │  ├─ Enums/
 │  ├─ Interfaces/
 │  └─ General/       # Singleton 등 공용
+├─ Editor/           # 에디터 전용 도구(빌드 제외, Game 어셈블리 자동 참조) — RelicTileBaker(메뉴 Tools/유물 석판 굽기: Art/Relics 원본 시트 → 모양별 석판 PNG → 룬을 얹은 유물별 아이콘 PNG + Icon 연결)
 ├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (Weapons·Relics·Supports — 아이템 종류별), Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/
@@ -23,6 +24,9 @@ Assets/
 ├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체 (PPU 100, 피벗 하단 중앙)
 │  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조
 │  ├─ Enemies/       # 적별 몸체 스프라이트 — EnemyDataSO.Sprite가 참조 (크기·색은 이미지가 담당)
+│  ├─ Relics/        # 유물타일.png(아트 원본 시트) → 모양별 석판 스프라이트 RelicShape_{가로}x{세로}_{줄별 칸 유무}.png(Tools/유물 석판 굽기로 생성·덮어쓰기, 인벤토리 1칸 = 96px = 48px 쿼터 2×2, 유물별 아이콘의 바탕)
+│  │  ├─ Icons/      # 유물별 아이콘 Relic~.png = 모양 석판 + RelicItemSO.Runes 합성(Tools/유물 석판 굽기로 생성, RelicItemSO.Icon이 참조)
+│  │  └─ Runes/      # 앵글로색슨 룬 28자 아트 팩(AngloSaxonRunes). Sprites/Glow/{White·Blue·Red} = 등급별 룬(일반·희귀·에픽), Sprite로 임포트
 │  └─ Placeholder/   # 프리팹 공용 흰 사각형(체력 바·강조·발광·피격 깜빡임)
 ├─ Audio/
 └─ Tests/            # Logic 단위 테스트 (EditMode)

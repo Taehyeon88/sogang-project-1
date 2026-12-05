@@ -78,7 +78,7 @@ public class DataSoTests
         //아이템 모양은 사용자가 에디터에서 바꿨다: 검 7칸 十자, 활 7칸 C자, 기수 6칸, 창 1×5, 쌍도끼 십자 5칸, 톱 계단 6칸
         Assert.AreEqual(new Vector2Int(3, 5), new ItemShape(Load<ItemDataSO>("Items/Weapons/Sword.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(2, 5), new ItemShape(Load<ItemDataSO>("Items/Weapons/Bow.asset").ShapeCells).GetSize(0));
-        Assert.AreEqual(new Vector2Int(2, 1), new ItemShape(Load<ItemDataSO>("Items/Relics/RelicGift.asset").ShapeCells).GetSize(0));
+        Assert.AreEqual(new Vector2Int(2, 2), new ItemShape(Load<ItemDataSO>("Items/Relics/RelicGift.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(2, 4), new ItemShape(Load<ItemDataSO>("Items/Supports/SupportBanner.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(1, 5), new ItemShape(Load<ItemDataSO>("Items/Weapons/Spear.asset").ShapeCells).GetSize(0));
         Assert.AreEqual(new Vector2Int(3, 3), new ItemShape(Load<ItemDataSO>("Items/Weapons/DualAxes.asset").ShapeCells).GetSize(0));
