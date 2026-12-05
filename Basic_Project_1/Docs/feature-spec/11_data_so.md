@@ -29,7 +29,7 @@
 `DisplayName`, `Type`, `DamageMultiplier`, `AttackSpeedMultiplier`(기본 1), `MaxTargets`(한 번에 맞히는 적 수, 1 = 단일, 0 이하도 1), `UseProjectile`. 전투는 `DamageMultiplier`·`AttackSpeedMultiplier`·`MaxTargets`·`UseProjectile`(켜면 대상마다 화살을 쏘고 닿을 때 피해, [08_battle.md](08_battle.md))을 쓰고 `Type`은 연출용이다. 비행 시간은 `GameBalanceSO.ProjectileFlightTime`(0.35초, 2026-12-05 추가). `Radius`·`Angle`·`HitCount`·`HitInterval`은 2026-12-05에 제거했다(기획 「아이템 설계」 6장: 형태 구분 없음).
 
 ### ItemDataSO (추상, 공통)
-`Id`, `DisplayName`, `Description`, `Icon`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준). F15에서 `Rarity`(→ 개체 `ItemInstance.Rarity`)와 `TintColor`(→ 등급 색 `RarityTableSO`)를 제거했다.
+`Id`, `DisplayName`, `Description`, `Icon`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준). `Icon`은 드랍 연출·강화 창·격자·드래그 미리보기·창고 칸이 쓴다. 격자에 그리려면 회전 0 기준 모양의 사각 영역 전체를 덮는 그림이어야 한다(가로×세로 칸 비율, 빈 칸 투명 — [02_drag_drop.md](02_drag_drop.md) 표시 규칙). F15에서 `Rarity`(→ 개체 `ItemInstance.Rarity`)와 `TintColor`(→ 등급 색 `RarityTableSO`)를 제거했다.
 - 모양 변환은 호출자가 `new ItemShape(item.ShapeCells)`로 한다.
 
 ### WeaponItemSO
@@ -74,7 +74,7 @@
 | `StartingLayout` | 시작 장비(F15, 기획): 1세대 일반 검 `(0,0)`·활 `(2,1)`·창 `(5,1)`. 잠긴 칸은 2026-12-05에 제거. 이전 임시 배치: 검 2개(세로·가로), 활 `(2,1)`, 유물 양육 `(4,0)`, 기수 `(4,2)`. 아이템 모양이 바뀔 때 충돌하지 않게 활·기수 위치를 옮겼다(회귀 테스트 `DataSoTests.시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다`) |
 | `BingoRule` | 기획서 7.4 초안: 1줄 공격력 5%, 2줄 10%, 3줄 15%·공속 5%, 4줄 20%·공속 10%, 초과 줄당 공격력 5% |
 
-- 아이콘·스프라이트는 비워 둔다(임시 에셋 방침).
+- 아이콘·스프라이트는 비워 둔다(임시 에셋 방침). 유물 15종만 석판 아이콘이 연결돼 있다.
 - 궁수 공격력은 기획서 시너지 예시(12 × 1.25 = 15) 재현을 위해 12로 고정한다.
 
 ## 미결·후속

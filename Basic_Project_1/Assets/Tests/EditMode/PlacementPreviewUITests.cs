@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//F06 PlacementPreviewUI 검증. 청크·고스트·원래 자리·표식 개수와 색, 정보 문구(불가 사유·인원·변화량), 숨김 동작을 확인한다.
+//F06 PlacementPreviewUI 검증. 청크·고스트(아이콘 고스트 포함)·원래 자리·표식 개수와 색, 정보 문구(불가 사유·인원·변화량), 숨김 동작을 확인한다.
 public class PlacementPreviewUITests
 {
     private const int maxUnits = 4;
@@ -214,5 +214,54 @@ public class PlacementPreviewUITests
 
         Assert.AreEqual(childrenAfterFirst, previewUI.GetComponentsInChildren<Image>(true).Length);
         Assert.AreEqual(1, previewUI.ActiveChunkCount);
+    }
+
+    //아이콘이 있는 1칸 유물이 (6,6)에 있는 배치에서 그 유물을 드래그한다
+    private static PlacementPreview IconPreviewOf(Vector2Int cursor)
+    {
+        GridModel grid = new(8, 8);
+        RelicItemSO relic = TestSoFactory.WithIcon(TestSoFactory.Relic(cell1), TestSoFactory.TestSprite());
+        Put(grid, 1, relic, 6, 6);
+        DragSession session = new(Snapshot(grid), 1, new Vector2Int(6, 6));
+        return session.Preview(cursor, null, maxUnits, null, false);
+    }
+
+    [Test]
+    public void 아이콘이_있는_아이템의_고스트는_칸별_사각형_대신_반투명_아이콘_한_장이다()
+    {
+        previewUI.Show(IconPreviewOf(new Vector2Int(1, 2)));
+
+        Assert.AreEqual(0, previewUI.ActiveGhostCount);
+        Assert.AreEqual(1, previewUI.ActiveChunkCount);
+        Assert.IsTrue(previewUI.IsGhostIconVisible);
+
+        Image icon = previewUI.GhostIcon;
+        RectTransform rect = (RectTransform)icon.transform;
+        Assert.IsNotNull(icon.sprite);
+        Assert.Less(icon.color.a, 1f);
+        Assert.AreEqual(new Vector2(84f, 84f), rect.sizeDelta);
+        Assert.AreEqual(new Vector2(84f + 40f, 2 * 84f + 40f), rect.anchoredPosition);
+    }
+
+    [Test]
+    public void 놓을_수_없으면_아이콘_고스트가_빨갛게_물든다()
+    {
+        previewUI.Show(IconPreviewOf(new Vector2Int(8, 8)));
+
+        Assert.IsTrue(previewUI.IsGhostIconVisible);
+        Assert.Greater(previewUI.GhostIcon.color.r, previewUI.GhostIcon.color.g);
+    }
+
+    [Test]
+    public void 아이콘_고스트는_숨기거나_아이콘_없는_아이템을_집으면_사라진다()
+    {
+        previewUI.Show(IconPreviewOf(new Vector2Int(1, 2)));
+        previewUI.Hide();
+        Assert.IsFalse(previewUI.IsGhostIconVisible);
+
+        previewUI.Show(IconPreviewOf(new Vector2Int(1, 2)));
+        previewUI.Show(PreviewOf(1, new Vector2Int(3, 3), new Vector2Int(0, 0)));
+        Assert.IsFalse(previewUI.IsGhostIconVisible);
+        Assert.AreEqual(4, previewUI.ActiveGhostCount);
     }
 }

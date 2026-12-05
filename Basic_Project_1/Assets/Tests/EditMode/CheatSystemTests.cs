@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-//치트 CheatSystem 검증. 첫 호출에 지급 대상 전부 획득, 재호출은 지급 없음, 일부 보유 시 나머지만, 대기 슬롯 보유도 보유로 침, 버려진 아이템 재지급, 참조 없음 안전, 레이아웃 이벤트 한 번을 확인한다.
+//치트 CheatSystem 검증. 한 번 호출에 서로 다른 유물 4개 획득(유물은 자동 배치 없이 창고로), 보유 중이어도 다시 지급, 목록이 적으면 있는 만큼, 중복·null 제외, 참조 없음 안전, 창고 이벤트 한 번을 확인한다.
 public class CheatSystemTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -11,7 +11,7 @@ public class CheatSystemTests
     private readonly List<GameObject> created = new();
     private InventorySystem inventory;
     private CheatSystem cheat;
-    private List<WeaponItemSO> wanted;
+    private List<RelicItemSO> pool;
     private readonly List<AcquireResult> results = new();
 
     [SetUp]
@@ -26,13 +26,13 @@ public class CheatSystemTests
         TestDataSystem.Start(inventory);
         inventory.OnItemAcquired += results.Add;
 
-        wanted = new List<WeaponItemSO>();
-        for (int i = 0; i < 7; i++) wanted.Add(TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "치트" + i));
+        pool = new List<RelicItemSO>();
+        for (int i = 0; i < 15; i++) pool.Add(TestSoFactory.Relic(cell1));
 
         GameObject cheatObject = new("CheatSystemTest");
         created.Add(cheatObject);
         cheat = cheatObject.AddComponent<CheatSystem>();
-        SetCheat(inventory, wanted.ToArray());
+        SetCheat(inventory, pool.ToArray());
     }
 
     [TearDown]
@@ -46,120 +46,91 @@ public class CheatSystemTests
         TestDataSystem.Clear();
     }
 
-    private void SetCheat(InventorySystem inventoryRef, params ItemDataSO[] items)
+    private void SetCheat(InventorySystem inventoryRef, params RelicItemSO[] relics)
     {
         SerializedObject so = new(cheat);
         so.FindProperty("inventory").objectReferenceValue = inventoryRef;
-        SerializedProperty list = so.FindProperty("items");
-        list.arraySize = items.Length;
-        for (int i = 0; i < items.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        SerializedProperty list = so.FindProperty("relics");
+        list.arraySize = relics.Length;
+        for (int i = 0; i < relics.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = relics[i];
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static List<ItemDataSO> Fillers(int count)
+    private HashSet<ItemDataSO> AcquiredData()
     {
-        List<ItemDataSO> fillers = new();
-        for (int i = 0; i < count; i++) fillers.Add(TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "채움" + i));
-        return fillers;
-    }
-
-    private int Count(AcquireOutcomeType outcome)
-    {
-        int count = 0;
-        foreach (AcquireResult result in results)
-        {
-            if (result.Outcome == outcome) count++;
-        }
-        return count;
+        HashSet<ItemDataSO> data = new();
+        foreach (AcquireResult result in results) data.Add(result.Item.Data);
+        return data;
     }
 
     [Test]
-    public void 처음_호출하면_지급_대상_일곱_개가_모두_획득된다()
+    public void 한_번_호출하면_목록에_있는_서로_다른_유물_네_개가_창고에_들어온다()
     {
-        cheat.GiveMissingItems();
+        cheat.GiveRandomRelics();
 
-        Assert.AreEqual(7, results.Count);
-        Assert.AreEqual(7, Count(AcquireOutcomeType.PLACED) + Count(AcquireOutcomeType.TRAY) + Count(AcquireOutcomeType.DISCARDED));
-        Assert.AreEqual(7, inventory.Current.Grid.Items.Count);
+        Assert.AreEqual(4, results.Count);
+        HashSet<ItemDataSO> data = AcquiredData();
+        Assert.AreEqual(4, data.Count);
+        foreach (ItemDataSO item in data) Assert.IsTrue(pool.Contains(item as RelicItemSO));
+        Assert.AreEqual(4, inventory.TrayCount);
+        Assert.AreEqual(0, inventory.Current.Grid.Items.Count);
     }
 
     [Test]
-    public void 모두_가진_상태에서_다시_호출하면_지급하지_않는다()
+    public void 이미_가진_유물이_있어도_호출할_때마다_네_개씩_지급한다()
     {
-        cheat.GiveMissingItems();
-        results.Clear();
+        cheat.GiveRandomRelics();
+        cheat.GiveRandomRelics();
+        cheat.GiveRandomRelics();
 
-        cheat.GiveMissingItems();
-
-        Assert.AreEqual(0, results.Count);
-        Assert.AreEqual(7, inventory.Current.Grid.Items.Count);
+        Assert.AreEqual(12, results.Count);
+        Assert.AreEqual(12, inventory.TrayCount);
     }
 
     [Test]
-    public void 일부를_이미_가지고_있으면_나머지만_지급한다()
+    public void 목록이_네_개보다_적으면_있는_만큼만_지급한다()
     {
-        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { wanted[1], wanted[4] }));
-        results.Clear();
+        SetCheat(inventory, pool[0], pool[1]);
 
-        cheat.GiveMissingItems();
+        cheat.GiveRandomRelics();
 
-        Assert.AreEqual(5, results.Count);
-        foreach (AcquireResult result in results)
-        {
-            Assert.AreNotSame(wanted[1], result.Item);
-            Assert.AreNotSame(wanted[4], result.Item);
-        }
+        Assert.AreEqual(2, results.Count);
+        Assert.AreEqual(2, AcquiredData().Count);
     }
 
     [Test]
-    public void 대기_슬롯에_있는_아이템도_가진_것으로_센다()
+    public void 목록의_중복과_빈_칸은_한_번만_센다()
     {
-        inventory.Acquire(TestSoFactory.Specs(Fillers(64)));
-        inventory.Acquire(TestSoFactory.Specs(new ItemDataSO[] { wanted[0] }));
-        Assert.AreEqual(1, inventory.TrayCount);
-        results.Clear();
+        SetCheat(inventory, pool[0], null, pool[0], pool[1], null, pool[1]);
 
-        cheat.GiveMissingItems();
+        cheat.GiveRandomRelics();
 
-        Assert.AreEqual(6, results.Count);
-        foreach (AcquireResult result in results) Assert.AreNotSame(wanted[0], result.Item);
+        Assert.AreEqual(2, results.Count);
+        Assert.AreEqual(2, AcquiredData().Count);
     }
 
     [Test]
-    public void 버려진_아이템은_다음_호출에서_다시_지급된다()
-    {
-        inventory.Acquire(TestSoFactory.Specs(Fillers(64 + 18)));
-        Assert.AreEqual(18, inventory.TrayCount);
-        results.Clear();
-
-        cheat.GiveMissingItems();
-        Assert.AreEqual(7, Count(AcquireOutcomeType.DISCARDED));
-        results.Clear();
-
-        cheat.GiveMissingItems();
-
-        Assert.AreEqual(7, results.Count);
-    }
-
-    [Test]
-    public void 한_번_호출에_레이아웃_이벤트는_최대_한_번이다()
+    public void 한_번_호출에_창고_이벤트는_한_번이고_레이아웃_이벤트는_없다()
     {
         int layoutRaised = 0;
+        int trayRaised = 0;
         inventory.OnLayoutChanged += _ => layoutRaised++;
+        inventory.OnTrayChanged += _ => trayRaised++;
 
-        cheat.GiveMissingItems();
+        cheat.GiveRandomRelics();
 
-        Assert.AreEqual(1, layoutRaised);
+        Assert.AreEqual(1, trayRaised);
+        Assert.AreEqual(0, layoutRaised);
     }
 
     [Test]
-    public void 인벤토리_참조가_없거나_지급_목록이_비어_있어도_오류_없이_아무_일도_없다()
+    public void 인벤토리_참조가_없거나_유물_목록이_비어_있어도_오류_없이_아무_일도_없다()
     {
-        SetCheat(null, wanted.ToArray());
-        Assert.DoesNotThrow(() => cheat.GiveMissingItems());
+        SetCheat(null, pool.ToArray());
+        Assert.DoesNotThrow(() => cheat.GiveRandomRelics());
 
         SetCheat(inventory);
-        Assert.DoesNotThrow(() => cheat.GiveMissingItems());
+        Assert.DoesNotThrow(() => cheat.GiveRandomRelics());
 
         Assert.AreEqual(0, results.Count);
     }

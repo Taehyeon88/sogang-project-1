@@ -72,6 +72,21 @@ public static class TestSoFactory
     }
 
     //유물 등급·조건 설정(F18). 같은 SO를 돌려준다
+    //테스트용 스프라이트를 아이콘으로 넣는다
+    public static T WithIcon<T>(T item, Sprite icon) where T : ItemDataSO
+    {
+        SerializedObject obj = new(item);
+        obj.FindProperty("<Icon>k__BackingField").objectReferenceValue = icon;
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return item;
+    }
+
+    public static Sprite TestSprite(int width = 4, int height = 4)
+    {
+        Texture2D texture = new(width, height);
+        return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f));
+    }
+
     public static RelicItemSO WithRules(RelicItemSO so, RarityType rarity = RarityType.COMMON, bool rotationLocked = false,
         RelicPlacementType placement = RelicPlacementType.NONE, RelicConditionType condition = RelicConditionType.NONE,
         bool excludeFromBingo = false)

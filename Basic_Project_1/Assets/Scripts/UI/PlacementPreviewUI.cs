@@ -3,11 +3,13 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 교체로 밀려날 아이템의 주황 외곽선, 반투명 고스트, 원래 자리 표시, 유물 표식 글자, 무기 요약·불가 사유 정보 문구를 격자 위에 그린다(인원 변화량은 부대 패널이 표시).
+//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 교체로 밀려날 아이템의 주황 외곽선, 반투명 고스트(아이콘이 있으면 아이콘 한 장), 원래 자리 표시, 유물 표식 글자, 무기 요약·불가 사유 정보 문구를 격자 위에 그린다(인원 변화량은 부대 패널이 표시).
 public class PlacementPreviewUI : MonoBehaviour
 {
     public int ActiveChunkCount { get; private set; }
     public int ActiveGhostCount { get; private set; }
+    public bool IsGhostIconVisible => ghostIcon != null && ghostIcon.gameObject.activeSelf;
+    public Image GhostIcon => ghostIcon;
     public int ActiveOriginCount { get; private set; }
     public int ActiveMarkerCount { get; private set; }
     public int ActiveOutlineCount { get; private set; }
@@ -38,6 +40,7 @@ public class PlacementPreviewUI : MonoBehaviour
     private readonly List<Image> ghostImages = new();
     private readonly List<Image> outlineImages = new();
     private readonly List<Text> markerTexts = new();
+    private Image ghostIcon;
     private Transform originRoot;
     private Transform chunkRoot;
     private Transform ghostRoot;
@@ -84,12 +87,14 @@ public class PlacementPreviewUI : MonoBehaviour
 
         List<(Vector2Int cell, Color color)> chunks = new();
         List<(Vector2Int cell, Color color)> ghosts = new();
-        Color ghostColor = valid ? GetTint(preview.Original) : invalidColor;
+        Sprite sprite = ItemVisuals.GetIcon(preview.Original.Data, preview.Original.Item?.Generation);
+        bool useIcon = sprite != null && preview.Candidate != null;
+        Color ghostColor = valid ? (useIcon ? Color.white : GetTint(preview.Original)) : invalidColor;
         ghostColor.a = ghostAlpha;
         HashSet<Vector2Int> chunkCells = new();
         foreach (Vector2Int cell in preview.CandidateCells)
         {
-            ghosts.Add((cell, ghostColor));
+            if (!useIcon) ghosts.Add((cell, ghostColor));
             if (gridUI.IsInside(cell) && chunkCells.Add(cell)) chunks.Add((cell, zoneColor));
         }
 
@@ -98,6 +103,7 @@ public class PlacementPreviewUI : MonoBehaviour
         ActiveOutlineCount = ApplyOutline(showOutline ? preview.Displaced.GetOccupiedCells() : null);
         ActiveChunkCount = ApplyImages(chunkImages, chunkRoot, chunks);
         ActiveGhostCount = ApplyImages(ghostImages, ghostRoot, ghosts);
+        ApplyGhostIcon(useIcon ? sprite : null, preview.Candidate, ghostColor);
 
         ActiveMarkerCount = ApplyMarkers(preview.Markers);
         SetInfo(BuildInfo(preview));
@@ -109,6 +115,7 @@ public class PlacementPreviewUI : MonoBehaviour
         SetPoolActive(chunkImages);
         SetPoolActive(ghostImages);
         SetPoolActive(outlineImages);
+        if (ghostIcon != null) ghostIcon.gameObject.SetActive(false);
         foreach (Text text in markerTexts) text.gameObject.SetActive(false);
 
         ActiveChunkCount = 0;
@@ -181,6 +188,23 @@ public class PlacementPreviewUI : MonoBehaviour
             pool[i].color = items[i].color;
         }
         return items.Count;
+    }
+
+    //아이콘이 있는 아이템의 고스트: 칸별 사각형 대신 아이콘 한 장을 후보 위치·회전에 맞춰 그린다. sprite가 null이면 숨긴다
+    private void ApplyGhostIcon(Sprite sprite, PlacedItem candidate, Color color)
+    {
+        if (sprite == null)
+        {
+            if (ghostIcon != null) ghostIcon.gameObject.SetActive(false);
+            return;
+        }
+
+        if (ghostIcon == null) ghostIcon = CreateImage(ghostRoot);
+
+        ghostIcon.gameObject.SetActive(true);
+        ghostIcon.sprite = sprite;
+        ghostIcon.color = color;
+        gridUI.PlaceItemIcon((RectTransform)ghostIcon.transform, candidate.Shape, candidate.Position, candidate.Rotation);
     }
 
     //아이템 칸들의 바깥 변(이웃 칸이 같은 아이템이 아닌 변)마다 가는 띠를 그려 외곽선을 만든다. cells가 null이면 모두 숨긴다

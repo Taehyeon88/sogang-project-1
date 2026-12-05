@@ -222,7 +222,8 @@ public class TrayPanelUI : MonoBehaviour
             if (!visible) continue;
 
             ItemInstance item = items[first + i];
-            slots[i].SetContent(item != null ? GetItemColor(item) : emptySlotColor, item != null ? ItemVisuals.GetLabel(item) : string.Empty);
+            Sprite sprite = item != null ? ItemVisuals.GetIcon(item.Data, item.Generation) : null;
+            slots[i].SetContent(item != null ? GetItemColor(item) : emptySlotColor, item != null ? ItemVisuals.GetLabel(item) : string.Empty, sprite, emptySlotColor);
         }
 
         if (pageText != null) pageText.text = $"{Page + 1} / {PageCount}";

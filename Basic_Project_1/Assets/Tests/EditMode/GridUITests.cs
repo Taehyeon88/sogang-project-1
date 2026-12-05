@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//F05 GridUI 검증. 셀 생성 수, 빈칸·아이템 칸 색, 0명 무기 흑백, 효과 꺼진 유물 깜빡임, 라벨 수·문구, 좌표 변환, 재렌더링을 확인한다.
+//F05 GridUI 검증. 셀 생성 수, 빈칸·아이템 칸 색, 0명 무기 흑백, 효과 꺼진 유물 깜빡임, 라벨 수·문구, 아이콘 표시(크기·위치·회전), 좌표 변환, 재렌더링을 확인한다.
 public class GridUITests
 {
     private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
@@ -242,5 +242,92 @@ public class GridUITests
         Assert.IsTrue(ui.IsInside(new Vector2Int(7, 7)));
         Assert.IsFalse(ui.IsInside(new Vector2Int(8, 0)));
         Assert.IsFalse(ui.IsInside(new Vector2Int(0, -1)));
+    }
+
+    //세로 1×2 모양에 아이콘이 있는 유물
+    private static PlacedItem IconRelic(int id, int x, int y, int rotation, RelicConditionType condition = RelicConditionType.NONE)
+    {
+        RelicItemSO relic = TestSoFactory.Relic(new[] { new Vector2Int(0, 0), new Vector2Int(0, 1) });
+        TestSoFactory.WithRules(relic, condition: condition);
+        TestSoFactory.WithIcon(relic, TestSoFactory.TestSprite());
+        return new PlacedItem(id, new ItemShape(relic.ShapeCells), new Vector2Int(x, y), rotation, relic);
+    }
+
+    //셀 80 + 간격 4 = 84. 1×2 아이콘은 84×168, 중심은 점유 영역(80×164)의 가운데
+    [Test]
+    public void 아이콘이_있는_아이템은_칸_색과_라벨_대신_모양_크기의_아이콘_한_장으로_그린다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(IconRelic(1, 2, 3, 0));
+
+        ui.Render(Snapshot(grid));
+
+        Color empty = ui.GetCellImage(new Vector2Int(0, 0)).color;
+        Assert.AreEqual(empty, ui.GetCellImage(new Vector2Int(2, 3)).color);
+        Assert.AreEqual(empty, ui.GetCellImage(new Vector2Int(2, 4)).color);
+        Assert.AreEqual(0, ui.LabelCount);
+        Assert.AreEqual(1, ui.ActiveIconCount);
+
+        Image icon = ui.GetIconImage(0);
+        RectTransform rect = (RectTransform)icon.transform;
+        Assert.IsNotNull(icon.sprite);
+        Assert.IsFalse(icon.raycastTarget);
+        Assert.AreEqual(new Vector2(84f, 168f), rect.sizeDelta);
+        Assert.AreEqual(new Vector2(2 * 84f + 40f, 3 * 84f + 82f), rect.anchoredPosition);
+        Assert.AreEqual(0f, rect.localEulerAngles.z, 0.01f);
+    }
+
+    [Test]
+    public void 회전한_아이콘은_크기는_그대로_두고_시계_방향으로_돌려_점유_영역_중심에_놓는다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(IconRelic(1, 2, 3, 1));
+
+        ui.Render(Snapshot(grid));
+
+        RectTransform rect = (RectTransform)ui.GetIconImage(0).transform;
+        Assert.AreEqual(new Vector2(84f, 168f), rect.sizeDelta);
+        Assert.AreEqual(new Vector2(2 * 84f + 82f, 3 * 84f + 40f), rect.anchoredPosition);
+        Assert.AreEqual(270f, rect.localEulerAngles.z, 0.01f);
+    }
+
+    [Test]
+    public void 효과가_꺼진_유물은_아이콘이_깜빡인다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(IconRelic(1, 3, 3, 0, RelicConditionType.TOUCH_WALL));
+
+        ui.Render(Snapshot(grid));
+
+        Assert.AreEqual(0, ui.BlinkingCellCount);
+        Color bright = ui.GetIconImage(0).color;
+
+        ui.SetBlinkDimmed(true);
+        Assert.AreNotEqual(bright, ui.GetIconImage(0).color);
+
+        ui.SetBlinkDimmed(false);
+        Assert.AreEqual(bright, ui.GetIconImage(0).color);
+    }
+
+    [Test]
+    public void 아이콘_아이템을_제거하고_다시_그리면_아이콘이_숨겨지고_다시_쓰인다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        grid.Place(IconRelic(1, 2, 3, 0));
+        ui.Render(Snapshot(grid));
+
+        grid.Remove(1);
+        ui.Render(Snapshot(grid));
+        Assert.AreEqual(0, ui.ActiveIconCount);
+        Assert.IsFalse(ui.GetIconImage(0).gameObject.activeSelf);
+
+        grid.Place(IconRelic(2, 0, 0, 0));
+        ui.Render(Snapshot(grid));
+        Assert.AreEqual(1, ui.ActiveIconCount);
+        Assert.AreEqual(1, ui.GetComponentsInChildren<Image>(true).Length - 64);
     }
 }

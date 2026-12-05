@@ -78,23 +78,24 @@
 - Play 모드(코드 호출): 유물을 대기 슬롯으로 옮기자 유닛 인원이 갱신, 대기 → 빈칸 배치, 기수로 활을 교체(활이 대기 슬롯으로, 인원 갱신), 일반 아이템 휴지통(즉시 버림), 희귀 아이템 휴지통(`전설검을 버릴까요?` 팝업이 열리고 확인 전까지 아이템 유지, 확인하면 버림), 토스트 4종 표시.
 - **실제 마우스 드래그, 팝업 버튼 클릭, 초록/주황/빨강 강조는 확인하지 못했다**(자동 입력 주입 불가, 에디터에 포커스가 없으면 Game 뷰가 갱신되지 않는다). 사용자가 Play 모드에서 `G` 키로 지급한 뒤 직접 드래그해 보는 것을 권장한다. 특히 대기 칸 위 판정과 팝업 버튼 위치를 확인해 주세요.
 
-## 치트: C 키로 지정 아이템 획득 (임시 디버그 도구)
+## 치트: C 키로 임의 유물 획득 (임시 디버그 도구)
 
 시스템·아이템 모양을 바꿀 때마다 아이템을 손으로 모으는 번거로움을 줄이기 위한 치트다. F번호 기능이 아니라 `TestSupplySystem`(G 키, F11에서 제거)을 대신하는 디버그 도구이다.
 
+> **2026-12-05 변경**: "지정 7종 중 없는 것만 지급"에서 **"임의 유물 4개 지급"**으로 바꿨다(사용자 요청, 유물 아이콘 표시 확인용).
+
 ### 규칙
-- **C 키**를 누르면 지급 대상 7종(기수·검·톱·양육(F18부터 같은 에셋이 유물 '선물')·활·창·쌍도끼) 중 **아직 없는 아이템**만 모아 `InventorySystem.Acquire`에 한 번에 넘긴다. 이후는 기존 획득 규칙 그대로다(희귀도순 → 자동 배치 → 실패 시 대기 슬롯 → 가득 차면 버림, 토스트 표시, `OnLayoutChanged` 최대 한 번).
-- **"있다"의 기준**: 같은 `ItemDataSO` 에셋이 격자에 놓여 있거나 대기 슬롯에 있으면 가진 것으로 본다(개수는 보지 않는다). 시작 배치에 검·활·기수·양육이 이미 있으므로 **첫 입력에서는 톱·창·쌍도끼만** 지급된다. 일곱 아이템은 모양이 커서 격자에 다 안 들어가면 대기 슬롯으로 간다.
-- **창고가 가득 차 들어오지 못한 아이템은 다음 입력에서 다시 지급된다.**
-- 모두 있으면 Console에 `[Cheat] 지급할 아이템 없음(모두 보유 중)` 한 줄만 남기고 아무 일도 하지 않는다(오류 아님).
+- **C 키**를 누르면 유물 목록(`relics`, 씬에 15종 연결)에서 **서로 다른 유물 `relicCount`(4)개**를 임의로 골라 `InventorySystem.Acquire`에 한 번에 넘긴다. 이후는 기존 획득 규칙 그대로다. **유물은 자동 배치되지 않고 창고로 들어가므로**(창고가 가득 차면 사라짐) 격자는 바뀌지 않고 `OnTrayChanged`가 한 번 나간다. 창고에서 끌어다 격자에 놓는다.
+- 이미 가진 유물인지는 보지 않는다. 누를 때마다 4개씩 더 들어온다(한 번의 지급 안에서만 겹치지 않는다).
+- 목록이 4개보다 적으면 있는 만큼만 준다. 목록의 중복·빈 칸은 한 번만 센다. 목록이 비었거나 인벤토리 참조가 없으면 아무 일도 하지 않는다.
 - 인벤토리 창이 열려 있어도 동작한다.
 - **항상 켜져 있다**(빌드 종류로 막지 않음, 사용자 결정). **시연·제출용 빌드를 만들기 전에 씬의 `CheatSystem` 오브젝트를 비활성화하거나 제거해야 한다.** 오브젝트(또는 컴포넌트)를 끄면 `Update`가 멈춰 키를 읽지 않는다.
 
 ### 구성
 | 타입 | 위치 | 역할 |
 |---|---|---|
-| `CheatItemFilter` | `Logic/` | 순수 함수 `FilterMissing(wanted, owned)` — 없는 것만, 지급 목록 순서 유지, 중복·null 제외 |
-| `CheatSystem` | `Systems/` | `Singleton`. 직렬화 `inventory`, `items`(7개 에셋, 기수·검·톱·양육(F18부터 '선물')·활·창·쌍도끼 순). `Update`에서 `C` 폴링 → `GiveMissingItems()`(공개) |
+| `CheatSystem` | `Systems/` | `Singleton`. 직렬화 `inventory`, `relics`(유물 15종), `relicCount`(4). `Update`에서 `C` 폴링 → `GiveRandomRelics()`(공개) |
+| `CheatItemFilter` | `Logic/` | 순수 함수 `FilterMissing(wanted, owned)`. 2026-12-05 변경 뒤로 **쓰는 곳이 없다**(테스트만 남음) `(결정 필요: 삭제 여부)` |
 
 - 씬: `--- SYSTEMS ---` › `CheatSystem`. 이벤트·구독은 없고 `InventorySystem.Acquire`를 직접 호출한다(아래 방향 요청).
 
@@ -108,6 +109,7 @@
 - **제거**: `DropTargetType.TRASH`, `DropTarget.Trash`, `DragDropSystem.MoveToTrash`, `InventorySystem.DiscardFromGrid/DiscardFromTray/OnItemDiscarded`, `ToastMessages.Discarded/DiscardConfirm`, `GameBalanceSO.DiscardConfirmRarity`, `TrayPanelUI`의 휴지통 칸, `OnDropTargetChanged`의 `needsConfirm` 인자. 격자·창고에서 개체를 빼는 경로는 `InventorySystem.Remove`(판매·강화 재료)만 남는다. 열거형 멤버 삭제는 convention §8(확장만)과 어긋나지만 기획에서 기능 자체가 없어져 사용자 결정으로 지웠다.
 - **남긴 것**: `Prefabs/UI/Elements/TrashSlotUI.prefab`도 삭제했다. `AcquireOutcomeType.DISCARDED`는 "창고가 가득 차 사라짐"의 뜻으로 계속 쓴다. `TrayWarningCount`(5)는 기획에 새 값이 없어 그대로 두었다 `(결정 필요: 18칸 기준 경고 개수)`.
 - **격자 표시**(`GridUI`): 인원 0명인 무기는 등급 색에서 색을 뺀 **흑백**으로 그린다. 조건을 어겨 효과가 꺼진 유물(`RelicRules.IsActive` 거짓)은 `blinkInterval`(0.5초, unscaled)마다 밝기를 번갈아 **깜빡인다**(`blinkDim`만큼 빈칸 색 쪽으로).
+- **창고 칸 아이콘(2026-12-05)**: `TrayPanelUI`가 `ItemVisuals.GetIcon` 결과를 `TraySlotUI.SetContent`에 넘긴다. 아이콘이 있으면 비율을 유지한 아이콘만 보이고(`preserveAspect`) 배경은 빈 칸 색, 이름은 숨긴다. 칸 프리팹의 `icon`이 비어 있으면 아이콘이 있어도 색과 이름으로 표시한다. 격자 쪽 규칙은 [02_drag_drop.md](02_drag_drop.md) 표시 규칙 참고.
 - **페이지 버튼**: `TrayPanelUI.prefab`의 제목 줄 오른쪽에 `PrevButton`(<)·`PageText`(`1 / 3`)·`NextButton`(>)을 두고 `TrayPanelUI`에 연결했다(패널 아래 여백이 20px뿐이라 제목 줄에 배치, 임시 모양).
 - 검증: EditMode 724개 통과, Console 에러 0. **Play 모드 확인은 하지 않았다**(페이지 넘김, 외곽선·흑백·깜빡임 모양).
 

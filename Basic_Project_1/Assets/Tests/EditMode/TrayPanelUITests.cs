@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
-//F10a TrayPanelUI 검증. 슬롯 칸 생성, 페이지 나눔, 이름·색 표시, 빈 슬롯, 갱신 시 중복 없음, 구독 대칭, 표시/숨김을 확인한다.
+//F10a TrayPanelUI 검증. 슬롯 칸 생성, 페이지 나눔, 이름·색 표시, 칸의 아이콘 표시, 빈 슬롯, 갱신 시 중복 없음, 구독 대칭, 표시/숨김을 확인한다.
 public class TrayPanelUITests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -231,5 +232,59 @@ public class TrayPanelUITests
 
         panel.ClearHighlights();
         Assert.IsFalse(panel.IsSlotOverlayVisible(4));
+    }
+
+    //부품을 코드로 붙인 창고 칸. withIcon이 false면 아이콘 칸을 비워 둔다(프리팹 연결 전 상태)
+    private TraySlotUI MakeSlot(bool withIcon)
+    {
+        GameObject slotObject = new("TraySlotForTest", typeof(RectTransform));
+        created.Add(slotObject);
+        TraySlotUI slot = slotObject.AddComponent<TraySlotUI>();
+
+        SerializedObject so = new(slot);
+        so.FindProperty("background").objectReferenceValue = MakePart<Image>(slotObject, "Background");
+        so.FindProperty("overlay").objectReferenceValue = MakePart<Image>(slotObject, "Overlay");
+        so.FindProperty("label").objectReferenceValue = MakePart<Text>(slotObject, "Label");
+        if (withIcon) so.FindProperty("icon").objectReferenceValue = MakePart<Image>(slotObject, "Icon");
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return slot;
+    }
+
+    private static T MakePart<T>(GameObject parent, string name) where T : Component
+    {
+        GameObject part = new(name, typeof(RectTransform), typeof(T));
+        part.transform.SetParent(parent.transform, false);
+        return part.GetComponent<T>();
+    }
+
+    [Test]
+    public void 칸은_아이콘이_있으면_아이콘만_보이고_배경은_빈_칸_색_이름은_숨긴다()
+    {
+        TraySlotUI slot = MakeSlot(true);
+        Sprite sprite = TestSoFactory.TestSprite();
+
+        slot.SetContent(Color.red, "불씨", sprite, Color.gray);
+
+        Assert.AreEqual(sprite, slot.IconSprite);
+        Assert.AreEqual(Color.gray, slot.BackgroundColor);
+        Assert.AreEqual(string.Empty, slot.Label);
+
+        slot.SetContent(Color.red, "활", null, Color.gray);
+
+        Assert.IsNull(slot.IconSprite);
+        Assert.AreEqual(Color.red, slot.BackgroundColor);
+        Assert.AreEqual("활", slot.Label);
+    }
+
+    [Test]
+    public void 칸에_아이콘_부품이_연결되지_않았으면_색과_이름으로_표시한다()
+    {
+        TraySlotUI slot = MakeSlot(false);
+
+        slot.SetContent(Color.red, "불씨", TestSoFactory.TestSprite(), Color.gray);
+
+        Assert.IsNull(slot.IconSprite);
+        Assert.AreEqual(Color.red, slot.BackgroundColor);
+        Assert.AreEqual("불씨", slot.Label);
     }
 }

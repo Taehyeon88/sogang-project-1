@@ -2,12 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/등급 색 아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 0명이 된 무기는 흑백으로, 조건을 어겨 효과가 꺼진 유물은 깜빡이게 표시한다. 계산 없이 표시만 한다.
+//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/등급 색 아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 아이콘이 있는 아이템은 칸 색·라벨 대신 모양 전체를 덮는 아이콘 한 장을 그린다. 0명이 된 무기는 흑백으로, 조건을 어겨 효과가 꺼진 유물은 깜빡이게 표시한다. 계산 없이 표시만 한다.
 public class GridUI : MonoBehaviour
 {
     public int LabelCount => labels.Count;
     public float CellSize => cellSize;
     public int BlinkingCellCount => blinkCells.Count;
+    public int ActiveIconCount { get; private set; }
 
     [Header("크기")]
     [SerializeField] private float cellSize = 80f;
@@ -17,6 +18,7 @@ public class GridUI : MonoBehaviour
     [SerializeField] private Color emptyColor = new Color(0.18f, 0.18f, 0.2f, 1f);
     [SerializeField] private Color defaultItemColor = Color.white;
     [SerializeField] private Color labelColor = Color.black;
+    [SerializeField, Tooltip("인원 0명인 무기의 아이콘에 곱하는 색")] private Color zeroHeadcountIconTint = new Color(0.4f, 0.4f, 0.4f, 1f);
 
     [Header("라벨")]
     [SerializeField] private int labelFontSize = 22;
@@ -29,6 +31,9 @@ public class GridUI : MonoBehaviour
     private Image[,] cells;
     private readonly List<Text> labels = new();
     private readonly List<(Vector2Int cell, Color color)> blinkCells = new();
+    private readonly List<Image> icons = new();
+    private readonly List<(Image icon, Color color)> blinkIcons = new();
+    private Transform iconRoot;
     private bool blinkDimmed;
     private InventorySystem subscribed;
 
@@ -49,7 +54,7 @@ public class GridUI : MonoBehaviour
 
     private void Update()
     {
-        if (blinkCells.Count == 0 || blinkInterval <= 0f) return;
+        if ((blinkCells.Count == 0 && blinkIcons.Count == 0) || blinkInterval <= 0f) return;
 
         SetBlinkDimmed(Mathf.FloorToInt(Time.unscaledTime / blinkInterval) % 2 == 1);
     }
@@ -94,6 +99,8 @@ public class GridUI : MonoBehaviour
 
         ClearLabels();
         blinkCells.Clear();
+        blinkIcons.Clear();
+        ActiveIconCount = 0;
 
         for (int x = 0; x < grid.Width; x++)
         {
@@ -105,8 +112,15 @@ public class GridUI : MonoBehaviour
 
         foreach (PlacedItem item in grid.Items)
         {
-            Color color = GetDisplayColor(snapshot, item);
             bool blinking = !RelicRules.IsActive(grid, item);
+            Sprite sprite = ItemVisuals.GetIcon(item.Data, item.Item?.Generation);
+            if (sprite != null)
+            {
+                ShowIcon(snapshot, item, sprite, blinking);
+                continue;
+            }
+
+            Color color = GetDisplayColor(snapshot, item);
             foreach (Vector2Int cell in item.GetOccupiedCells())
             {
                 cells[cell.x, cell.y].color = color;
@@ -115,7 +129,28 @@ public class GridUI : MonoBehaviour
             CreateLabel(item);
         }
 
+        for (int i = ActiveIconCount; i < icons.Count; i++) icons[i].gameObject.SetActive(false);
         ApplyBlink();
+    }
+
+    //아이콘 한 장을 아이템 모양에 맞춘다. 크기는 회전 0 기준 칸 수(1칸 = 칸 크기 + 간격), 위치는 회전한 모양이 차지하는 사각 영역의 중심, 회전은 시계 방향 90°씩
+    public void PlaceItemIcon(RectTransform rect, ItemShape shape, Vector2Int position, int rotation)
+    {
+        float pitch = cellSize + spacing;
+        Vector2 baseSize = shape.GetSize(0);
+        Vector2 rotatedSize = shape.GetSize(rotation);
+
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.zero;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = baseSize * pitch;
+        rect.anchoredPosition = CellToAnchoredPosition(position) + (rotatedSize * pitch - new Vector2(spacing, spacing)) / 2f;
+        rect.localRotation = Quaternion.Euler(0f, 0f, -90f * ItemShape.NormalizeRotation(rotation));
+    }
+
+    public Image GetIconImage(int index)
+    {
+        return icons[index];
     }
 
     //깜빡임 단계를 바꾼다(true = 어두운 단계). Update가 unscaled time으로 번갈아 부른다
@@ -216,6 +251,52 @@ public class GridUI : MonoBehaviour
         {
             cells[cell.x, cell.y].color = blinkDimmed ? Color.Lerp(color, emptyColor, blinkDim) : color;
         }
+        foreach ((Image icon, Color color) in blinkIcons)
+        {
+            icon.color = blinkDimmed ? Color.Lerp(color, emptyColor, blinkDim) : color;
+        }
+    }
+
+    //아이콘이 있는 아이템: 칸은 빈칸 색으로 두고 아이콘 한 장을 모양에 맞춰 올린다. 인원 0명인 무기는 어둡게 물들인다
+    private void ShowIcon(LayoutSnapshot snapshot, PlacedItem item, Sprite sprite, bool blinking)
+    {
+        if (ActiveIconCount == icons.Count) icons.Add(CreateIcon());
+
+        Image icon = icons[ActiveIconCount];
+        ActiveIconCount++;
+
+        WeaponSynergy synergy = snapshot.Synergy != null ? snapshot.Synergy.Get(item.InstanceId) : null;
+        Color color = synergy != null && synergy.Headcount <= 0 ? zeroHeadcountIconTint : Color.white;
+
+        icon.gameObject.SetActive(true);
+        icon.sprite = sprite;
+        icon.color = color;
+        PlaceItemIcon((RectTransform)icon.transform, item.Shape, item.Position, item.Rotation);
+        if (blinking) blinkIcons.Add((icon, color));
+    }
+
+    //아이콘 루트는 처음 필요할 때 셀 뒤(위)에 만든다
+    private Image CreateIcon()
+    {
+        if (iconRoot == null)
+        {
+            GameObject rootObject = new("Icons", typeof(RectTransform));
+            rootObject.transform.SetParent(transform, false);
+
+            RectTransform rootRect = (RectTransform)rootObject.transform;
+            rootRect.anchorMin = Vector2.zero;
+            rootRect.anchorMax = Vector2.one;
+            rootRect.offsetMin = Vector2.zero;
+            rootRect.offsetMax = Vector2.zero;
+            iconRoot = rootObject.transform;
+        }
+
+        GameObject iconObject = new("Icon", typeof(RectTransform), typeof(Image));
+        iconObject.transform.SetParent(iconRoot, false);
+
+        Image icon = iconObject.GetComponent<Image>();
+        icon.raycastTarget = false;
+        return icon;
     }
 
     private void CreateLabel(PlacedItem item)
@@ -280,6 +361,10 @@ public class GridUI : MonoBehaviour
     private void ClearChildren()
     {
         labels.Clear();
+        icons.Clear();
+        blinkIcons.Clear();
+        iconRoot = null;
+        ActiveIconCount = 0;
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
             DestroyObject(transform.GetChild(i).gameObject);
