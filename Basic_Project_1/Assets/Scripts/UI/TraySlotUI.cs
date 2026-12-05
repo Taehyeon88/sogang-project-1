@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-//대기 패널의 칸 하나(대기 슬롯 또는 휴지통). 프리팹의 배경·강조 오버레이·글자를 갖고, TrayPanelUI가 넣어 주는 색·글자·강조만 표시한다.
+//창고 패널의 칸 하나. 프리팹의 배경·강조 오버레이·글자를 갖고, TrayPanelUI가 넣어 주는 색·글자·강조만 표시한다.
 public class TraySlotUI : MonoBehaviour
 {
     public RectTransform Rect => (RectTransform)transform;

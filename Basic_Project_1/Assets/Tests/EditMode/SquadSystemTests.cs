@@ -42,7 +42,7 @@ public class SquadSystemTests
         GameObject inventoryObject = new("InventoryForSquad");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], placements));
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(placements));
         TestDataSystem.Start(inventory);
 
         GameObject squadObject = new("SquadForTest");

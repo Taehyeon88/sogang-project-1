@@ -33,7 +33,7 @@ public class DataSoTests
         Assert.AreEqual(12f, archer.Attack);
         Assert.AreEqual(80f, archer.MaxHP);
         Assert.AreEqual(5f, archer.Defense);
-        Assert.AreEqual(1.2f, archer.AttackSpeed, 0.0001f);
+        Assert.AreEqual(1.3f, archer.AttackSpeed, 0.0001f);
         Assert.AreEqual(6f, archer.AttackRange);
         Assert.AreEqual(2.5f, archer.MoveSpeed, 0.0001f);
         Assert.IsNotNull(archer.DefaultAttackMode);
@@ -153,8 +153,8 @@ public class DataSoTests
     [Test]
     public void 신규_직업은_제안한_임시_스탯을_가진다()
     {
-        AssertClass(Load<UnitClassSO>("Units/Spearman.asset"), "창병", 14f, 100f, 6f, 0.9f, 3.0f, 2.8f);
-        AssertClass(Load<UnitClassSO>("Units/Berserker.asset"), "광전사", 18f, 110f, 4f, 1.3f, 1.2f, 3.2f);
+        AssertClass(Load<UnitClassSO>("Units/Spearman.asset"), "창병", 14f, 100f, 6f, 0.77f, 3.0f, 2.8f);
+        AssertClass(Load<UnitClassSO>("Units/Berserker.asset"), "광전사", 18f, 110f, 4f, 0.88f, 1.2f, 3.2f);
         AssertClass(Load<UnitClassSO>("Units/Sawyer.asset"), "톱잡이", 8f, 130f, 7f, 2.0f, 1.0f, 2.8f);
     }
 

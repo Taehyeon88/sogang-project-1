@@ -1,20 +1,21 @@
-# 04. 획득·자동 배치·대기 슬롯·휴지통 (F10a·F10b)
+# 04. 획득·자동 배치·창고(대기 슬롯) (F10a·F10b)
 
 > 기획서 4장, 11.1 기준. 구조는 [system-architecture.md](../system-architecture.md), 규약은 [convention.md](../convention.md). 상태: **(구현됨: F10a·F10b)**
+> **2026-12-05 변경(기획 「인벤토리 설계」 3~5장)**: 화면 이름이 "대기 슬롯" → **"창고"**(코드 식별자 `Tray`는 그대로), 7칸 → **18칸·페이지**, **휴지통(버리기) 제거**(처분은 판매만), 교체 미리보기는 초록 + 주황 외곽선. 아래 본문은 새 규칙으로 고쳤고, "검증 결과" 절은 당시 기록이라 옛 수치(7칸·휴지통)가 남아 있다. 맨 아래 "2026-12-05 변경" 절 참고.
 
 ## 범위
 - **F10a(완료)**: 획득 큐 → 자동 배치 → 실패 시 대기 슬롯 → 가득 차면 버림, 토스트, 전투 창 대기 배지, [대기] 버튼과 대기 패널, F11 전까지 쓰는 임시 테스트 지급.
-- **F10b(완료)**: 대기 슬롯 ↔ 격자 드래그, 휴지통 버리기와 희귀 이상 확인 팝업, 교체 드롭(밀려난 아이템은 대기 슬롯으로, 대기가 가득 차면 불가). 규칙·구성은 아래 "F10b" 절.
+- **F10b(완료)**: 창고 ↔ 격자 드래그, 교체 드롭(밀려난 아이템은 창고로, 창고가 가득 차면 불가). 휴지통 버리기와 확인 팝업은 2026-12-05에 제거했다. 규칙·구성은 아래 "F10b" 절.
 - 제외: 드랍 굴림·회수 연출(F11), 아이템 팝업·강조(F12), 자동 배치 점수제(F14).
 
 ## 규칙
 - **획득 큐**: 들어온 아이템을 모두 큐에 넣고 하나씩 처리한다. 순서는 **희귀도 높은 순 → 같은 희귀도는 들어온 순**(좋은 아이템이 먼저 빈칸을 차지). 한 아이템이 실패해도 다음 아이템을 계속 처리한다(큰 아이템이 못 들어가도 작은 아이템은 빈칸에 들어갈 수 있다).
-- **자동 배치**: 회전 0° → 90° → 180° → 270° 순(기본 방향 우선), 각 회전에서 왼쪽 아래 (0,0)부터 **행 우선**(→, ↑)으로 훑어 `CanPlace`가 참인 첫 위치. 기존 아이템을 옮기거나 교체하지 않고 빈칸에만 놓는다.
+- **자동 배치**: 회전 0° → 90° → 180° → 270° 순(기본 방향 우선), 각 회전에서 왼쪽 아래 (0,0)부터 **행 우선**(→, ↑)으로 훑어 `CanPlace`가 참인 첫 위치. 기존 아이템을 옮기거나 교체하지 않고 빈칸에만 놓는다. **유물은 자동 배치하지 않고 무조건 대기 슬롯으로 보낸다**(기획 「인벤토리 설계」 3장, 2026-12-05).
 - **레이아웃 이벤트**: `Acquire` 호출 한 번당 `OnLayoutChanged`는 최대 한 번(큐 전체를 처리한 뒤, 배치가 하나라도 있을 때만). 전부 대기·버림이면 발행하지 않는다.
-- **대기 슬롯**: `GameBalanceSO.TrayCapacity`(7)칸, 한 칸에 아이템 하나(모양 크기와 무관). 자동 배치에 실패한 신규 아이템이 첫 빈 칸에 들어간다. 가득 차 있으면 새 아이템은 **버려진다**.
-- **알림(토스트)**: 배치 `+ 활 획득 (자동 배치)`, 대기 `활 → 대기 슬롯`, 버림 `대기 슬롯이 가득 차 활을 버렸습니다`(받침에 따라 을/를, 한글이 아니면 `을(를)`). 인벤토리 창은 자동으로 열리지 않는다. 최대 4개, 약 2.5초, unscaled time.
-- **대기 배지**: 전투 창 인벤토리 버튼 옆에 `대기 N`(0이면 숨김). `GameBalanceSO.TrayWarningCount`(5) 이상이면 주황색.
-- **대기 패널**: 인벤토리 창의 [대기] 버튼으로 열고 닫는다(부속 패널 규칙은 [03_windows_pause.md](03_windows_pause.md)). `WindowSystem.TrayOpen`(기본 열림)에 상태를 저장하고, 창을 닫았다 열면 복원한다. 내용은 슬롯 7칸(아이템 색·이름)과 휴지통 칸(2열×4행).
+- **창고(대기 슬롯)**: `GameBalanceSO.TrayCapacity`(18)칸, 한 칸에 아이템 하나(모양 크기와 무관). 새로 얻은 유물(항상)과 자동 배치에 실패한 무기·지원이 첫 빈 칸에 들어간다. 가득 차 있으면 새 아이템은 **들어오지 않고 사라진다**(자동 판매 없음).
+- **알림(토스트)**: 배치 `+ 활 획득 (자동 배치)`, 창고 `활 → 창고`, 가득 참 `창고가 가득 차 활을 얻지 못했습니다`(받침에 따라 을/를, 한글이 아니면 `을(를)`). 인벤토리 창은 자동으로 열리지 않는다. 최대 4개, 약 2.5초, unscaled time.
+- **창고 배지**: 전투 창 인벤토리 버튼 옆에 `창고 N`(0이면 숨김). `GameBalanceSO.TrayWarningCount`(5) 이상이면 주황색.
+- **창고 패널**: 인벤토리 창의 [창고] 버튼으로 열고 닫는다(부속 패널 규칙은 [03_windows_pause.md](03_windows_pause.md)). `WindowSystem.TrayOpen`(기본 열림)에 상태를 저장하고, 창을 닫았다 열면 복원한다. 내용은 창고 칸(아이템 색·이름)이며, 한 화면 칸 수(`TrayPanelUI.slotsPerPage`, 기본 8 = 2열×4행)만큼 **페이지**로 나눈다(18칸이면 8 / 8 / 2칸의 3페이지). 이전·다음 버튼과 `1 / 3` 표시는 `prevButton`·`nextButton`·`pageText`(인스펙터 연결, 비어 있으면 첫 페이지만 보인다). 슬롯 번호는 페이지와 무관하게 전체 기준이다.
 - 획득은 어떤 경우에도 전투를 멈추지 않는다.
 
 ## 구성
@@ -29,11 +30,11 @@
 | `InventorySystem` (확장) | `Systems/` | `Acquire(items)`, `TrayItems`, `TrayCount`, `TrayWarningCount`. 이벤트 `OnItemAcquired(AcquireResult)`, `OnTrayChanged(IReadOnlyList<ItemDataSO>)` |
 | `ToastSystem` | `Systems/` | `OnItemAcquired` 구독 → 문구를 `ToastUI`에 전달 |
 | ~~`TestSupplySystem`~~ | `Systems/` | (F11에서 제거됨) F10 시점의 임시 지급 도구(`G` 키). 지금은 `LootSystem`이 `Acquire`를 호출한다([09_loot.md](09_loot.md)) |
-| `TrayPanelUI` | `UI/` | 대기 패널. `OnTrayChanged` 구독, `SetVisible` |
+| `TrayPanelUI` | `UI/` | 창고 패널. `OnTrayChanged` 구독, `SetVisible`, 페이지(`Page`, `PageCount`, `NextPage`, `PrevPage`, `SetPage`) |
 | `ToastUI` | `UI/` | 토스트 쌓기·수명 관리(`Show`, `Tick`) |
 | `BattleWindowUI`, `InventoryWindowUI` (확장) | `UI/` | 대기 배지, [대기] 버튼 |
 
-- 통신: `InventorySystem`이 `OnItemAcquired`/`OnTrayChanged`의 단일 발행자다. 버림은 별도 이벤트 없이 `OnItemAcquired`의 `DISCARDED` 결과로 알린다(F10b에서 휴지통 버리기가 생기면 필요 시 분리). 구독은 `OnEnable`/`OnDisable` 대칭.
+- 통신: `InventorySystem`이 `OnItemAcquired`/`OnTrayChanged`의 단일 발행자다. 창고가 가득 차 들어오지 못한 아이템은 별도 이벤트 없이 `OnItemAcquired`의 `DISCARDED` 결과로 알린다. 구독은 `OnEnable`/`OnDisable` 대칭.
 - 명칭: system-architecture의 `Enqueue(items)`는 구현에서 `Acquire(items)`가 됐다(큐 적재와 처리를 한 번에 요청).
 
 ## 씬
@@ -44,33 +45,32 @@
 - Play 모드(코드 호출): 2개 지급 → 모두 자동 배치(검·활). 40개 추가 지급 → 배치 23 / 대기 7(가득 참) / 버림 10, 토스트 4개로 제한, 배지 `대기 7`(주황), 대기 패널 7칸에 아이템 이름·색 표시, 창이 열린 상태에서도 동작.
 - **시각 확인은 못 했다**: 에디터에 포커스가 없어 Game 뷰가 다시 그려지지 않아 스크린샷이 갱신되지 않았다. 위치·겹침·토스트 연출은 사용자가 Play 모드에서 `G` 키와 [대기] 버튼으로 확인하는 것을 권장한다.
 
-## F10b: 대기·휴지통 드래그, 교체 드롭
+## F10b: 창고 드래그, 교체 드롭
 
 ### 규칙
-- **조작**: 대기 슬롯의 아이템을 좌클릭으로 집으면 드래그가 시작된다(격자와 같은 방식: 놓을 때까지 실제 상태 불변, `R`/우클릭 회전, `Esc` 취소). 놓을 수 있는 곳은 격자 칸 / 대기 슬롯 칸 / 휴지통 칸. 입력은 `DragDropSystem`이 `TrayPanelUI.TryGetTargetAtScreenPoint`로 어느 칸 위인지 판정한다. 새 입력 장치·키는 없다.
+- **조작**: 대기 슬롯의 아이템을 좌클릭으로 집으면 드래그가 시작된다(격자와 같은 방식: 놓을 때까지 실제 상태 불변, `R`/우클릭 회전, `Esc` 취소). 놓을 수 있는 곳은 격자 칸 / 창고 칸(강화 창 칸은 [14_enhance_gold.md](14_enhance_gold.md)). **버리기(휴지통)는 없다** — 처분은 판매로만 한다. 입력은 `DragDropSystem`이 `TrayPanelUI.TryGetTargetAtScreenPoint`로 어느 칸 위인지 판정한다. 새 입력 장치·키는 없다.
 - **집기 기준(대기 슬롯 출신)**: 모양의 첫 기본 셀(`BaseCells[0]`)이 커서 아래에 오고, 회전은 그 셀을 축으로 한다. 가상 `InstanceId`는 `DragSession.NewItemInstanceId`(0).
 - **격자에 놓기**: 빈칸이면 배치(대기 출신은 새 `InstanceId`). 아이템 1개와 겹치면 **교체**.
-- **교체**: 밀려난 아이템은 대기 슬롯으로 간다. 대기 출신 드래그는 슬롯이 하나 비므로 항상 가능. **격자 출신은 대기 슬롯이 가득 차 있으면 교체 불가**(빨강, "대기 슬롯이 가득 참"). 가능하면 주황(놓을 칸 + 밀려날 아이템 칸), 정보 문구 `교체: {밀려날 아이템} → 대기 슬롯`. 인원 변화량에 밀려난 무기의 `→ ×0`도 포함한다.
+- **교체**: 밀려난 아이템은 대기 슬롯으로 간다. 대기 출신 드래그는 슬롯이 하나 비므로 항상 가능. **격자 출신은 창고가 가득 차 있으면 교체 불가**(빨강, "창고가 가득 참"). 가능하면 놓을 칸은 초록, 밀려날 아이템에는 **주황 외곽선**, 정보 문구 `교체: {밀려날 아이템} → 창고`. 인원 변화량에 밀려난 무기의 `→ ×0`도 포함한다.
 - **격자 → 대기 슬롯 칸**: 대기가 가득 차지 않았으면 이동(첫 빈 칸, 유닛은 사라졌다가 새 `InstanceId`로 다시 놓을 때 생긴다). 가득 차면 불가. **대기 → 대기 슬롯 칸**은 아무 일 없이 취소.
-- **휴지통**: 어느 쪽 출신이든 놓으면 버림. 희귀도가 `GameBalanceSO.DiscardConfirmRarity`(`RARE`) 이상이면 **확인 팝업**(`[버리기]`/`[취소]`)을 띄우고, 확인 전까지 상태는 그대로다. 팝업이 열려 있는 동안 드래그 입력을 막고, `Esc`는 팝업만 취소한다. 창을 닫으면 드래그와 팝업이 모두 취소된다. 버리면 토스트 `{이름}을/를 버렸습니다`.
-- **이벤트**: 한 동작당 `OnLayoutChanged`·`OnTrayChanged` 최대 1회. 교체·대기 이동으로 밀려난 아이템은 `OnItemAcquired(TRAY)`(`활 → 대기 슬롯`), 버림은 `OnItemDiscarded`.
-- **표시**: 대기·휴지통 칸 위에서는 격자 오버레이를 숨기고(원래 자리 어둡게 표시도 숨김), 그 칸을 가능=초록 / 확인 필요=주황 / 불가=빨강으로 강조한다. 집은 대기 슬롯은 어둡게 표시한다. 교체 표시는 외곽선 스프라이트가 없어 주황 채움으로 임시 표현한다(아트 교체 시 변경).
+- **확인 팝업**(`ConfirmPopupUI`)은 이제 판매 확인에만 쓴다. 팝업이 열려 있는 동안 드래그 입력을 막고, `Esc`는 팝업만 취소한다. 창을 닫으면 드래그와 팝업이 모두 취소된다.
+- **이벤트**: 한 동작당 `OnLayoutChanged`·`OnTrayChanged` 최대 1회. 교체·대기 이동으로 밀려난 아이템은 `OnItemAcquired(TRAY)`(`활 → 창고`).
+- **표시**: 창고 칸 위에서는 격자 오버레이를 숨기고(원래 자리 어둡게 표시도 숨김), 그 칸을 가능=초록 / 불가=빨강으로 강조한다. 집은 창고 칸은 어둡게 표시한다. 교체 외곽선은 스프라이트 없이 `PlacementPreviewUI`가 밀려날 아이템의 바깥 변마다 가는 띠(`outlineThickness`, 색 `replaceColor`)를 그려 만든다.
 
 ### 구성
 | 타입 | 위치 | 역할 |
 |---|---|---|
-| `DragSourceType`, `DropTargetType` | `Enums/` | 드래그 출처(`GRID/TRAY`), 놓을 곳(`NONE/GRID/TRAY_SLOT/TRASH`) |
+| `DragSourceType`, `DropTargetType` | `Enums/` | 드래그 출처(`GRID/TRAY`), 놓을 곳(`NONE/GRID/TRAY_SLOT/ENHANCE_TARGET/ENHANCE_MATERIAL`) |
 | `DropTarget` | `Logic/` | 놓을 곳(종류 + 셀 또는 슬롯 번호) |
 | `TrayModel` (확장) | `Logic/` | `Remove(slot)`, `HasRoom` |
 | `DragSession` (확장) | `Logic/` | 대기 출신 생성자, `Source/SlotIndex`, `Preview(cursor, maxUnits, trayHasRoom)`의 교체 판정 |
 | `PlacementPreview` (확장) | `Logic/` | `Displaced`, `ReplaceAllowed`, `IsReplace`, `FromTray`. `CanDrop`은 교체 허용 포함 |
-| `InventorySystem` (확장) | `Systems/` | `TryReplace`, `PlaceFromTray`, `MoveToTray`, `DiscardFromGrid`, `DiscardFromTray`, `RequiresDiscardConfirm`, `TrayHasRoom`, 이벤트 `OnItemDiscarded` |
-| `DragDropSystem` (확장) | `Systems/` | `BeginDragFromTray`, `MoveToTraySlot/MoveToTrash/MoveToNone`, 대상별 `Confirm`, `IsConfirmOpen/CancelConfirm`, 이벤트 `OnDropTargetChanged(DropTarget, valid, needsConfirm)` |
+| `InventorySystem` (확장) | `Systems/` | `TryReplace`, `PlaceFromTray`, `MoveToTray`, `TrayHasRoom` |
+| `DragDropSystem` (확장) | `Systems/` | `BeginDragFromTray`, `MoveToTraySlot/MoveToNone`, 대상별 `Confirm`, `IsConfirmOpen/CancelConfirm`, 이벤트 `OnDropTargetChanged(DropTarget, valid)` |
 | `WindowSystem` (확장) | `Systems/` | `Esc`: 팝업이 열려 있으면 팝업만 취소 |
 | `ConfirmPopupUI` | `UI/` | 전체 화면 막 + 메시지 + 버튼. `Show/Confirm/Cancel/IsOpen` |
-| `TrayPanelUI`, `PlacementPreviewUI` (확장) | `UI/` | 칸 판정·강조, 교체 주황 표시 |
+| `TrayPanelUI`, `PlacementPreviewUI` (확장) | `UI/` | 칸 판정·강조, 교체 주황 외곽선 |
 
-- 명칭 메모: 휴지통 확인 문구는 `ToastMessages.DiscardConfirm`, 버림 토스트는 `ToastMessages.Discarded`.
 - 씬: `Canvas` › `ConfirmPopup`(맨 위, 시작 시 비활성; `Panel`·`Message`·`ConfirmButton`·`CancelButton`) / `DragDropSystem`에 `trayPanel`·`popup` 참조, `TrayPanelUI`에 `dragDrop` 참조.
 
 ### 검증 결과 (F10b)
@@ -85,7 +85,7 @@
 ### 규칙
 - **C 키**를 누르면 지급 대상 7종(기수·검·톱·양육(F18부터 같은 에셋이 유물 '선물')·활·창·쌍도끼) 중 **아직 없는 아이템**만 모아 `InventorySystem.Acquire`에 한 번에 넘긴다. 이후는 기존 획득 규칙 그대로다(희귀도순 → 자동 배치 → 실패 시 대기 슬롯 → 가득 차면 버림, 토스트 표시, `OnLayoutChanged` 최대 한 번).
 - **"있다"의 기준**: 같은 `ItemDataSO` 에셋이 격자에 놓여 있거나 대기 슬롯에 있으면 가진 것으로 본다(개수는 보지 않는다). 시작 배치에 검·활·기수·양육이 이미 있으므로 **첫 입력에서는 톱·창·쌍도끼만** 지급된다. 일곱 아이템은 모양이 커서 격자에 다 안 들어가면 대기 슬롯으로 간다.
-- **버려진 아이템은 다음 입력에서 다시 지급된다**(가득 차서 버려졌거나 휴지통으로 버린 경우).
+- **창고가 가득 차 들어오지 못한 아이템은 다음 입력에서 다시 지급된다.**
 - 모두 있으면 Console에 `[Cheat] 지급할 아이템 없음(모두 보유 중)` 한 줄만 남기고 아무 일도 하지 않는다(오류 아님).
 - 인벤토리 창이 열려 있어도 동작한다.
 - **항상 켜져 있다**(빌드 종류로 막지 않음, 사용자 결정). **시연·제출용 빌드를 만들기 전에 씬의 `CheatSystem` 오브젝트를 비활성화하거나 제거해야 한다.** 오브젝트(또는 컴포넌트)를 끄면 `Update`가 멈춰 키를 읽지 않는다.
@@ -103,6 +103,14 @@
 - Play 모드(`GiveMissingItems()` 직접 호출): 첫 호출에서 톱·창이 격자에, 쌍도끼가 대기 슬롯에 들어갔고(이미 있던 검·활·기수·양육은 건너뜀), 다시 호출하면 지급 없이 로그 한 줄만 남았다. 격자의 창을 버린 뒤 호출하면 창만 다시 지급됐다.
 - **실제 `C` 키 입력은 확인하지 못했다**(자동 입력 주입 불가). 사용자가 Play 모드에서 인벤토리 창을 열고/닫은 상태 모두 `C`를 눌러 확인하는 것을 권장한다.
 
+## 2026-12-05 변경: 창고 18칸·페이지, 휴지통 제거, 표시
+
+- **제거**: `DropTargetType.TRASH`, `DropTarget.Trash`, `DragDropSystem.MoveToTrash`, `InventorySystem.DiscardFromGrid/DiscardFromTray/OnItemDiscarded`, `ToastMessages.Discarded/DiscardConfirm`, `GameBalanceSO.DiscardConfirmRarity`, `TrayPanelUI`의 휴지통 칸, `OnDropTargetChanged`의 `needsConfirm` 인자. 격자·창고에서 개체를 빼는 경로는 `InventorySystem.Remove`(판매·강화 재료)만 남는다. 열거형 멤버 삭제는 convention §8(확장만)과 어긋나지만 기획에서 기능 자체가 없어져 사용자 결정으로 지웠다.
+- **남긴 것**: `Prefabs/UI/Elements/TrashSlotUI.prefab`도 삭제했다. `AcquireOutcomeType.DISCARDED`는 "창고가 가득 차 사라짐"의 뜻으로 계속 쓴다. `TrayWarningCount`(5)는 기획에 새 값이 없어 그대로 두었다 `(결정 필요: 18칸 기준 경고 개수)`.
+- **격자 표시**(`GridUI`): 인원 0명인 무기는 등급 색에서 색을 뺀 **흑백**으로 그린다. 조건을 어겨 효과가 꺼진 유물(`RelicRules.IsActive` 거짓)은 `blinkInterval`(0.5초, unscaled)마다 밝기를 번갈아 **깜빡인다**(`blinkDim`만큼 빈칸 색 쪽으로).
+- **페이지 버튼**: `TrayPanelUI.prefab`의 제목 줄 오른쪽에 `PrevButton`(<)·`PageText`(`1 / 3`)·`NextButton`(>)을 두고 `TrayPanelUI`에 연결했다(패널 아래 여백이 20px뿐이라 제목 줄에 배치, 임시 모양).
+- 검증: EditMode 724개 통과, Console 에러 0. **Play 모드 확인은 하지 않았다**(페이지 넘김, 외곽선·흑백·깜빡임 모양).
+
 ## 미결·후속
 - (F11에서 완료) `LootSystem`이 `InventorySystem.Acquire`를 호출하고 `TestSupplySystem`은 제거됐다. 이제 아이템은 웨이브를 돌리거나 위 치트(C 키)로 얻는다.
-- 대기 슬롯 안에서의 순서 바꾸기는 지원하지 않는다(대기 → 대기 드롭은 취소).
+- 창고 안에서의 순서 바꾸기는 지원하지 않는다(창고 → 창고 드롭은 취소). 드래그 중 페이지 넘김도 없다.

@@ -33,7 +33,7 @@ public class PopupSystemTests
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
         GameBalanceSO balance = ScriptableObject.CreateInstance<GameBalanceSO>();
-        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(
             (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(6, 6), 0), (banner, new Vector2Int(0, 0), 0)));
         TestDataSystem.Start(inventory);
         inventory.MoveToTray(3);
@@ -155,7 +155,7 @@ public class PopupSystemTests
         popupSystem.Tick(0.4f);
 
         Assert.IsTrue(hoverPopup.IsVisible);
-        StringAssert.Contains("대기 중", hoverPopup.BodyText);
+        StringAssert.Contains("창고 보관 중", hoverPopup.BodyText);
         StringAssert.Contains("기수", hoverPopup.BodyText);
     }
 
@@ -213,7 +213,7 @@ public class PopupSystemTests
         highlight.SetHover(HoverTarget.GridItem(2, rect));
         popupSystem.Tick(0.4f);
 
-        inventory.DiscardFromGrid(2);
+        TestInventory.RemoveFromGrid(inventory, 2);
 
         Assert.IsFalse(hoverPopup.IsVisible);
     }

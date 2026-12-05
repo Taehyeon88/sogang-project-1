@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be62dc03b0ba95f41bb9c3879284d089, type: 3}
   m_Name: SingleStrike
   m_EditorClassIdentifier: Game::AttackModeSO
-  <DisplayName>k__BackingField: "\uB2E8\uC77C \uBCA0\uAE30"
+  <DisplayName>k__BackingField: "\ubca0\uae30"
   <Type>k__BackingField: 0
   <DamageMultiplier>k__BackingField: 1
-  <MaxTargets>k__BackingField: 0
+  <AttackSpeedMultiplier>k__BackingField: 1
+  <MaxTargets>k__BackingField: 1
   <Radius>k__BackingField: 0
   <Angle>k__BackingField: 0
   <HitCount>k__BackingField: 1

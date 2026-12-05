@@ -70,21 +70,8 @@ public class ToastSystemTests
         TestLifecycle.Disable(system);
 
         inventory.Acquire(TestSoFactory.Specs(Bow()));
-        inventory.DiscardFromGrid(1);
 
         Assert.AreEqual(0, toast.Count);
     }
 
-    [Test]
-    public void 버림_이벤트가_토스트_문구로_전달된다()
-    {
-        TestLifecycle.Enable(system);
-        inventory.Acquire(TestSoFactory.Specs(Bow()));
-        toast.Tick(10f);
-
-        inventory.DiscardFromGrid(1);
-
-        Assert.AreEqual(1, toast.Count);
-        Assert.AreEqual("활을 버렸습니다", toast.GetMessage(0));
-    }
 }

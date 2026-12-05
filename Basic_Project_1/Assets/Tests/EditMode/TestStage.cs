@@ -21,7 +21,7 @@ public class TestStage
         WeaponItemSO bow = TestSoFactory.Weapon(square2, archer, displayName: "활");
 
         rig.Inventory = Add<InventorySystem>(created, "InventoryForStage");
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], (bow, new Vector2Int(3, 3), 0)));
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout((bow, new Vector2Int(3, 3), 0)));
         TestDataSystem.Start(rig.Inventory);
 
         SquadSystem squad = Add<SquadSystem>(created, "SquadForStage");

@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
-//대기 패널(2차 창). 대기 슬롯 칸(등급 색·이름)과 휴지통 칸을 프리팹(TraySlotUI·TrashSlotUI)으로 만들어 2열로 보여 주고, 화면 좌표가 어느 칸 위인지 판정하며, 드래그 중 놓을 칸 강조·집은 슬롯 어둡게 표시를 그린다.
+//창고 패널(2차 창, 코드 이름은 Tray). 창고 칸(등급 색·이름)을 프리팹(TraySlotUI)으로 만들어 한 화면 칸 수만큼 페이지로 나눠 보여 주고, 화면 좌표가 어느 칸 위인지 판정하며, 드래그 중 놓을 칸 강조·집은 슬롯 어둡게 표시를 그린다.
 public class TrayPanelUI : MonoBehaviour
 {
-    public int SlotCount => slots.Count;
-    public bool HasTrash => trash != null;
-    public bool IsTrashOverlayVisible => trash != null && trash.IsOverlayVisible;
-    public Color TrashOverlayColor => trash != null ? trash.OverlayColor : Color.clear;
+    public int SlotCount => visibleCount;
+    public int Page { get; private set; }
+    public int PageCount => items == null || items.Count == 0 ? 1 : (items.Count + PageSize - 1) / PageSize;
+    public string PageMessage => pageText != null ? pageText.text : string.Empty;
 
     [Header("참조")]
     [SerializeField] private InventorySystem inventory;
@@ -15,7 +16,6 @@ public class TrayPanelUI : MonoBehaviour
 
     [Header("프리팹")]
     [SerializeField] private TraySlotUI slotPrefab;
-    [SerializeField] private TraySlotUI trashPrefab;
 
     [Header("레이아웃")]
     [SerializeField] private float padding = 20f;
@@ -24,27 +24,38 @@ public class TrayPanelUI : MonoBehaviour
     [SerializeField] private float cellGap = 10f;
     [SerializeField] private int columns = 2;
 
+    [Header("페이지")]
+    [SerializeField, Min(1)] private int slotsPerPage = 8;
+    [SerializeField] private Button prevButton;
+    [SerializeField] private Button nextButton;
+    [SerializeField] private Text pageText;
+
     [Header("색")]
     [SerializeField] private Color emptySlotColor = new Color(0.15f, 0.15f, 0.15f, 0.8f);
 
     [Header("드래그 강조")]
     [SerializeField] private Color validOverlayColor = new Color(0.2f, 0.9f, 0.3f, 0.5f);
-    [SerializeField] private Color confirmOverlayColor = new Color(1f, 0.6f, 0.1f, 0.5f);
     [SerializeField] private Color invalidOverlayColor = new Color(0.95f, 0.2f, 0.2f, 0.5f);
     [SerializeField] private Color sourceDimColor = new Color(0f, 0f, 0f, 0.55f);
 
     private readonly List<TraySlotUI> slots = new();
-    private TraySlotUI trash;
+    private IReadOnlyList<ItemInstance> items;
     private InventorySystem subscribedInventory;
     private DragDropSystem subscribedDrag;
     private DropTarget highlightTarget = DropTarget.None;
     private Color highlightColor;
     private int sourceSlot = -1;
+    private int visibleCount;
+
+    private int PageSize => Mathf.Max(1, slotsPerPage);
 
     private void OnEnable()
     {
         subscribedInventory = inventory;
         subscribedDrag = dragDrop;
+
+        if (prevButton != null) prevButton.onClick.AddListener(PrevPage);
+        if (nextButton != null) nextButton.onClick.AddListener(NextPage);
 
         if (subscribedInventory != null)
         {
@@ -61,6 +72,9 @@ public class TrayPanelUI : MonoBehaviour
 
     private void OnDisable()
     {
+        if (prevButton != null) prevButton.onClick.RemoveListener(PrevPage);
+        if (nextButton != null) nextButton.onClick.RemoveListener(NextPage);
+
         if (subscribedInventory != null) subscribedInventory.OnTrayChanged -= Render;
         if (subscribedDrag != null)
         {
@@ -78,62 +92,69 @@ public class TrayPanelUI : MonoBehaviour
         if (gameObject.activeSelf != visible) gameObject.SetActive(visible);
     }
 
-    public void Render(IReadOnlyList<ItemInstance> items)
+    public void Render(IReadOnlyList<ItemInstance> trayItems)
     {
-        EnsureLayout(items.Count);
-
-        for (int i = 0; i < items.Count; i++)
-        {
-            ItemInstance item = items[i];
-            slots[i].SetContent(item != null ? GetItemColor(item) : emptySlotColor, item != null ? ItemVisuals.GetLabel(item) : string.Empty);
-        }
+        items = trayItems;
+        RenderPage();
     }
 
-    //화면 좌표가 대기 슬롯 칸 또는 휴지통 칸 위인지 판정한다(패널이 꺼져 있으면 false)
+    public void NextPage()
+    {
+        SetPage(Page + 1);
+    }
+
+    public void PrevPage()
+    {
+        SetPage(Page - 1);
+    }
+
+    //페이지를 바꾼다(범위를 벗어나면 첫·마지막 페이지로 맞춘다)
+    public void SetPage(int page)
+    {
+        Page = page;
+        RenderPage();
+    }
+
+    //화면 좌표가 지금 페이지의 창고 칸 위인지 판정한다(패널이 꺼져 있으면 false). 슬롯 번호는 전체 기준
     public bool TryGetTargetAtScreenPoint(Vector2 screenPoint, out DropTarget result)
     {
         result = DropTarget.None;
         if (!gameObject.activeInHierarchy) return false;
 
         Camera eventCamera = GetEventCamera();
-        for (int i = 0; i < slots.Count; i++)
+        for (int i = 0; i < visibleCount; i++)
         {
             if (!RectTransformUtility.RectangleContainsScreenPoint(slots[i].Rect, screenPoint, eventCamera)) continue;
 
-            result = DropTarget.TraySlot(i);
-            return true;
-        }
-
-        if (trash != null && RectTransformUtility.RectangleContainsScreenPoint(trash.Rect, screenPoint, eventCamera))
-        {
-            result = DropTarget.Trash;
+            result = DropTarget.TraySlot(Page * PageSize + i);
             return true;
         }
         return false;
     }
 
-    //대기 슬롯 칸의 화면 사각형(팝업 위치용). 범위 밖이면 빈 사각형
+    //창고 칸의 화면 사각형(팝업 위치용). 범위 밖이거나 지금 페이지에 없으면 빈 사각형
     public Rect GetSlotScreenRect(int slotIndex)
     {
-        if (slotIndex < 0 || slotIndex >= slots.Count) return default(Rect);
+        TraySlotUI slot = FindVisibleSlot(slotIndex);
+        if (slot == null) return default(Rect);
 
         Vector3[] corners = new Vector3[4];
-        slots[slotIndex].Rect.GetWorldCorners(corners);
+        slot.Rect.GetWorldCorners(corners);
         Camera eventCamera = GetEventCamera();
         Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[0]);
         Vector2 topRight = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[2]);
         return Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
     }
 
-    //놓을 칸 강조(대기 슬롯·휴지통만 의미 있음). 가능=초록, 확인 필요=주황, 불가=빨강
-    public void SetDropHighlight(DropTarget dropTarget, bool valid, bool needsConfirm)
+    //놓을 칸 강조(창고 칸만 의미 있음). 가능=초록, 불가=빨강
+    public void SetDropHighlight(DropTarget dropTarget, bool valid)
     {
         highlightTarget = dropTarget;
-        highlightColor = !valid ? invalidOverlayColor : needsConfirm ? confirmOverlayColor : validOverlayColor;
+        highlightColor = valid ? validOverlayColor : invalidOverlayColor;
         RefreshOverlays();
     }
 
-    //드래그 중인 대기 슬롯을 어둡게 표시한다(-1이면 해제)
+    //드래그 중인 창고 칸을 어둡게 표시한다(-1이면 해제)
     public void SetSourceDim(int slotIndex)
     {
         sourceSlot = slotIndex;
@@ -147,30 +168,31 @@ public class TrayPanelUI : MonoBehaviour
         RefreshOverlays();
     }
 
-    public string GetSlotText(int index)
+    //아래 조회는 전체 기준 슬롯 번호를 받으며, 지금 페이지에 보이는 칸이어야 한다
+    public string GetSlotText(int slotIndex)
     {
-        return slots[index].Label;
+        return FindVisibleSlot(slotIndex).Label;
     }
 
-    public Color GetSlotColor(int index)
+    public Color GetSlotColor(int slotIndex)
     {
-        return slots[index].BackgroundColor;
+        return FindVisibleSlot(slotIndex).BackgroundColor;
     }
 
-    public bool IsSlotOverlayVisible(int index)
+    public bool IsSlotOverlayVisible(int slotIndex)
     {
-        return slots[index].IsOverlayVisible;
+        return FindVisibleSlot(slotIndex).IsOverlayVisible;
     }
 
-    public Color GetSlotOverlayColor(int index)
+    public Color GetSlotOverlayColor(int slotIndex)
     {
-        return slots[index].OverlayColor;
+        return FindVisibleSlot(slotIndex).OverlayColor;
     }
 
     //Privates
-    private void OnDropTargetChanged(DropTarget dropTarget, bool valid, bool needsConfirm)
+    private void OnDropTargetChanged(DropTarget dropTarget, bool valid)
     {
-        SetDropHighlight(dropTarget, valid, needsConfirm);
+        SetDropHighlight(dropTarget, valid);
     }
 
     private void OnDragStateChanged(bool dragging)
@@ -183,35 +205,60 @@ public class TrayPanelUI : MonoBehaviour
         ClearHighlights();
     }
 
-    private void RefreshOverlays()
+    //지금 페이지의 칸만 그린다. 마지막 페이지에서 남는 칸은 숨긴다
+    private void RenderPage()
     {
+        if (items == null) return;
+
+        Page = Mathf.Clamp(Page, 0, PageCount - 1);
+        int first = Page * PageSize;
+        visibleCount = Mathf.Min(PageSize, items.Count - first);
+        EnsureLayout(visibleCount);
+
         for (int i = 0; i < slots.Count; i++)
         {
-            bool highlighted = highlightTarget.Type == DropTargetType.TRAY_SLOT && highlightTarget.SlotIndex == i;
-            bool dimmed = sourceSlot == i;
-            slots[i].SetOverlay(highlighted || dimmed, highlighted ? highlightColor : sourceDimColor);
+            bool visible = i < visibleCount;
+            slots[i].gameObject.SetActive(visible);
+            if (!visible) continue;
+
+            ItemInstance item = items[first + i];
+            slots[i].SetContent(item != null ? GetItemColor(item) : emptySlotColor, item != null ? ItemVisuals.GetLabel(item) : string.Empty);
         }
 
-        if (trash == null) return;
-
-        trash.SetOverlay(highlightTarget.Type == DropTargetType.TRASH, highlightColor);
+        if (pageText != null) pageText.text = $"{Page + 1} / {PageCount}";
+        if (prevButton != null) prevButton.interactable = Page > 0;
+        if (nextButton != null) nextButton.interactable = Page < PageCount - 1;
+        RefreshOverlays();
     }
 
-    //슬롯 수만큼 칸 프리팹을 만들고(늘리기만 한다), 휴지통 칸은 마지막 슬롯 다음 자리에 한 번 만든다
-    private void EnsureLayout(int slotCount)
+    private void RefreshOverlays()
     {
-        while (slots.Count < slotCount)
+        int first = Page * PageSize;
+        for (int i = 0; i < visibleCount; i++)
+        {
+            int slotIndex = first + i;
+            bool highlighted = highlightTarget.Type == DropTargetType.TRAY_SLOT && highlightTarget.SlotIndex == slotIndex;
+            bool dimmed = sourceSlot == slotIndex;
+            slots[i].SetOverlay(highlighted || dimmed, highlighted ? highlightColor : sourceDimColor);
+        }
+    }
+
+    //필요한 칸 수만큼 칸 프리팹을 만든다(늘리기만 한다)
+    private void EnsureLayout(int count)
+    {
+        while (slots.Count < count)
         {
             TraySlotUI slot = Instantiate(slotPrefab, transform);
             PlaceCell(slot.Rect, slots.Count);
             slots.Add(slot);
         }
+    }
 
-        if (trash == null)
-        {
-            trash = Instantiate(trashPrefab, transform);
-            PlaceCell(trash.Rect, slotCount);
-        }
+    //전체 기준 슬롯 번호 → 지금 페이지에 보이는 칸(없으면 null)
+    private TraySlotUI FindVisibleSlot(int slotIndex)
+    {
+        int local = slotIndex - Page * PageSize;
+        return local >= 0 && local < visibleCount ? slots[local] : null;
     }
 
     private void PlaceCell(RectTransform rect, int index)

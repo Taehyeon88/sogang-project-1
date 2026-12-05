@@ -24,23 +24,23 @@ public class ToastMessagesTests
     {
         AcquireResult result = AcquireResult.Tray(new ItemInstance(1, Item("활")), 0);
 
-        Assert.AreEqual("활 → 대기 슬롯", ToastMessages.Acquired(result));
+        Assert.AreEqual("활 → 창고", ToastMessages.Acquired(result));
     }
 
     [Test]
-    public void 버림_문구는_받침_있으면_을이다()
+    public void 가득_참_문구는_받침_있으면_을이다()
     {
         AcquireResult result = AcquireResult.Discarded(new ItemInstance(1, Item("활")));
 
-        Assert.AreEqual("대기 슬롯이 가득 차 활을 버렸습니다", ToastMessages.Acquired(result));
+        Assert.AreEqual("창고가 가득 차 활을 얻지 못했습니다", ToastMessages.Acquired(result));
     }
 
     [Test]
-    public void 버림_문구는_받침_없으면_를이다()
+    public void 가득_참_문구는_받침_없으면_를이다()
     {
         AcquireResult result = AcquireResult.Discarded(new ItemInstance(1, Item("지팡이")));
 
-        Assert.AreEqual("대기 슬롯이 가득 차 지팡이를 버렸습니다", ToastMessages.Acquired(result));
+        Assert.AreEqual("창고가 가득 차 지팡이를 얻지 못했습니다", ToastMessages.Acquired(result));
     }
 
     [Test]
@@ -51,20 +51,6 @@ public class ToastMessagesTests
     }
 
     [Test]
-    public void 휴지통_버림_문구는_받침에_따라_을_를을_고른다()
-    {
-        Assert.AreEqual("활을 버렸습니다", ToastMessages.Discarded(Item("활")));
-        Assert.AreEqual("지팡이를 버렸습니다", ToastMessages.Discarded(Item("지팡이")));
-    }
-
-    [Test]
-    public void 휴지통_확인_문구는_버릴까요로_끝난다()
-    {
-        Assert.AreEqual("활을 버릴까요?", ToastMessages.DiscardConfirm(Item("활")));
-        Assert.AreEqual("지팡이를 버릴까요?", ToastMessages.DiscardConfirm(Item("지팡이")));
-    }
-
-    [Test]
     public void 이름이_비면_Id를_쓴다()
     {
         WeaponItemSO item = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass());
@@ -72,6 +58,6 @@ public class ToastMessagesTests
         obj.FindProperty("<Id>k__BackingField").stringValue = "bow_01";
         obj.ApplyModifiedPropertiesWithoutUndo();
 
-        Assert.AreEqual("bow_01 → 대기 슬롯", ToastMessages.Acquired(AcquireResult.Tray(new ItemInstance(1, item), 0)));
+        Assert.AreEqual("bow_01 → 창고", ToastMessages.Acquired(AcquireResult.Tray(new ItemInstance(1, item), 0)));
     }
 }

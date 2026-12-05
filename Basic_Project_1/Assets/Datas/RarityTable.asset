@@ -17,11 +17,14 @@ MonoBehaviour:
     <UnlockedLines>k__BackingField: 0
     <TileColor>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
     <EnhanceBonus>k__BackingField: 0
+    <SellPrice>k__BackingField: 30
   - <Rarity>k__BackingField: 2
     <UnlockedLines>k__BackingField: 1
     <TileColor>k__BackingField: {r: 0.35, g: 0.6, b: 1, a: 1}
     <EnhanceBonus>k__BackingField: 10
+    <SellPrice>k__BackingField: 120
   - <Rarity>k__BackingField: 4
     <UnlockedLines>k__BackingField: 2
     <TileColor>k__BackingField: {r: 1, g: 0.35, b: 0.35, a: 1}
     <EnhanceBonus>k__BackingField: 25
+    <SellPrice>k__BackingField: 400

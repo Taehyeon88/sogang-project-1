@@ -1,4 +1,4 @@
-//유물 배치 조건. 어기면 배치 자체가 막힌다(GridModel.Check → RULE_BLOCKED).
+//유물 위치 조건. 어겨도 배치는 되고 표식만 무효가 된다(RelicRules.IsActive).
 public enum RelicPlacementType
 {
     NONE,

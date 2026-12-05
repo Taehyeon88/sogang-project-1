@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-//F18 유물 조건 검증. 배치 조건(회전 불가·맨 아래 줄), 발동 조건(벽 필수·벽 금지·주변 8칸 고립), 빙고 제외, 고정 등급, ±2·±3 표식을 확인한다.
+//F18 유물 조건 검증. 회전 불가(배치 차단), 어겨도 배치는 되고 표식만 꺼지는 조건(맨 아래 줄·벽 필수·벽 금지·주변 8칸 고립), 빙고 제외, 고정 등급, ±2·±3 표식을 확인한다.
 public class RelicRulesTests
 {
     private const int maxUnits = 4;
@@ -53,47 +53,31 @@ public class RelicRulesTests
     }
 
     [Test]
-    public void 맨_아래_줄_유물은_가장_아래_칸이_0행일_때만_놓인다()
+    public void 맨_아래_줄_유물은_다른_줄에도_놓이지만_표식이_무효다()
     {
-        GridModel grid = NewGrid();
-        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(bar2), placement: RelicPlacementType.BOTTOM_ROW);
-        ItemShape shape = new(relic.ShapeCells);
+        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(bar2, (new Vector2Int(1, 0), 1)), placement: RelicPlacementType.BOTTOM_ROW);
 
-        Assert.IsTrue(grid.CanPlace(shape, new Vector2Int(4, 0), 0, relic));
-        Assert.AreEqual(PlaceCheckType.RULE_BLOCKED, grid.Check(shape, new Vector2Int(4, 1), 0, relic).Type);
-        Assert.IsFalse(grid.Place(new PlacedItem(1, shape, new Vector2Int(4, 1), 0, relic)));
+        GridModel bottom = NewGrid();
+        Put(bottom, 1, Weapon(), 4, 0);
+        Put(bottom, 2, relic, 3, 0);
+
+        GridModel above = NewGrid();
+        Put(above, 1, Weapon(), 4, 1);
+        PlacedItem placed = Put(above, 2, relic, 3, 1);
+
+        Assert.AreEqual(2, Headcount(bottom, 1));
+        Assert.AreEqual(1, Headcount(above, 1));
+        Assert.IsFalse(RelicRules.IsActive(above, placed));
     }
 
     [Test]
-    public void 격자_밖과_잠김은_배치_조건보다_먼저_판정한다()
+    public void 격자_밖은_회전_불가보다_먼저_판정한다()
     {
         GridModel grid = NewGrid();
-        grid.SetLocked(new Vector2Int(2, 3));
-        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(bar2), placement: RelicPlacementType.BOTTOM_ROW);
+        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
         ItemShape shape = new(relic.ShapeCells);
 
-        Assert.AreEqual(PlaceCheckType.OUT_OF_BOUNDS, grid.Check(shape, new Vector2Int(8, 3), 0, relic).Type);
-        Assert.AreEqual(PlaceCheckType.LOCKED, grid.Check(shape, new Vector2Int(2, 3), 0, relic).Type);
-    }
-
-    [Test]
-    public void 자동_배치는_배치_조건을_지킨다()
-    {
-        //세로 3칸(0열 0~2행)만 비워 두면 가로 3칸은 회전해야만 들어간다
-        GridModel grid = NewGrid();
-        for (int x = 0; x < 8; x++)
-        {
-            for (int y = 0; y < 8; y++)
-            {
-                if (x != 0 || y > 2) grid.SetLocked(new Vector2Int(x, y));
-            }
-        }
-        RelicItemSO locked = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
-        RelicItemSO free = TestSoFactory.Relic(wide3);
-
-        Assert.IsFalse(AutoPlacer.TryFind(grid, new ItemShape(locked.ShapeCells), out _, locked));
-        Assert.IsTrue(AutoPlacer.TryFind(grid, new ItemShape(free.ShapeCells), out AutoPlacement placement, free));
-        Assert.AreNotEqual(0, placement.Rotation);
+        Assert.AreEqual(PlaceCheckType.OUT_OF_BOUNDS, grid.Check(shape, new Vector2Int(8, 3), 1, relic).Type);
     }
 
     [Test]

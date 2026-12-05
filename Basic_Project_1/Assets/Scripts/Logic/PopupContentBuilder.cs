@@ -114,7 +114,7 @@ public static class PopupContentBuilder
 
     private static void AddTrayNotice(List<PopupLine> lines)
     {
-        lines.Add(new PopupLine(PopupLineType.NEUTRAL, "대기 중 — 격자에 놓으면 효과가 계산됩니다"));
+        lines.Add(new PopupLine(PopupLineType.NEUTRAL, "창고 보관 중 — 격자에 놓으면 효과가 계산됩니다"));
     }
 
     //무기 공통 앞부분: 무기 공격력(세대가 있을 때), 열린 등급 추가 수치

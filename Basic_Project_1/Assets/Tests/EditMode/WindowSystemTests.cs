@@ -25,7 +25,7 @@ public class WindowSystemTests
         GameObject inventoryObject = new("InventoryForWindow");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(
             (TestSoFactory.Weapon(square2, TestSoFactory.UnitClass()), new Vector2Int(3, 3), 0)));
         TestDataSystem.Start(inventory);
 
@@ -355,7 +355,7 @@ public class WindowSystemTests
     public void 창이_열린_채_배치를_바꾸면_스냅샷과_인원이_즉시_갱신된다()
     {
         RelicItemSO relic = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1));
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(
             (TestSoFactory.Weapon(square2, TestSoFactory.UnitClass()), new Vector2Int(3, 3), 0),
             (relic, new Vector2Int(6, 6), 0)));
         TestDataSystem.Start(inventory);

@@ -106,7 +106,7 @@ public class SquadSystem : Singleton<SquadSystem>
             if (!update.StatsChanged) continue;
 
             UnitView view = viewByActor[update.Member.Actor];
-            view.Actor.UpdateStats(update.Synergy.FinalStats, update.Synergy.DamageMultiplier);
+            view.Actor.UpdateStats(update.Synergy.FinalStats, update.Synergy.DamageMultiplier, update.Synergy.TargetCount);
             view.SetAttackBuffed(IsAttackBuffed(update.Synergy));
             view.Refresh();
             view.PlayChangeGlow();
@@ -125,7 +125,8 @@ public class SquadSystem : Singleton<SquadSystem>
             {
                 float x = unitStartX - units.Count * unitSpacing;
                 CombatActor actor = new(stats.MaxHP, stats.Attack, stats.Defense, stats.AttackSpeed,
-                    stats.AttackRange, stats.MoveSpeed, spawn.Synergy.DamageMultiplier, x, stats.CritChance, stats.CritDamage);
+                    stats.AttackRange, stats.MoveSpeed, spawn.Synergy.DamageMultiplier, x, stats.CritChance, stats.CritDamage,
+                    spawn.Synergy.TargetCount);
 
                 PlaceInFormation(actor, weapon.UnitClass);
 

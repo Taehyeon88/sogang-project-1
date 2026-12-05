@@ -128,8 +128,8 @@ public class CheatSystemTests
     [Test]
     public void 버려진_아이템은_다음_호출에서_다시_지급된다()
     {
-        inventory.Acquire(TestSoFactory.Specs(Fillers(64 + 7)));
-        Assert.AreEqual(7, inventory.TrayCount);
+        inventory.Acquire(TestSoFactory.Specs(Fillers(64 + 18)));
+        Assert.AreEqual(18, inventory.TrayCount);
         results.Clear();
 
         cheat.GiveMissingItems();

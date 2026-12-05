@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/잠긴 칸/등급 색 아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 계산 없이 표시만 한다.
+//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/등급 색 아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 0명이 된 무기는 흑백으로, 조건을 어겨 효과가 꺼진 유물은 깜빡이게 표시한다. 계산 없이 표시만 한다.
 public class GridUI : MonoBehaviour
 {
     public int LabelCount => labels.Count;
     public float CellSize => cellSize;
+    public int BlinkingCellCount => blinkCells.Count;
 
     [Header("크기")]
     [SerializeField] private float cellSize = 80f;
@@ -14,7 +15,6 @@ public class GridUI : MonoBehaviour
 
     [Header("색")]
     [SerializeField] private Color emptyColor = new Color(0.18f, 0.18f, 0.2f, 1f);
-    [SerializeField] private Color lockedColor = new Color(0.04f, 0.04f, 0.04f, 1f);
     [SerializeField] private Color defaultItemColor = Color.white;
     [SerializeField] private Color labelColor = Color.black;
 
@@ -22,8 +22,14 @@ public class GridUI : MonoBehaviour
     [SerializeField] private int labelFontSize = 22;
     [SerializeField] private int labelMinFontSize = 10;
 
+    [Header("효과 꺼진 유물 깜빡임")]
+    [SerializeField] private float blinkInterval = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float blinkDim = 0.6f;
+
     private Image[,] cells;
     private readonly List<Text> labels = new();
+    private readonly List<(Vector2Int cell, Color color)> blinkCells = new();
+    private bool blinkDimmed;
     private InventorySystem subscribed;
 
     private void OnEnable()
@@ -39,6 +45,13 @@ public class GridUI : MonoBehaviour
     {
         if (subscribed != null) subscribed.OnLayoutChanged -= Render;
         subscribed = null;
+    }
+
+    private void Update()
+    {
+        if (blinkCells.Count == 0 || blinkInterval <= 0f) return;
+
+        SetBlinkDimmed(Mathf.FloorToInt(Time.unscaledTime / blinkInterval) % 2 == 1);
     }
 
     //Publics
@@ -80,20 +93,38 @@ public class GridUI : MonoBehaviour
         }
 
         ClearLabels();
+        blinkCells.Clear();
 
         for (int x = 0; x < grid.Width; x++)
         {
             for (int y = 0; y < grid.Height; y++)
             {
-                Vector2Int cell = new(x, y);
-                cells[x, y].color = GetCellColor(grid, cell);
+                cells[x, y].color = emptyColor;
             }
         }
 
         foreach (PlacedItem item in grid.Items)
         {
+            Color color = GetDisplayColor(snapshot, item);
+            bool blinking = !RelicRules.IsActive(grid, item);
+            foreach (Vector2Int cell in item.GetOccupiedCells())
+            {
+                cells[cell.x, cell.y].color = color;
+                if (blinking) blinkCells.Add((cell, color));
+            }
             CreateLabel(item);
         }
+
+        ApplyBlink();
+    }
+
+    //깜빡임 단계를 바꾼다(true = 어두운 단계). Update가 unscaled time으로 번갈아 부른다
+    public void SetBlinkDimmed(bool dimmed)
+    {
+        if (blinkDimmed == dimmed) return;
+
+        blinkDimmed = dimmed;
+        ApplyBlink();
     }
 
     //셀의 왼쪽 아래 모서리 위치(GridUI 기준 anchoredPosition). (0,0)이 왼쪽 아래, y는 위로 증가
@@ -168,13 +199,23 @@ public class GridUI : MonoBehaviour
         return canvas.worldCamera;
     }
 
-    private Color GetCellColor(GridModel grid, Vector2Int cell)
+    //격자에 그리는 색 = 등급 색. 인원이 0명인 무기는 색을 빼고 흑백으로 그린다
+    private Color GetDisplayColor(LayoutSnapshot snapshot, PlacedItem item)
     {
-        if (grid.IsLocked(cell)) return lockedColor;
+        Color color = GetItemColor(item);
+        WeaponSynergy synergy = snapshot.Synergy != null ? snapshot.Synergy.Get(item.InstanceId) : null;
+        if (synergy == null || synergy.Headcount > 0) return color;
 
-        PlacedItem item = grid.GetItemAt(cell);
-        if (item == null) return emptyColor;
-        return GetItemColor(item);
+        float gray = color.grayscale;
+        return new Color(gray, gray, gray, color.a);
+    }
+
+    private void ApplyBlink()
+    {
+        foreach ((Vector2Int cell, Color color) in blinkCells)
+        {
+            cells[cell.x, cell.y].color = blinkDimmed ? Color.Lerp(color, emptyColor, blinkDim) : color;
+        }
     }
 
     private void CreateLabel(PlacedItem item)

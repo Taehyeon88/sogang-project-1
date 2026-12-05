@@ -27,7 +27,7 @@ public static class SquadReconciler
 
             foreach (SquadMember member in members)
             {
-                bool changed = !member.Actor.HasStats(synergy.FinalStats, synergy.DamageMultiplier);
+                bool changed = !member.Actor.HasStats(synergy.FinalStats, synergy.DamageMultiplier, synergy.TargetCount);
                 updates.Add(new SquadUpdate(member, synergy, changed));
             }
 

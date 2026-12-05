@@ -131,17 +131,6 @@ public class DragSessionTests
     }
 
     [Test]
-    public void 잠긴_칸은_LOCKED이다()
-    {
-        GridModel grid = NewGrid();
-        grid.SetLocked(new Vector2Int(6, 6));
-        Put(grid, 1, Weapon(cell1), 0, 0);
-        DragSession session = new(Snapshot(grid), 1, new Vector2Int(0, 0));
-
-        Assert.AreEqual(PlaceCheckType.LOCKED, session.Preview(new Vector2Int(6, 6), null, maxUnits, null).Type);
-    }
-
-    [Test]
     public void 아이템_하나와_겹치면_REPLACE로_불가이다()
     {
         GridModel grid = NewGrid();

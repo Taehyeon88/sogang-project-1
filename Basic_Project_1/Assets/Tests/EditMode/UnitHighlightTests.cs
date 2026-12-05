@@ -118,7 +118,7 @@ public class UnitHighlightTests
         GameObject inventoryObject = new("InventoryForUnitHighlight");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, bingoRule: rule, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], placements));
+        TestDataSystem.Make(created, bingoRule: rule, startingLayout: TestSoFactory.StartingLayout(placements));
         TestDataSystem.Start(inventory);
 
         GameObject highlightObject = new("HighlightForSquad");

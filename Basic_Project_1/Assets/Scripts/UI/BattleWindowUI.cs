@@ -52,7 +52,7 @@ public class BattleWindowUI : MonoBehaviour
         }
 
         trayBadgeText.gameObject.SetActive(count > 0);
-        trayBadgeText.text = $"대기 {count}";
+        trayBadgeText.text = $"창고 {count}";
         trayBadgeText.color = count >= DataSystem.Instance.Balance.TrayWarningCount ? warningBadgeColor : normalBadgeColor;
     }
 }

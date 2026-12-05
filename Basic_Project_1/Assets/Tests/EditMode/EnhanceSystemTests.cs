@@ -3,8 +3,8 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-//강화·판매 시스템 검증. 강화 성공·실패 모두 골드·재료를 소모하고 성공 때만 단계가 오르는지, 골드 부족이면 아무것도 바뀌지 않는지, 격자 재료 소모 시 재계산, 판매(골드 지급·버림 이벤트 없음·확인 팝업),
-//유물 판매 거부, 대상·재료가 다른 경로로 사라지면 칸 비움, 창 닫힘, GoldSystem.TrySpend, InventorySystem.Remove를 확인한다.
+//강화·판매 시스템 검증. 강화 성공·실패 모두 골드·재료를 소모하고 성공 때만 단계가 오르는지, 골드 부족이면 아무것도 바뀌지 않는지, 격자 재료 소모 시 재계산, 판매(골드 지급·확인 팝업),
+//유물 판매(등급 판매가)·세대 없는 무기 판매 거부, 대상·재료가 다른 경로로 사라지면 칸 비움, 창 닫힘, GoldSystem.TrySpend, InventorySystem.Remove를 확인한다.
 public class EnhanceSystemTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -23,7 +23,7 @@ public class EnhanceSystemTests
     [SetUp]
     public void SetUp()
     {
-        gen1 = TestSoFactory.WithEnhance(TestSoFactory.Generation(1, 1, 10, 100f, 4f, 0.79f), costs, 3.3f, commonPrices);
+        gen1 = TestSoFactory.WithEnhance(TestSoFactory.Generation(1, 1, 10, 100f, 2.11f, 1f), costs, 3.3f, commonPrices);
         gen2 = TestSoFactory.WithEnhance(TestSoFactory.Generation(2, 10, 30, 220f, 1.5f, 0.3f), costs, 3.3f, commonPrices);
         bow = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "활");
         relic = TestSoFactory.Relic(cell1);
@@ -108,13 +108,11 @@ public class EnhanceSystemTests
     }
 
     [Test]
-    public void 인벤토리에서_격자와_대기_개체를_빼도_버림_이벤트는_나지_않는다()
+    public void 인벤토리에서_격자와_대기_개체를_뺄_수_있다()
     {
         ItemInstance onGrid = Give(bow, gen1);
         ItemInstance inTray = Give(bow, gen1);
         inventory.MoveToTray(inTray.Id);
-        int discarded = 0;
-        inventory.OnItemDiscarded += _ => discarded++;
 
         Assert.IsTrue(inventory.Remove(onGrid));
         Assert.IsTrue(inventory.Remove(inTray));
@@ -122,7 +120,6 @@ public class EnhanceSystemTests
         Assert.IsFalse(inventory.Contains(onGrid));
         Assert.IsFalse(inventory.Contains(inTray));
         Assert.IsFalse(inventory.Remove(onGrid));
-        Assert.AreEqual(0, discarded);
     }
 
     //강화
@@ -255,8 +252,8 @@ public class EnhanceSystemTests
         enhance.Open(target);
         enhance.SetMaterial(material);
 
-        inventory.DiscardFromGrid(target.Id);
-        inventory.DiscardFromTray(0);
+        inventory.Remove(target);
+        inventory.Remove(material);
 
         Assert.IsNull(enhance.Target);
         Assert.IsNull(enhance.Material);
@@ -283,12 +280,10 @@ public class EnhanceSystemTests
 
     //판매
     [Test]
-    public void 판매하면_골드를_받고_아이템이_빠지며_버림_이벤트는_없다()
+    public void 판매하면_골드를_받고_아이템이_빠진다()
     {
         ItemInstance item = Give(bow, gen1);
         item.SetEnhanceLevel(2);
-        int discarded = 0;
-        inventory.OnItemDiscarded += _ => discarded++;
         int soldPrice = 0;
         enhance.OnSold += (_, price) => soldPrice = price;
 
@@ -297,7 +292,6 @@ public class EnhanceSystemTests
         Assert.AreEqual(25, gold.Gold);
         Assert.AreEqual(25, soldPrice);
         Assert.IsFalse(inventory.Contains(item));
-        Assert.AreEqual(0, discarded);
     }
 
     [Test]
@@ -317,15 +311,17 @@ public class EnhanceSystemTests
     }
 
     [Test]
-    public void 유물과_세대_없는_무기는_팔_수_없다()
+    public void 유물은_등급_판매가로_팔리고_세대_없는_무기는_팔_수_없다()
     {
         ItemInstance relicItem = Give(relic);
         ItemInstance plainBow = Give(bow);
 
-        Assert.IsFalse(enhance.RequestSell(relicItem));
         Assert.IsFalse(enhance.RequestSell(plainBow));
-        Assert.IsTrue(inventory.Contains(relicItem));
         Assert.AreEqual(0, gold.Gold);
+
+        Assert.IsTrue(enhance.RequestSell(relicItem));
+        Assert.IsFalse(inventory.Contains(relicItem));
+        Assert.AreEqual(30, gold.Gold);
     }
 
     [Test]

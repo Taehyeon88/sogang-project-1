@@ -106,20 +106,23 @@ public class PlacementPreviewUITests
         StringAssert.Contains("격자 밖", previewUI.InfoMessage);
 
         previewUI.Show(PreviewOf(1, new Vector2Int(3, 3), new Vector2Int(6, 6)));
-        StringAssert.Contains("대기 슬롯이 가득 참", previewUI.InfoMessage);
+        StringAssert.Contains("창고가 가득 참", previewUI.InfoMessage);
     }
 
     [Test]
-    public void 교체가_허용되면_주황_청크가_밀려날_아이템_칸까지_칠해지고_교체_문구가_나온다()
+    public void 교체가_허용되면_놓을_칸은_초록이고_밀려날_아이템에_외곽선이_그려지며_교체_문구가_나온다()
     {
-        //유물(6,6)을 활(3,3) 위로: 후보 1칸 + 밀려날 활 4칸 중 겹치는 1칸 = 청크 4칸
+        //유물(6,6)을 활(3,3) 위로: 놓을 칸 1칸은 초록, 밀려날 활(2×2)의 바깥 변 8개에 외곽선
         previewUI.Show(PreviewOf(2, new Vector2Int(6, 6), new Vector2Int(3, 3), true));
 
-        Assert.AreEqual(4, previewUI.ActiveChunkCount);
+        Assert.AreEqual(1, previewUI.ActiveChunkCount);
         Color color = previewUI.GetChunkColor(0);
-        Assert.Greater(color.r, color.g);
-        Assert.Greater(color.g, color.b);
-        StringAssert.Contains("교체: 활 → 대기 슬롯", previewUI.InfoMessage);
+        Assert.Greater(color.g, color.r);
+        Assert.AreEqual(8, previewUI.ActiveOutlineCount);
+        StringAssert.Contains("교체: 활 → 창고", previewUI.InfoMessage);
+
+        previewUI.Hide();
+        Assert.AreEqual(0, previewUI.ActiveOutlineCount);
     }
 
     [Test]

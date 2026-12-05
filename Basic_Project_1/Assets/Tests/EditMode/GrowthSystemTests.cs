@@ -53,7 +53,7 @@ public class GrowthSystemTests
 
     private static GenerationSO Gen(int cap = 10)
     {
-        return TestSoFactory.Generation(1, 1, cap, 100f, 4f, 0.79f, 10, 13, 15, 18, 20, 23, 25, 28, 30);
+        return TestSoFactory.Generation(1, 1, cap, 100f, 2.11f, 1f, 10, 13, 15, 18, 20, 23, 25, 28, 30);
     }
 
     [Test]

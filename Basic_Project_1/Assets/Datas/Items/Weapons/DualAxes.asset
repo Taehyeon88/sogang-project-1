@@ -23,9 +23,9 @@ MonoBehaviour:
   - {x: -1, y: 1}
   <Icon>k__BackingField: {fileID: 0}
   <UnitClass>k__BackingField: {fileID: 11400000, guid: 7f0dbf4edb742a941a9a3f98caae772f, type: 2}
-  <VerticalMode>k__BackingField: {fileID: 11400000, guid: 7ba3c23eb7c02734484cdad0534886a3, type: 2}
-  <HorizontalMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}
-  <OrientationLocked>k__BackingField: 0
+  <VerticalMode>k__BackingField: {fileID: 11400000, guid: 8ec2819274ada5946adf9196b8596359, type: 2}
+  <HorizontalMode>k__BackingField: {fileID: 11400000, guid: 8ec2819274ada5946adf9196b8596359, type: 2}
+  <OrientationLocked>k__BackingField: 1
   <RarityLines>k__BackingField:
   - <Stat>k__BackingField: 0
     <Percent>k__BackingField: 15

@@ -288,4 +288,81 @@ public class CombatActorTests
         Assert.IsFalse(result.IsCrit);
         Assert.AreEqual(20f, result.Damage, delta);
     }
+
+    //여러 대상
+    [Test]
+    public void 가까운_순으로_정한_수만큼_살아_있는_대상을_고른다()
+    {
+        CombatActor unit = Attacker(x: 0f);
+        CombatActor near = Dummy(3f);
+        CombatActor dead = Dummy(4f);
+        CombatActor mid = Dummy(5f);
+        CombatActor far = Dummy(9f);
+        dead.TakeDamage(1000f);
+        List<CombatActor> results = new() { far };
+
+        TargetSelector.FindNearest(unit, new List<CombatActor> { far, mid, dead, near }, 2, results);
+
+        Assert.AreEqual(2, results.Count);
+        Assert.AreSame(near, results[0]);
+        Assert.AreSame(mid, results[1]);
+        Assert.AreSame(near, TargetSelector.FindNearest(unit, new List<CombatActor> { far, mid, dead, near }));
+    }
+
+    [Test]
+    public void 대상이_모자라면_있는_만큼만_고르고_동거리는_목록_순서다()
+    {
+        CombatActor unit = Attacker(x: 0f);
+        CombatActor first = Dummy(3f);
+        CombatActor second = Dummy(-3f);
+        List<CombatActor> results = new();
+
+        TargetSelector.FindNearest(unit, new List<CombatActor> { first, second }, 3, results);
+
+        Assert.AreEqual(2, results.Count);
+        Assert.AreSame(first, results[0]);
+        Assert.AreSame(second, results[1]);
+    }
+
+    [Test]
+    public void 추가_대상은_거리와_쿨다운과_무관하게_각자의_방어력으로_맞는다()
+    {
+        CombatActor unit = new(100f, 20f, 0f, 1f, 2f, 0f, 1f, 0f, targetCount: 2);
+        CombatActor front = Dummy(1f);
+        CombatActor back = Dummy(50f, defense: 8f);
+
+        CombatTickResult first = unit.Tick(0.1f, front, minDamage);
+        CombatTickResult extra = unit.HitExtra(back, minDamage, first.IsCrit);
+
+        Assert.IsTrue(first.Attacked);
+        Assert.IsTrue(extra.Attacked);
+        Assert.AreEqual(20f, first.Damage, delta);
+        Assert.AreEqual(12f, extra.Damage, delta);
+        Assert.AreEqual(88f, back.HP, delta);
+    }
+
+    [Test]
+    public void 추가_대상은_넘겨받은_치명타_여부를_그대로_쓴다()
+    {
+        CombatActor unit = new(100f, 20f, 0f, 1f, 2f, 0f, 1f, 0f, 0f, 50f, 2);
+        CombatActor back = Dummy(50f);
+
+        CombatTickResult extra = unit.HitExtra(back, minDamage, true);
+
+        Assert.IsTrue(extra.IsCrit);
+        Assert.AreEqual(30f, extra.Damage, delta);
+    }
+
+    [Test]
+    public void 대상_수가_다르면_스탯이_다른_것으로_본다()
+    {
+        CombatActor unit = new(100f, 20f, 0f, 1f, 2f, 0f, 1f, 0f, targetCount: 2);
+        UnitStats stats = new(20f, 100f, 0f, 1f, 2f, 0f);
+
+        Assert.IsTrue(unit.HasStats(stats, 1f, 2));
+        Assert.IsFalse(unit.HasStats(stats, 1f, 3));
+
+        unit.UpdateStats(stats, 1f, 3);
+        Assert.AreEqual(3, unit.TargetCount);
+    }
 }

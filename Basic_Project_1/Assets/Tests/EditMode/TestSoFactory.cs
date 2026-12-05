@@ -5,13 +5,16 @@ using UnityEngine;
 //테스트 전용 SO 팩토리. setter가 private인 SO를 SerializedObject로 채워 에셋 파일 없이 메모리에서 만든다.
 public static class TestSoFactory
 {
-    public static AttackModeSO AttackMode(string name, AttackModeType type = AttackModeType.SINGLE, float multiplier = 1f)
+    public static AttackModeSO AttackMode(string name, AttackModeType type = AttackModeType.SINGLE, float multiplier = 1f,
+        int maxTargets = 1, float attackSpeedMultiplier = 1f)
     {
         AttackModeSO so = ScriptableObject.CreateInstance<AttackModeSO>();
         SerializedObject obj = new(so);
         obj.FindProperty("<DisplayName>k__BackingField").stringValue = name;
         obj.FindProperty("<Type>k__BackingField").enumValueIndex = (int)type;
         obj.FindProperty("<DamageMultiplier>k__BackingField").floatValue = multiplier;
+        obj.FindProperty("<MaxTargets>k__BackingField").intValue = maxTargets;
+        obj.FindProperty("<AttackSpeedMultiplier>k__BackingField").floatValue = attackSpeedMultiplier;
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
     }
@@ -209,15 +212,15 @@ public static class TestSoFactory
         return so;
     }
 
-    //등급 표. 일반 0줄·흰색·재료 보너스 0 / 희귀 1줄·파랑·10 / 에픽 2줄·빨강·25
+    //등급 표. 일반 0줄·흰색·재료 보너스 0·판매가 30 / 희귀 1줄·파랑·10·120 / 에픽 2줄·빨강·25·400
     public static RarityTableSO RarityTable()
     {
         RarityTableSO so = ScriptableObject.CreateInstance<RarityTableSO>();
         SerializedObject obj = new(so);
         SerializedProperty list = obj.FindProperty("<Entries>k__BackingField");
-        (RarityType rarity, int lines, Color color, float bonus)[] rows =
+        (RarityType rarity, int lines, Color color, float bonus, int sellPrice)[] rows =
         {
-            (RarityType.COMMON, 0, Color.white, 0f), (RarityType.RARE, 1, Color.blue, 10f), (RarityType.EPIC, 2, Color.red, 25f)
+            (RarityType.COMMON, 0, Color.white, 0f, 30), (RarityType.RARE, 1, Color.blue, 10f, 120), (RarityType.EPIC, 2, Color.red, 25f, 400)
         };
         list.arraySize = rows.Length;
         for (int i = 0; i < rows.Length; i++)
@@ -227,6 +230,7 @@ public static class TestSoFactory
             element.FindPropertyRelative("<UnlockedLines>k__BackingField").intValue = rows[i].lines;
             element.FindPropertyRelative("<TileColor>k__BackingField").colorValue = rows[i].color;
             element.FindPropertyRelative("<EnhanceBonus>k__BackingField").floatValue = rows[i].bonus;
+            element.FindPropertyRelative("<SellPrice>k__BackingField").intValue = rows[i].sellPrice;
         }
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
@@ -319,18 +323,10 @@ public static class TestSoFactory
         return so;
     }
 
-    public static StartingLayoutSO StartingLayout(IList<Vector2Int> lockedCells,
-        params (ItemDataSO item, Vector2Int position, int rotation)[] placements)
+    public static StartingLayoutSO StartingLayout(params (ItemDataSO item, Vector2Int position, int rotation)[] placements)
     {
         StartingLayoutSO so = ScriptableObject.CreateInstance<StartingLayoutSO>();
         SerializedObject obj = new(so);
-
-        SerializedProperty locked = obj.FindProperty("<LockedCells>k__BackingField");
-        locked.arraySize = lockedCells.Count;
-        for (int i = 0; i < lockedCells.Count; i++)
-        {
-            locked.GetArrayElementAtIndex(i).vector2IntValue = lockedCells[i];
-        }
 
         SerializedProperty list = obj.FindProperty("<Placements>k__BackingField");
         list.arraySize = placements.Length;

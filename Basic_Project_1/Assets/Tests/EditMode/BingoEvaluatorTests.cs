@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-//F04 빙고 검증. 18줄 판정, 잠긴 칸 취급, 비정사각형, 줄 수별 버프, 기획서 예시(12×1.25=15) 통합을 확인한다.
+//F04 빙고 검증. 18줄 판정, 비정사각형, 줄 수별 버프, 기획서 예시(12×1.25=15) 통합을 확인한다.
 public class BingoEvaluatorTests
 {
     private const float delta = 0.0001f;
@@ -134,23 +134,6 @@ public class BingoEvaluatorTests
         Fill(grid, row);
 
         Assert.AreEqual(0, BingoEvaluator.FindCompletedLines(grid).Count);
-    }
-
-    [Test]
-    public void 잠긴_칸은_채워진_것으로_본다()
-    {
-        GridModel grid = NewGrid();
-        List<Vector2Int> row = Row(2);
-        grid.SetLocked(row[0]);
-        grid.SetLocked(row[7]);
-        row.RemoveAt(7);
-        row.RemoveAt(0);
-        Fill(grid, row);
-
-        List<BingoLine> lines = BingoEvaluator.FindCompletedLines(grid);
-
-        Assert.AreEqual(1, lines.Count);
-        Assert.AreEqual(BingoLineType.ROW, lines[0].Type);
     }
 
     [Test]

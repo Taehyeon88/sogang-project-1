@@ -116,7 +116,8 @@ public class EnhanceWindowUI : MonoBehaviour
         reasonText.text = EnhanceMessages.GetReason(check);
         enhanceButton.interactable = check == EnhanceCheckType.OK;
 
-        bool canSell = EnhanceCalculator.TryGetSellPrice(target, out int price);
+        RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
+        bool canSell = EnhanceCalculator.TryGetSellPrice(target, rarityTable, out int price);
         sellButton.gameObject.SetActive(canSell);
         sellLabel.text = canSell ? $"판매  <color=#{ColorUtility.ToHtmlStringRGB(coinColor)}>●</color> {price}" : string.Empty;
     }

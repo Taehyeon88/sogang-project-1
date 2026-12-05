@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 //강화 시스템. 강화 창의 대상·재료 칸 상태를 소유하고, 강화(골드·재료 소모 → 성공 판정 → 단계 +1)와 판매(확인 팝업 → 제거 → 골드 지급)를 처리한다.
-//개체의 강화 단계는 여기서만 바꾼다. 대상·재료가 다른 경로(버리기·교체 등)로 사라지면 칸을 비우고, 인벤토리 창이 닫히면 강화 창도 닫는다.
+//개체의 강화 단계는 여기서만 바꾼다. 대상·재료가 다른 경로(판매·교체 등)로 사라지면 칸을 비우고, 인벤토리 창이 닫히면 강화 창도 닫는다.
 public class EnhanceSystem : Singleton<EnhanceSystem>
 {
     public event Action OnStateChanged;
@@ -146,7 +146,7 @@ public class EnhanceSystem : Singleton<EnhanceSystem>
     public bool RequestSell(ItemInstance item)
     {
         if (inventory == null || !inventory.Contains(item)) return false;
-        if (!EnhanceCalculator.TryGetSellPrice(item, out int price)) return false;
+        if (!EnhanceCalculator.TryGetSellPrice(item, RarityTable, out int price)) return false;
 
         if (popup == null) Sell(item, price);
         else popup.Show(EnhanceMessages.SellConfirm(item, price), () => Sell(item, price));

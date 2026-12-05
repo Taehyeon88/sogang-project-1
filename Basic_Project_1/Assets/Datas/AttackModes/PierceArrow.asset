@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be62dc03b0ba95f41bb9c3879284d089, type: 3}
   m_Name: PierceArrow
   m_EditorClassIdentifier: Game::AttackModeSO
-  <DisplayName>k__BackingField: "\uAD00\uD1B5 \uD654\uC0B4"
+  <DisplayName>k__BackingField: "\uad00\ud1b5 \ud654\uc0b4"
   <Type>k__BackingField: 1
-  <DamageMultiplier>k__BackingField: 0.6
-  <MaxTargets>k__BackingField: 5
+  <DamageMultiplier>k__BackingField: 0.7
+  <AttackSpeedMultiplier>k__BackingField: 1
+  <MaxTargets>k__BackingField: 2
   <Radius>k__BackingField: 0
   <Angle>k__BackingField: 0
   <HitCount>k__BackingField: 1

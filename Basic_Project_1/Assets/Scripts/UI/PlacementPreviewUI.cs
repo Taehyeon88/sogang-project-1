@@ -3,13 +3,14 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 반투명 고스트, 원래 자리 표시, 유물 표식 글자, 무기 요약·불가 사유 정보 문구를 격자 위에 그린다(인원 변화량은 부대 패널이 표시).
+//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 교체로 밀려날 아이템의 주황 외곽선, 반투명 고스트, 원래 자리 표시, 유물 표식 글자, 무기 요약·불가 사유 정보 문구를 격자 위에 그린다(인원 변화량은 부대 패널이 표시).
 public class PlacementPreviewUI : MonoBehaviour
 {
     public int ActiveChunkCount { get; private set; }
     public int ActiveGhostCount { get; private set; }
     public int ActiveOriginCount { get; private set; }
     public int ActiveMarkerCount { get; private set; }
+    public int ActiveOutlineCount { get; private set; }
     public string InfoMessage => infoText != null ? infoText.text : string.Empty;
 
     [Header("참조")]
@@ -29,13 +30,18 @@ public class PlacementPreviewUI : MonoBehaviour
     [Header("표식 글자")]
     [SerializeField] private int markerFontSize = 40;
 
+    [Header("교체 외곽선 (색은 replaceColor)")]
+    [SerializeField] private float outlineThickness = 6f;
+
     private readonly List<Image> originImages = new();
     private readonly List<Image> chunkImages = new();
     private readonly List<Image> ghostImages = new();
+    private readonly List<Image> outlineImages = new();
     private readonly List<Text> markerTexts = new();
     private Transform originRoot;
     private Transform chunkRoot;
     private Transform ghostRoot;
+    private Transform outlineRoot;
     private Transform markerRoot;
     private DragDropSystem subscribed;
 
@@ -66,7 +72,7 @@ public class PlacementPreviewUI : MonoBehaviour
         SyncRect();
 
         bool valid = preview.CanDrop;
-        Color zoneColor = !valid ? invalidColor : preview.IsReplace ? replaceColor : validColor;
+        Color zoneColor = valid ? validColor : invalidColor;
 
         //대기 슬롯에서 집은 아이템은 격자에 원래 자리가 없다
         List<(Vector2Int cell, Color color)> origins = new();
@@ -87,14 +93,9 @@ public class PlacementPreviewUI : MonoBehaviour
             if (gridUI.IsInside(cell) && chunkCells.Add(cell)) chunks.Add((cell, zoneColor));
         }
 
-        //교체하면 밀려날 아이템의 칸도 같은 주황으로 칠한다
-        if (valid && preview.IsReplace && preview.Displaced != null)
-        {
-            foreach (Vector2Int cell in preview.Displaced.GetOccupiedCells())
-            {
-                if (gridUI.IsInside(cell) && chunkCells.Add(cell)) chunks.Add((cell, zoneColor));
-            }
-        }
+        //교체하면 밀려날 아이템은 주황 외곽선으로 표시한다
+        bool showOutline = valid && preview.IsReplace && preview.Displaced != null;
+        ActiveOutlineCount = ApplyOutline(showOutline ? preview.Displaced.GetOccupiedCells() : null);
         ActiveChunkCount = ApplyImages(chunkImages, chunkRoot, chunks);
         ActiveGhostCount = ApplyImages(ghostImages, ghostRoot, ghosts);
 
@@ -107,12 +108,14 @@ public class PlacementPreviewUI : MonoBehaviour
         SetPoolActive(originImages);
         SetPoolActive(chunkImages);
         SetPoolActive(ghostImages);
+        SetPoolActive(outlineImages);
         foreach (Text text in markerTexts) text.gameObject.SetActive(false);
 
         ActiveChunkCount = 0;
         ActiveGhostCount = 0;
         ActiveOriginCount = 0;
         ActiveMarkerCount = 0;
+        ActiveOutlineCount = 0;
         SetInfo(string.Empty);
     }
 
@@ -129,6 +132,7 @@ public class PlacementPreviewUI : MonoBehaviour
         originRoot = CreateRoot("Origin");
         chunkRoot = CreateRoot("Chunks");
         ghostRoot = CreateRoot("Ghost");
+        outlineRoot = CreateRoot("Outline");
         markerRoot = CreateRoot("Markers");
 
         if (infoText != null && infoText.font == null)
@@ -177,6 +181,43 @@ public class PlacementPreviewUI : MonoBehaviour
             pool[i].color = items[i].color;
         }
         return items.Count;
+    }
+
+    //아이템 칸들의 바깥 변(이웃 칸이 같은 아이템이 아닌 변)마다 가는 띠를 그려 외곽선을 만든다. cells가 null이면 모두 숨긴다
+    private int ApplyOutline(Vector2Int[] cells)
+    {
+        List<(Vector2 position, Vector2 size)> edges = new();
+        if (cells != null)
+        {
+            HashSet<Vector2Int> owned = new(cells);
+            float size = gridUI.CellSize;
+            float thickness = outlineThickness;
+            foreach (Vector2Int cell in cells)
+            {
+                if (!gridUI.IsInside(cell)) continue;
+
+                Vector2 origin = gridUI.CellToAnchoredPosition(cell);
+                if (!owned.Contains(cell + Vector2Int.left)) edges.Add((origin, new Vector2(thickness, size)));
+                if (!owned.Contains(cell + Vector2Int.right)) edges.Add((origin + new Vector2(size - thickness, 0f), new Vector2(thickness, size)));
+                if (!owned.Contains(cell + Vector2Int.down)) edges.Add((origin, new Vector2(size, thickness)));
+                if (!owned.Contains(cell + Vector2Int.up)) edges.Add((origin + new Vector2(0f, size - thickness), new Vector2(size, thickness)));
+            }
+        }
+
+        while (outlineImages.Count < edges.Count) outlineImages.Add(CreateImage(outlineRoot));
+
+        for (int i = 0; i < outlineImages.Count; i++)
+        {
+            bool active = i < edges.Count;
+            outlineImages[i].gameObject.SetActive(active);
+            if (!active) continue;
+
+            RectTransform rect = (RectTransform)outlineImages[i].transform;
+            rect.anchoredPosition = edges[i].position;
+            rect.sizeDelta = edges[i].size;
+            outlineImages[i].color = replaceColor;
+        }
+        return edges.Count;
     }
 
     private Image CreateImage(Transform parent)
@@ -272,7 +313,7 @@ public class PlacementPreviewUI : MonoBehaviour
 
         if (preview.IsReplace && preview.Displaced != null)
         {
-            builder.AppendLine($"교체: {GetItemName(preview.Displaced)} → 대기 슬롯");
+            builder.AppendLine($"교체: {GetItemName(preview.Displaced)} → 창고");
         }
 
         WeaponSynergy self = preview.CandidateSynergy;
@@ -290,9 +331,8 @@ public class PlacementPreviewUI : MonoBehaviour
         switch (type)
         {
             case PlaceCheckType.OUT_OF_BOUNDS: return "격자 밖";
-            case PlaceCheckType.LOCKED: return "잠긴 칸";
             case PlaceCheckType.OVERLAP: return "아이템 여러 개와 겹침";
-            case PlaceCheckType.REPLACE: return "대기 슬롯이 가득 참";
+            case PlaceCheckType.REPLACE: return "창고가 가득 참";
             case PlaceCheckType.RULE_BLOCKED: return "유물 배치 조건 불충족";
             default: return string.Empty;
         }

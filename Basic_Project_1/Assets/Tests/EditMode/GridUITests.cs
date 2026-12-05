@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//F05 GridUI 검증. 셀 생성 수, 빈칸·잠긴 칸·아이템 칸 색, 라벨 수·문구, 좌표 변환, 재렌더링을 확인한다.
+//F05 GridUI 검증. 셀 생성 수, 빈칸·아이템 칸 색, 0명 무기 흑백, 효과 꺼진 유물 깜빡임, 라벨 수·문구, 좌표 변환, 재렌더링을 확인한다.
 public class GridUITests
 {
     private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
@@ -52,21 +53,62 @@ public class GridUITests
     }
 
     [Test]
-    public void 빈칸_잠긴_칸_아이템_칸의_색이_구분된다()
+    public void 빈칸과_아이템_칸의_색이_구분된다()
     {
         GridUI ui = MakeGridUI();
         GridModel grid = new(8, 8);
-        grid.SetLocked(new Vector2Int(7, 7));
         grid.Place(Bow(1, 2, 2));
 
         ui.Render(Snapshot(grid));
 
         Color empty = ui.GetCellImage(new Vector2Int(0, 0)).color;
-        Color locked = ui.GetCellImage(new Vector2Int(7, 7)).color;
-        Assert.AreNotEqual(empty, locked);
         Assert.AreEqual(tint, ui.GetCellImage(new Vector2Int(2, 2)).color);
         Assert.AreEqual(tint, ui.GetCellImage(new Vector2Int(3, 3)).color);
         Assert.AreNotEqual(tint, empty);
+    }
+
+    [Test]
+    public void 인원이_0명인_무기는_흑백으로_그린다()
+    {
+        GridUI ui = MakeGridUI();
+        SerializedObject so = new(ui);
+        so.FindProperty("defaultItemColor").colorValue = Color.red;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        GridModel grid = new(8, 8);
+        grid.Place(Bow(1, 2, 2));
+        grid.Place(Bow(2, 5, 5));
+        RelicItemSO minus = TestSoFactory.Relic(new[] { new Vector2Int(0, 0) }, (new Vector2Int(1, 0), -1));
+        grid.Place(new PlacedItem(3, new ItemShape(minus.ShapeCells), new Vector2Int(1, 2), 0, minus));
+
+        ui.Render(Snapshot(grid));
+
+        Color zero = ui.GetCellImage(new Vector2Int(2, 2)).color;
+        Assert.AreEqual(zero.r, zero.g, 0.0001f);
+        Assert.AreEqual(zero.g, zero.b, 0.0001f);
+        Assert.AreEqual(Color.red, ui.GetCellImage(new Vector2Int(5, 5)).color);
+    }
+
+    [Test]
+    public void 조건을_어겨_효과가_꺼진_유물만_깜빡인다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+        RelicItemSO wallOnly = TestSoFactory.WithRules(TestSoFactory.Relic(new[] { new Vector2Int(0, 0) }), condition: RelicConditionType.TOUCH_WALL);
+        grid.Place(new PlacedItem(1, new ItemShape(wallOnly.ShapeCells), new Vector2Int(3, 3), 0, wallOnly));
+        grid.Place(new PlacedItem(2, new ItemShape(wallOnly.ShapeCells), new Vector2Int(0, 0), 0, wallOnly));
+
+        ui.Render(Snapshot(grid));
+
+        Assert.AreEqual(1, ui.BlinkingCellCount);
+        Color bright = ui.GetCellImage(new Vector2Int(3, 3)).color;
+        Color wall = ui.GetCellImage(new Vector2Int(0, 0)).color;
+
+        ui.SetBlinkDimmed(true);
+        Assert.AreNotEqual(bright, ui.GetCellImage(new Vector2Int(3, 3)).color);
+        Assert.AreEqual(wall, ui.GetCellImage(new Vector2Int(0, 0)).color);
+
+        ui.SetBlinkDimmed(false);
+        Assert.AreEqual(bright, ui.GetCellImage(new Vector2Int(3, 3)).color);
     }
 
     [Test]

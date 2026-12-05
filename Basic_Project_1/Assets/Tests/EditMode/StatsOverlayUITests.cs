@@ -26,7 +26,7 @@ public class StatsOverlayUITests
         GameObject inventoryObject = new("InventoryForOverlay");
         created.Add(inventoryObject);
         InventorySystem inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(
             (bow, new Vector2Int(3, 3), 0)));
         TestDataSystem.Start(inventory);
 

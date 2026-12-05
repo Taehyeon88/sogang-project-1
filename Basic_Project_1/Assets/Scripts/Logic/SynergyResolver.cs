@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//시너지 계산기. 격자를 받아 무기별 인원·방향별 공격 방식·최종 스탯·효과 목록을 돌려준다(미리보기·팝업·전투가 같은 결과를 읽음). 기본 스탯은 개체의 세대 곡선·등급 추가 줄을 포함한다(등급 표가 없으면 추가 줄 없음).
+//시너지 계산기. 격자를 받아 무기별 인원·방향별 공격 방식·최종 스탯·효과 목록을 돌려준다(미리보기·팝업·전투가 같은 결과를 읽음). 기본 스탯은 개체의 세대 곡선·등급 추가 줄을 포함하고(등급 표가 없으면 추가 줄 없음), 최종 스탯은 등급·지원·빙고 %를 모두 더해 한 번만 곱한다.
 public static class SynergyResolver
 {
     private static readonly Vector2Int[] neighborOffsets =
@@ -141,10 +141,26 @@ public static class SynergyResolver
         AttackModeSO mode = isHorizontal ? weapon.HorizontalMode : weapon.VerticalMode;
         if (mode == null && weapon.UnitClass != null) mode = weapon.UnitClass.DefaultAttackMode;
         float damageMultiplier = mode != null ? mode.DamageMultiplier : 1f;
+        int targetCount = mode != null ? Math.Max(1, mode.MaxTargets) : 1;
 
         UnitStats baseStats = ItemStatCalculator.GetWeaponBase(weaponItem.Item, rarityTable);
+        UnitStats rawStats = ItemStatCalculator.GetWeaponRaw(weaponItem.Item);
+        if (mode != null)
+        {
+            baseStats.AttackSpeed *= mode.AttackSpeedMultiplier;
+            rawStats.AttackSpeed *= mode.AttackSpeedMultiplier;
+        }
 
         Dictionary<StatType, float> percentSums = new();
+        ItemInstance instance = weaponItem.Item;
+        if (instance != null)
+        {
+            foreach (StatBuff line in ItemStatCalculator.GetUnlockedLines(weapon.RarityLines, instance.Rarity, rarityTable))
+            {
+                percentSums.TryGetValue(line.Stat, out float sum);
+                percentSums[line.Stat] = sum + line.Percent;
+            }
+        }
         foreach (SynergyEffect effect in effects)
         {
             if (effect.EffectType != SynergyEffectType.STAT_PERCENT) continue;
@@ -153,7 +169,7 @@ public static class SynergyResolver
             percentSums[effect.Stat] = sum + effect.Value;
         }
 
-        UnitStats finalStats = baseStats;
+        UnitStats finalStats = rawStats;
         foreach (KeyValuePair<StatType, float> pair in percentSums)
         {
             finalStats.ApplyPercent(pair.Key, pair.Value);
@@ -161,6 +177,6 @@ public static class SynergyResolver
 
         int headcount = Math.Max(0, Math.Min(maxUnitsPerWeapon, rawHeadcount));
         return new WeaponSynergy(weaponItem, rawHeadcount, headcount, isHorizontal,
-            mode, damageMultiplier, baseStats, finalStats, effects);
+            mode, damageMultiplier, baseStats, finalStats, effects, targetCount);
     }
 }

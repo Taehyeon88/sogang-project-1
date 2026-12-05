@@ -9,25 +9,25 @@
 | F | 기능 | 포함 | 선행 | 챕터 | 완료 기준 | 상태 |
 |---|---|---|---|---|---|---|
 | F00 | 기반 | `Singleton<T>`, Enums, `GameBalanceSO`, asmdef(Logic/Tests) | — | — | 컴파일 에러 0 | (완료) |
-| F01 | 격자 모델 | `ItemShape`, `GridModel`(`CanPlace/CanReplace/Place/Remove`, 스냅샷), `PlacedItem` | F00 | 01 | EditMode 테스트(회전 정규화, 경계, 잠김, 교체, 복제) | (완료) |
+| F01 | 격자 모델 | `ItemShape`, `GridModel`(`CanPlace/CanReplace/Place/Remove`, 스냅샷), `PlacedItem` | F00 | 01 | EditMode 테스트(회전 정규화, 경계, 교체, 복제) | (완료) |
 | F02 | 아이템·직업 데이터 | `ItemDataSO` 계열, `UnitClassSO`, `AttackModeSO`, 테스트용 에셋 | F00 | 11 | SO 에셋 생성 가능, 필드 확인 | (완료) |
 | F03 | 시너지 계산 | `SynergyResolver`, `SynergyResult`(효과 목록 포함), 인원 공식·상한·0명 | F01, F02 | 05 | 기획서 예시 재현 테스트(활 +2→3명, 톱 합0→1명, 12×1.25=15) | (완료) |
 | F04 | 빙고 | `BingoEvaluator`, `BingoRuleSO`, 시너지 합류 | F03 | 06 | 18줄 판정·줄 수별 버프 테스트 | (완료) |
-| F05 | 격자 화면 | `GridUI`, 아이템 표시, 잠긴 칸 | F01, F02 | 02(일부) | 씬에서 격자와 아이템 확인 | (완료) |
+| F05 | 격자 화면 | `GridUI`, 아이템 표시 | F01, F02 | 02(일부) | 씬에서 격자와 아이템 확인 | (완료) |
 | F06 | 드래그 앤 드롭 | `DragDropSystem`, `PlacementPreviewUI`, `InventorySystem`(배치·교체·`OnLayoutChanged`), 회전·취소 | F03, F05 | 02 | 초록/빨강 미리보기, 놓기 확정, 인원 변화량 표시 | (완료: 교체·대기·휴지통은 F10b에서 추가) |
 | F07 | 전투 최소판 | `DamageCalculator`, `UnitView`, `EnemyView`, `BattleSystem`(허수아비 고정 3개, 타깃팅·이동·단일 공격) | F02 | 08 | 유닛이 허수아비를 쓰러뜨림, 총 피해량 Console 로그 | (완료: 공격 방식은 단일만, 실시간 부대 반영은 F08) |
 | F08 | 부대 연동 | `SquadSystem`, `SquadReconciler`(스폰·제거·스탯 갱신) | F06, F07 | 07 | 배치 변경 시 유닛 수 즉시 변경 | (완료) |
 | F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (완료: 대기 패널은 F10a에서 추가. 이후 일시정지 제거 — 창을 열어도 전투 계속, 드래그 중 격자 변경 시 미리보기 갱신) |
-| F10a | 획득·자동 배치·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, `ToastSystem`, 대기 배지, 임시 `TestSupplySystem`(F11에서 제거) | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 대기, 가득 차면 버림 | (완료: 휴지통·드래그·교체는 F10b) |
-| F10b | 대기·휴지통 드래그 | 대기↔격자 드래그, 휴지통 버리기+희귀 이상 확인 팝업, 교체 드롭(주황/빨강) | F10a | 04, 02 | 대기 슬롯 아이템을 격자에 놓기, 휴지통 버리기, 교체 시 밀려난 아이템이 대기로 | (완료) |
+| F10a | 획득·자동 배치·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, `ToastSystem`, 대기 배지, 임시 `TestSupplySystem`(F11에서 제거) | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 창고, 가득 차면 사라짐 | (완료: 드래그·교체는 F10b. 2026-12-05 창고 18칸·페이지로 변경) |
+| F10b | 창고 드래그 | 창고↔격자 드래그, 교체 드롭(초록 + 주황 외곽선/빨강) | F10a | 04, 02 | 창고 아이템을 격자에 놓기, 교체 시 밀려난 아이템이 창고로 | (완료. 휴지통 버리기는 2026-12-05 제거) |
 | F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 `COLLECT` 상태 | F08, F10a | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (완료: `SPAWN`/`CLEAR`는 만들지 않고 `COLLECT`만 추가, `TestSupplySystem` 제거) |
 | F12 | 팝업·강조 | `PopupSystem`, `HighlightSystem`, `GridHighlightUI`, `ItemPopupUI`, 빙고 연출·버프 피해 색 | F08 | 10 | 효과 출처 줄 표시, 격자↔유닛↔패널 동시 강조 | (완료: 범위를 넓혀 빙고 완성 연출·버프 피해 색도 포함) |
 | F13 | 검증 지표 | `StatsSystem`, `StatsOverlayUI`(웨이브 총 피해량·처치 시간) | F07 | 08 | 배치 전후 비교 가능 | (완료: 진행 중 줄 + 최근 5웨이브 기록·직전 대비 증감·배치 변경 표시, F2 토글) |
 | F15 | 아이템 세대·등급 | `ItemInstance`/`ItemSpec`, `GenerationSO`, `RarityTableSO`, 등급 추가 줄·치명타, `GrowthSystem`·레벨, 팝업 개편 | F12 | 12 | 2세대 역전 표 재현, 등급 줄 수 0/1/2, 웨이브마다 경험치, 격자↔대기 개체 유지 | (구현됨: 에셋·씬 연결은 사용자, 스테이지 시스템은 범위 밖) |
-| F16 | 스테이지·웨이브 보상 | `StageSO`·`WaveSpec`, `StageSystem`, `GoldSystem`, `BattleSystem.StartWave`·`FAILED`, `LootSystem.DropWave`·오르는 확률, `StageHudUI`·`GoldUI`, 스테이지 에셋 5개 | F15 | 13 | 3웨이브 판 클리어·반복, 30초 실패·재시도, 웨이브마다 골드·경험치·드랍 1회 | (구현됨: 시작 부대로 1스테이지 미달 — F14 광역 필요) |
+| F16 | 스테이지·웨이브 보상 | `StageSO`·`WaveSpec`, `StageSystem`, `GoldSystem`, `BattleSystem.StartWave`·`FAILED`, `LootSystem.DropWave`·오르는 확률, `StageHudUI`·`GoldUI`, 스테이지 에셋 5개 | F15 | 13 | 3웨이브 판 클리어·반복, 30초 실패·재시도, 웨이브마다 골드·경험치·드랍 1회 | (구현됨: 2026-12-05 기획 갱신 수치 반영. Play 모드 클리어 시간 실측 필요) |
 | F17 | 강화·판매 | `EnhanceRuleSO`, `GenerationSO` 비용·판매가, `EnhanceCalculator`, `EnhanceSystem`, `ItemMenuSystem`(우클릭 메뉴, 팝업 고정 대체), `EnhanceWindowUI`·`ItemMenuUI`, 드래그로 강화 칸 지정, `+N` 표시 | F16 | 14 | 강화 성공·실패 모두 골드·재료 소모, 성공 시 공격력 +3.3%/단계, 판매로 골드 획득 | (구현됨) |
-| F18 | 유물 확장 | `RelicItemSO` 고정 등급·룬 슬롯·조건, `RelicRules`, `PlaceCheckType.RULE_BLOCKED`, 빙고 제외, 시안 15종 에셋, 팝업 조건 줄 | F17 | 05 | 회전 불가·맨 아래 줄 배치 차단, 벽·고립 조건 시 표식 무효, 빙고 제외 줄 미완성, 유물 등급색 | (구현됨: 룬 스프라이트는 아트 교체 대기) |
-| F14 | 확장 | 공격 방식 5종·방향별 방식, 자동 배치 점수제 | F11 | 05, 08 | 필요 시 | (보류: 사용자 결정. 프로토타입 핵심 루프 검증에 필요해질 때 재개) |
+| F18 | 유물 확장 | `RelicItemSO` 고정 등급·룬 슬롯·조건, `RelicRules`, `PlaceCheckType.RULE_BLOCKED`, 빙고 제외, 시안 15종 에셋, 팝업 조건 줄 | F17 | 05 | 회전 불가 배치 차단, 맨 아래 줄·벽·고립 조건을 어기면 표식 무효(배치는 허용), 빙고 제외 줄 미완성, 유물 등급색 | (구현됨: 룬 스프라이트는 아트 교체 대기) |
+| F14 | 확장 | 방향별 공격 방식(대상 수·피해 배율·공속 배율, 다중 타격), 자동 배치 점수제 | F11 | 05, 08 | 광역 공격이 여러 마리를 함께 때림 | (일부 구현됨: 방향별 공격 방식은 2026-12-05 기획 갱신으로 구현. 자동 배치 점수제는 보류) |
 
 ## 권장 진행 순서
 

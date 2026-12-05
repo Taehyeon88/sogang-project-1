@@ -20,7 +20,7 @@ Assets/
 ├─ Prefabs/
 │  ├─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView
 │  └─ UI/            # Canvas 아래 창 프리팹(이름 = 컴포넌트명 ~UI) — BattleWindowUI, InventoryWindowUI, SquadPanelUI, TrayPanelUI, ItemPopupUI, ItemMenuUI, EnhanceWindowUI, ConfirmPopupUI, ToastUI, StageHudUI, StatsOverlayUI
-│     └─ Elements/   # 창이 여러 개 만들어 쓰는 반복 요소 — TraySlotUI, TrashSlotUI(TraySlotUI 변형), SquadRowUI, ToastMessageUI(ToastCreator가 풀링)
+│     └─ Elements/   # 창이 여러 개 만들어 쓰는 반복 요소 — TraySlotUI, SquadRowUI, ToastMessageUI(ToastCreator가 풀링)
 ├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체 (PPU 100, 피벗 하단 중앙)
 │  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조
 │  ├─ Enemies/       # 적별 몸체 스프라이트 — EnemyDataSO.Sprite가 참조 (크기·색은 이미지가 담당)

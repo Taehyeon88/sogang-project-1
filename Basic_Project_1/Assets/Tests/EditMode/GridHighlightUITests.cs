@@ -22,7 +22,7 @@ public class GridHighlightUITests
         GameObject inventoryObject = new("InventoryForGridHighlight");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(
             (bow, new Vector2Int(3, 3), 0)));
         TestDataSystem.Start(inventory);
 
@@ -103,7 +103,7 @@ public class GridHighlightUITests
     {
         ui.ShowHighlight(1);
 
-        inventory.DiscardFromGrid(1);
+        TestInventory.RemoveFromGrid(inventory, 1);
 
         Assert.AreEqual(0, ui.ActiveHighlightCount);
     }

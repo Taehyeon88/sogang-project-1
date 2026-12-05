@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//시작 설정 시스템. 게임 시작 시 InventorySystem을 초기화하고 DataSystem의 시작 배치(잠긴 칸·아이템)를 적용하도록 요청한 뒤 한 번 다시 계산시킨다. 실제 칸 잠금·아이템 배치 처리는 InventorySystem이 한다.
+//시작 설정 시스템. 게임 시작 시 InventorySystem을 초기화하고 DataSystem의 시작 배치(아이템)를 적용하도록 요청한 뒤 한 번 다시 계산시킨다. 실제 아이템 배치 처리는 InventorySystem이 한다.
 [DefaultExecutionOrder(-90)]
 public class StartSettingSystem : Singleton<StartSettingSystem>
 {
@@ -27,20 +27,11 @@ public class StartSettingSystem : Singleton<StartSettingSystem>
         StartingLayoutSO layout = DataSystem.Instance.StartingLayout;
         if (layout == null) return;
 
-        ApplyLockedCells(layout);
         ApplyPlacements(layout);
         inventory.Recalculate();
     }
 
     //Privates
-    private void ApplyLockedCells(StartingLayoutSO layout)
-    {
-        foreach (Vector2Int cell in layout.LockedCells)
-        {
-            if (!inventory.LockCell(cell)) Debug.LogError($"[StartSettingSystem] 잠긴 칸이 격자 밖: {cell}");
-        }
-    }
-
     private void ApplyPlacements(StartingLayoutSO layout)
     {
         foreach (StartingPlacement placement in layout.Placements)

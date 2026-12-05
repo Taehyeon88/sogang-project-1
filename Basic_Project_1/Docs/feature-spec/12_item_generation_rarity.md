@@ -10,17 +10,17 @@
 
 ## 세대 (`GenerationSO`, 세대당 에셋 1개)
 `Number`, `StartLevel`, `LevelCap`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`(시작 레벨부터의 레벨업 순서).
-- 무기 공격력 = `BaseAttack + LinearCoef × d + QuadCoef × d²`(d = 레벨 − 시작 레벨), 소수에서 반올림(`ItemLevelCurve`).
+- 무기 공격력 = `(BaseAttack + LinearCoef × d + QuadCoef × d²) × UnitClassSO.AttackMultiplier`(d = 레벨 − 시작 레벨), 소수에서 반올림(`ItemLevelCurve`). 곡선 값은 검 기준이고 무기 배율은 창 1.18 / 검 1.0 / 활 0.82 / 톱 0.51 / 쌍도끼 0.94(기획 「아이템 설계」 5장, 레벨별 표는 `StageAssetTests`로 고정).
 - 세대가 있는 무기는 **곡선 공격력이 `UnitClassSO.Attack`을 대체**한다(나머지 스탯은 직업 그대로). 세대가 없으면 기존처럼 직업 공격력.
 - 2세대 = 220 / 1.5 / 0.3 → 10·15·20·25·30레벨 220·235·265·310·370(역전 표, 테스트로 고정).
-- 1세대 곡선은 기획에 식이 없어 **임시 계수** 100 / 4 / 0.79(10레벨 = 200)를 쓴다. (결정 필요: 1세대 곡선)
+- 1세대 = 100 / 2.11 / 1 (10레벨 = 200, 기획 「아이템 설계」 5장).
 - 세대 간 역전은 데이터로 저장하지 않고 곡선 계수 + 테스트 기대값(`ItemGrowthTests`)으로 지킨다.
 - 세대별 외형: `WeaponItemSO.Variants`(`GenerationVariant` = `Generation`, `Icon`)에서 개체 세대 아이콘을 찾고, 없으면 `ItemDataSO.Icon`(`ItemVisuals`).
 
 ## 등급 (`RarityTableSO`, 에셋 1개)
-`Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`). 일반 0줄·흰색 / 희귀 1줄·파랑 / 에픽 2줄·빨강.
+`Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`, `EnhanceBonus`, `SellPrice`). 일반 0줄·흰색 / 희귀 1줄·파랑 / 에픽 2줄·빨강. `SellPrice`는 유물·지원 판매가(30 / 120 / 400, [14장](14_enhance_gold.md)).
 - `RarityType`은 규약(확장만)에 따라 `EPIC`을 **추가**했고 `UNCOMMON`·`LEGENDARY`는 쓰지 않는다. 이름: 일반/희귀/에픽(`RarityLookup.GetName`).
-- 무기 추가 수치 줄 = `WeaponItemSO.RarityLines`(0번 = 희귀에서 열림, 1번 = 에픽에서 열림). 열린 줄은 **기본 스탯에 먼저** 적용된다(`ItemStatCalculator.GetWeaponBase`): 공격력·공속은 곱(`× (1 + %/100)`), 치명타 확률·피해는 %p 합.
+- 무기 추가 수치 줄 = `WeaponItemSO.RarityLines`(0번 = 희귀에서 열림, 1번 = 에픽에서 열림). 열린 줄은 표시용 기본 스탯(`ItemStatCalculator.GetWeaponBase`)에 적용되고, 최종 스탯에서는 지원·빙고 %와 **더해서 한 번만** 곱한다([05장](05_synergy.md)). 치명타 확률·피해는 %p 합.
 - 지원 아이템 등급 가산 = `SupportItemSO.RarityBuffBonus`(같은 스탯 버프에 %p로 더하고, 없는 스탯이면 새 버프).
 - 추가 줄은 레벨에 따라 커지지 않는다. (결정 필요: 기획 "추가 수치도 레벨에 따라 함께 증가"의 식)
 - 등급 색은 `RarityTableSO.TileColor` 하나로 격자 타일·배치 미리보기·대기 슬롯·드랍 아이콘·팝업 머리말에 쓴다. 표가 없으면 흰색(격자는 `defaultItemColor`). `ItemDataSO.TintColor`·`Rarity`, `WeaponItemSO.GradeMultiplier`는 제거했다.
@@ -28,6 +28,7 @@
 
 ## 치명타
 - `UnitClassSO.CritChance`(기본 0%), `CritDamage`(기본 100 = 추가 +100%, 치명타 시 ×2). `UnitStats`·`CombatActor`가 그대로 가진다.
+- 무기별 고정 값(기획 「아이템 설계」 5장): 치명타 확률 창·검·활 5% / 톱 20% / 쌍도끼 15%. 기획의 치명타 피해 150%(쌍도끼 220%)는 총 배율이므로 `CritDamage`에는 50(쌍도끼 120)을 넣는다. 공격 속도는 창 0.77 / 검 1.0 / 활 1.3 / 톱 2.0 / 쌍도끼 0.88.
 - 피해 = `max(최소 피해, 공격력 × 공격 방식 배율 × 치명타 배율 − 방어력)` — 치명타는 방어력 빼기 전에 곱한다(`DamageCalculator`). `CombatTickResult.IsCrit`. 치명타 숫자 색은 기획에 없어 넣지 않았다.
 
 ## 레벨·경험치

@@ -41,7 +41,7 @@ public class BattleSystemTests
         GameObject inventoryObject = new("InventoryForBattle");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], placements));
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(placements));
         TestDataSystem.Start(inventory);
 
         GameObject squadObject = new("SquadForBattle");
@@ -375,5 +375,42 @@ public class BattleSystemTests
 
         Assert.IsFalse(cleared);
         Assert.AreEqual(WaveStateType.ENGAGE, battle.State);
+    }
+
+    //여러 대상 공격
+    [Test]
+    public void 대상_수가_3인_공격_방식은_한_번에_세_마리를_함께_때린다()
+    {
+        UnitClassSO archer = TestSoFactory.UnitClass(attackRange: 2f, moveSpeed: 100f, className: "궁수");
+        AttackModeSO sweep = TestSoFactory.AttackMode("부채꼴", AttackModeType.SWEEP, 1f, 3);
+        Setup((TestSoFactory.Weapon(square2, archer, sweep, displayName: "검"), new Vector2Int(3, 3), 0));
+        battle.StartWave(new WaveSpec(TestSoFactory.EnemyData(), 3, 100000f, 8f));
+        int hits = 0;
+        battle.OnUnitDamaged += damage => hits++;
+
+        TickUntil(() => hits > 0);
+
+        Assert.AreEqual(3, hits);
+        float lost = 100000f - battle.Enemies[0].Actor.HP;
+        Assert.Greater(lost, 0f);
+        foreach (EnemyView enemy in battle.Enemies) Assert.AreEqual(lost, 100000f - enemy.Actor.HP, delta);
+        Assert.AreEqual(lost * 3f, battle.WaveDamage, 0.01f);
+    }
+
+    [Test]
+    public void 대상_수가_1이면_가장_가까운_한_마리만_맞는다()
+    {
+        UnitClassSO archer = TestSoFactory.UnitClass(attackRange: 2f, moveSpeed: 100f, className: "궁수");
+        Setup((TestSoFactory.Weapon(square2, archer, displayName: "활"), new Vector2Int(3, 3), 0));
+        battle.StartWave(new WaveSpec(TestSoFactory.EnemyData(), 3, 100000f, 8f));
+        int hits = 0;
+        battle.OnUnitDamaged += damage => hits++;
+
+        TickUntil(() => hits > 0);
+
+        Assert.AreEqual(1, hits);
+        Assert.Less(battle.Enemies[0].Actor.HP, 100000f);
+        Assert.AreEqual(100000f, battle.Enemies[1].Actor.HP, delta);
+        Assert.AreEqual(100000f, battle.Enemies[2].Actor.HP, delta);
     }
 }

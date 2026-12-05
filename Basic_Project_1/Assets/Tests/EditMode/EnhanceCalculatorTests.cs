@@ -23,7 +23,7 @@ public class EnhanceCalculatorTests
     {
         rule = TestSoFactory.EnhanceRule(9, 100f, 95f, 90f, 80f, 70f, 55f, 40f, 30f, 20f);
         rarityTable = TestSoFactory.RarityTable();
-        gen1 = TestSoFactory.WithEnhance(TestSoFactory.Generation(1, 1, 10, 100f, 4f, 0.79f), gen1Costs, 3.3f,
+        gen1 = TestSoFactory.WithEnhance(TestSoFactory.Generation(1, 1, 10, 100f, 2.11f, 1f), gen1Costs, 3.3f,
             commonPrices, rarePrices, epicPrices);
         gen2 = TestSoFactory.WithEnhance(TestSoFactory.Generation(2, 10, 30, 220f, 1.5f, 0.3f), gen1Costs, 3.3f,
             commonPrices);
@@ -80,9 +80,9 @@ public class EnhanceCalculatorTests
     [Test]
     public void 판매가는_등급과_강화_단계로_정해지고_레벨과_무관하다()
     {
-        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(bow, gen1, RarityType.COMMON, 1, 2), out int low));
-        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(bow, gen1, RarityType.COMMON, 10, 2), out int high));
-        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(bow, gen1, RarityType.EPIC, enhance: 9), out int epic));
+        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(bow, gen1, RarityType.COMMON, 1, 2), rarityTable, out int low));
+        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(bow, gen1, RarityType.COMMON, 10, 2), rarityTable, out int high));
+        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(bow, gen1, RarityType.EPIC, enhance: 9), rarityTable, out int epic));
 
         Assert.AreEqual(25, low);
         Assert.AreEqual(25, high);
@@ -90,13 +90,26 @@ public class EnhanceCalculatorTests
     }
 
     [Test]
-    public void 세대_없는_무기나_무기가_아닌_아이템이나_표에_없는_등급은_팔_수_없다()
+    public void 세대_없는_무기나_표에_없는_등급은_팔_수_없다()
+    {
+        Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(bow, null), rarityTable, out _));
+        Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(bow, gen2, RarityType.EPIC), rarityTable, out _));
+    }
+
+    [Test]
+    public void 유물과_지원은_등급_표의_판매가로_팔고_표가_없으면_팔_수_없다()
     {
         RelicItemSO relic = TestSoFactory.Relic(cell1);
+        SupportItemSO support = TestSoFactory.Support(cell1, SupportAreaType.ADJACENT);
 
-        Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(bow, null), out _));
-        Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(relic, null), out _));
-        Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(bow, gen2, RarityType.EPIC), out _));
+        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(relic, null), rarityTable, out int relicPrice));
+        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(support, null, RarityType.RARE), rarityTable, out int rareSupport));
+        Assert.IsTrue(EnhanceCalculator.TryGetSellPrice(Make(support, null, RarityType.EPIC), rarityTable, out int epicSupport));
+
+        Assert.AreEqual(30, relicPrice);
+        Assert.AreEqual(120, rareSupport);
+        Assert.AreEqual(400, epicSupport);
+        Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(relic, null), null, out _));
     }
 
     //검사

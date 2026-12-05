@@ -131,7 +131,7 @@ public class WindowUITests
         inventory.Acquire(TestSoFactory.Specs(CellItems(2)));
 
         Assert.IsTrue(ui.IsTrayBadgeVisible);
-        Assert.AreEqual("대기 2", ui.TrayBadgeMessage);
+        Assert.AreEqual("창고 2", ui.TrayBadgeMessage);
     }
 
     [Test]

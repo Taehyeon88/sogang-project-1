@@ -16,8 +16,8 @@ MonoBehaviour:
   <StartLevel>k__BackingField: 1
   <LevelCap>k__BackingField: 10
   <BaseAttack>k__BackingField: 100
-  <LinearCoef>k__BackingField: 4
-  <QuadCoef>k__BackingField: 0.79
+  <LinearCoef>k__BackingField: 2.11
+  <QuadCoef>k__BackingField: 1
   <ExpToNext>k__BackingField: 0a0000000d0000000f000000120000001400000017000000190000001c0000001e000000
   <EnhanceCosts>k__BackingField: 0a000000140000002300000032000000460000005f0000007800000096000000b9000000
   <EnhanceAttackPercent>k__BackingField: 3.3

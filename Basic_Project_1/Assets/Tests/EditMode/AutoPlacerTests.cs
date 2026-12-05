@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
-//F10a AutoPlacer 검증. 행 우선 탐색, 점유·잠긴 칸 건너뜀, 회전 순서(기본 방향 우선), 실패, 격자 불변을 확인한다.
+//F10a AutoPlacer 검증. 행 우선 탐색, 점유 칸 건너뜀, 회전 순서(기본 방향 우선), 실패, 격자 불변을 확인한다.
 public class AutoPlacerTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -51,17 +51,6 @@ public class AutoPlacerTests
         AutoPlacer.TryFind(grid, Shape(cell1), out AutoPlacement placement);
 
         Assert.AreEqual(new Vector2Int(0, 1), placement.Position);
-    }
-
-    [Test]
-    public void 잠긴_칸은_건너뛴다()
-    {
-        GridModel grid = new(8, 8);
-        grid.SetLocked(new Vector2Int(0, 0));
-
-        AutoPlacer.TryFind(grid, Shape(cell1), out AutoPlacement placement);
-
-        Assert.AreEqual(new Vector2Int(1, 0), placement.Position);
     }
 
     [Test]

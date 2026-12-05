@@ -31,10 +31,16 @@ public static class EnhanceCalculator
         return (int)GetAt(ToFloats(target.Generation.EnhanceCosts), target.EnhanceLevel);
     }
 
-    //판매가(세대·등급·강화 단계, 레벨과 무관). 세대 있는 무기만 팔 수 있고, 표에 없으면 판매 불가
-    public static bool TryGetSellPrice(ItemInstance item, out int price)
+    //판매가. 무기는 세대 표(세대·등급·강화 단계, 레벨과 무관)에서, 유물·지원은 등급 표에서 읽는다. 세대 없는 무기나 표에 없는 값은 판매 불가
+    public static bool TryGetSellPrice(ItemInstance item, RarityTableSO rarityTable, out int price)
     {
         price = 0;
+        if (item != null && (item.Data is RelicItemSO || item.Data is SupportItemSO))
+        {
+            price = RarityLookup.GetSellPrice(rarityTable, item.Rarity);
+            return price > 0;
+        }
+
         if (!CanEnhance(item)) return false;
 
         foreach (SellPriceRow row in item.Generation.SellPrices)

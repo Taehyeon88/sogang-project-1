@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//아이템 하나의 획득 결과. 어떤 아이템 개체가 격자에 배치됐는지, 대기 슬롯 몇 번으로 갔는지, 버려졌는지를 담는다.
+//아이템 하나의 획득 결과. 어떤 아이템 개체가 격자에 배치됐는지, 대기 슬롯 몇 번으로 갔는지, 창고가 가득 차 사라졌는지를 담는다.
 public readonly struct AcquireResult
 {
     public ItemInstance Item { get; }

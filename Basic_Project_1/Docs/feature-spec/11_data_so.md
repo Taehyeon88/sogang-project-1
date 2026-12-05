@@ -7,7 +7,7 @@
 - **F04에서 추가**: `BingoRuleSO`, `BingoTier`(아래 "빙고" 항목).
 - **F05에서 추가**: `StartingLayoutSO`, `StartingPlacement`(아래 "시작 배치" 항목).
 - **F07에서 추가**: `EnemyDataSO`, `WaveDataSO`(아래 "적·웨이브" 항목).
-- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`·`EnemyDataSO.Tier/DropTable`(F11, [09_loot.md](09_loot.md)). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 `DiscardConfirmRarity` = `RARE` 추가: 이 희귀도 이상을 휴지통에 버릴 때 확인 팝업. F11에서 `CollectDuration` 0.5, `WeaponBoostMaxCount` 2, `WeaponBoostMultiplier` 2, `RelicOverWeaponMultiplier` 0.5, `RepeatItemMultiplier` 0.5 추가, 기존 `PityThreshold` 15 사용 시작. F12에서 `PopupDelay` 0.3 추가: 아이템 팝업이 뜨기까지 호버 지연(초, unscaled). F13에서 `StatsHistoryCount` 5 추가: 웨이브 통계 오버레이가 보관하는 최근 기록 수).
+- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`·`EnemyDataSO.Tier/DropTable`(F11, [09_loot.md](09_loot.md)). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 추가한 `DiscardConfirmRarity`는 휴지통 제거로 2026-12-05에 삭제, 같은 날 `TrayCapacity` 7 → 18(창고). F11에서 `CollectDuration` 0.5, `WeaponBoostMaxCount` 2, `WeaponBoostMultiplier` 2, `RelicOverWeaponMultiplier` 0.5, `RepeatItemMultiplier` 0.5 추가, 기존 `PityThreshold` 15 사용 시작. F12에서 `PopupDelay` 0.3 추가: 아이템 팝업이 뜨기까지 호버 지연(초, unscaled). F13에서 `StatsHistoryCount` 5 추가: 웨이브 통계 오버레이가 보관하는 최근 기록 수).
 - SO는 데이터만 가진다(동작 금지). 스프라이트·프리팹은 SO가 참조해 아트 교체에 대비한다.
 
 ## Enums
@@ -22,11 +22,11 @@
 모든 필드는 `[field: SerializeField] public X Prop { get; private set; }`.
 
 ### UnitClassSO (직업)
-`ClassName`, `BodyColor`, `Sprite`(선택), `AttackRange`, `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `MoveSpeed`, `DefaultAttackMode`(AttackModeSO, 무기가 방향별 방식을 정하지 않았을 때 사용), `CritChance`(기본 0, %), `CritDamage`(기본 100 = 치명타 시 추가 +100%)(F15).
+`ClassName`, `BodyColor`, `Sprite`(선택), `AttackRange`, `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `MoveSpeed`, `DefaultAttackMode`(AttackModeSO, 무기가 방향별 방식을 정하지 않았을 때 사용), `CritChance`(기본 0, %), `CritDamage`(기본 100 = 치명타 시 추가 +100%)(F15), `AttackMultiplier`(기본 1, 세대 곡선 공격력에 곱하는 무기별 배율).
 - 기획서의 `dps`는 SO에서 제외한다(SO는 데이터만). 필요하면 Logic에서 `Attack × AttackSpeed`로 계산한다.
 
 ### AttackModeSO (공격 방식)
-`DisplayName`, `Type`, `DamageMultiplier`, `MaxTargets`(0 = 무제한), `Radius`, `Angle`, `HitCount`, `HitInterval`, `UseProjectile`.
+`DisplayName`, `Type`, `DamageMultiplier`, `AttackSpeedMultiplier`(기본 1), `MaxTargets`(한 번에 맞히는 적 수, 1 = 단일, 0 이하도 1), `Radius`, `Angle`, `HitCount`, `HitInterval`, `UseProjectile`. 전투는 `DamageMultiplier`·`AttackSpeedMultiplier`·`MaxTargets`만 쓴다.
 
 ### ItemDataSO (추상, 공통)
 `Id`, `DisplayName`, `Description`, `Icon`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준). F15에서 `Rarity`(→ 개체 `ItemInstance.Rarity`)와 `TintColor`(→ 등급 색 `RarityTableSO`)를 제거했다.
@@ -52,7 +52,7 @@
 `BingoTier` = `Lines`, `Buffs`(`List<StatBuff>`). `BingoRuleSO` = `Tiers`, `ExtraLineBuffs`(마지막 단계 줄 수를 넘는 줄 하나당 추가). 자세한 규칙은 [06_bingo.md](06_bingo.md).
 
 ### StartingLayoutSO / StartingPlacement (F05)
-`StartingLayoutSO` = `LockedCells`(`List<Vector2Int>`), `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`, `Generation`, `Rarity`(F15, 레벨 = 세대 시작 레벨). `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
+`StartingLayoutSO` = `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`, `Generation`, `Rarity`(F15, 레벨 = 세대 시작 레벨). `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
 
 ### EnemyDataSO / StageSO (F07, F16)
 `EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`), `DisplayName`, `Sprite`(F16에서 `DropTable`·`MaxHP`·`Defense` 제거). `StageSO` = `Number`, `DropGeneration`, `DropTable`, `WaveGold`, `WaveExp`, `Waves`(`WaveSpec` = `Enemy`, `Count`, `MaxHP`, `Defense`) — [13_stage.md](13_stage.md). `DropTableSO` = `DropChance`, `ChanceIncrease`(F16), `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(F15부터 일반·희귀·에픽 3칸), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO`는 F16에서 삭제(`SpawnSpacing`은 `GameBalanceSO`로). 자세한 내용은 [08_battle.md](08_battle.md).
@@ -60,17 +60,18 @@
 ## 테스트용 에셋 (`Assets/Datas/`, 임시 수치)
 | 경로 | 내용 |
 |---|---|
-| `AttackModes/SingleStrike`, `SweepSlash`, `PierceArrow`, `SingleSnipe` | 기획서 6.3 예시 이름(단일 베기, 광역 베기, 관통 화살, 단일 저격) |
-| `Units/Archer` | 기획서 9.1 예시: 공격력 12, 체력 80, 방어력 5, 공속 1.2, 사거리 6, 이속 2.5 |
+| `AttackModes/*` 9개 (기획 「아이템 설계」 6장) | 이름 / 대상 수 / 피해 배율 / 공속 배율. 창: `SpearThrust` 찌르기 1 / 1.0 / 1(세로), `SpearPierce` 관통 2 / 0.7 / 1(가로) · 검: `SweepSlash` 부채꼴 3 / 0.6 / 1(세로), `SingleStrike` 베기 1 / 1.0 / 1(가로) · 활: `PierceArrow` 관통 화살 2 / 0.7 / 1(세로), `SingleSnipe` 저격 1 / 1.1 / 0.9(가로) · 톱: `SawSpin` 회전톱 3 / 0.6 / 1(세로), `SawSmash` 내려찍기 1 / 1.5 / 0.6(가로) · 쌍도끼: `AxeCleave` 2 / 0.8 / 1(방향 고정). 쌍도끼 방식 이름은 기획에 없어 임시로 "양날 베기"를 넣었다 (결정 필요) |
+| `Units/Archer` | 기획서 9.1 예시: 공격력 12, 체력 80, 방어력 5, 사거리 6, 이속 2.5. 공속·치명타·공격력 배율은 아래 행 |
+| `Units/*` 공통 (기획 「아이템 설계」 5장) | 공격력 배율 / 공속 / 치명타 확률 / `CritDamage`: 창병 1.18 / 0.77 / 5 / 50 · 검사 1.0 / 1.0 / 5 / 50 · 궁수 0.82 / 1.3 / 5 / 50 · 톱잡이 0.51 / 2.0 / 20 / 50 · 광전사 0.94 / 0.88 / 15 / 120 |
 | `Units/Swordsman` | 임시: 공격력 15, 체력 120, 방어력 8, 공속 1.0, 사거리 1.5, 이속 3 |
-| `Units/Spearman` (창병), `Berserker` (광전사), `Sawyer` (톱잡이) | **임시 제안 수치**(이름·수치 모두 자유롭게 조정): 창병 공격 14·체력 100·방어 6·공속 0.9·사거리 3.0·이속 2.8·청록·기본 `SingleStrike` / 광전사 18·110·4·1.3·1.2·3.2·주홍·`SweepSlash` / 톱잡이 8·130·7·2.0·1.0·2.8·보랏빛 회색·`SingleStrike`. 스프라이트는 비움 |
+| `Units/Spearman` (창병), `Berserker` (광전사), `Sawyer` (톱잡이) | **임시 제안 수치**(이름·수치 모두 자유롭게 조정): 창병 공격 14·체력 100·방어 6·공속 0.77·사거리 3.0·이속 2.8·청록·기본 `SingleStrike` / 광전사 18·110·4·0.88·1.2·3.2·주홍·`SweepSlash` / 톱잡이 8·130·7·2.0·1.0·2.8·보랏빛 회색·`SingleStrike`. 스프라이트는 비움 |
 | `Items/Sword`, `Items/Bow` | 무기. 사용자가 에디터에서 모양을 바꿨다: 검 7칸 十자(가로 3 × 세로 5), 활 7칸 C자(2 × 5) |
-| `Items/Spear` (1×5), `Items/DualAxes` (십자 5칸, 3×3), `Items/Saw` (계단 6칸, 4×3) | 사용자가 추가한 일반 등급 무기(`WeaponItemSO`). 각각 창병·광전사·톱잡이를 직업으로 가진다. 세로=광역 베기·가로=단일 베기 |
+| `Items/Spear` (1×5), `Items/DualAxes` (십자 5칸, 3×3), `Items/Saw` (계단 6칸, 4×3) | 사용자가 추가한 일반 등급 무기(`WeaponItemSO`). 각각 창병·광전사·톱잡이를 직업으로 가진다. 방향별 공격 방식은 위 `AttackModes` 행. 쌍도끼는 `OrientationLocked` |
 | `Items/Relic*` 15종 (F18) | 기획 「유물」 시안. 기존 RelicSpark·Focus·Nurture는 GUID를 유지한 채 Ember·Ice·Gift로 이름과 내용을 바꿨고 Bounty는 내용만 바꿨다. 드랍 풀 `DropGen1/2`에 모두 가중치 1로 들어 있다. 좌표 (x,y), 기준점 (0,0) = 왼쪽 아래 칸. 얼음·선물·무지개·울타리·내기 모양·표식은 2026-12-05 노션 시안 갱신을 따랐다. 석판 스프라이트(`Icon`)는 같은 모양끼리 `Art/Relics/RelicShape_*.png` 하나를 함께 쓴다(`Tools/유물 석판 굽기`).<br>일반: 불씨 Ember `(0,0)(0,1)` / (0,2)+1 (0,−1)−1 · 얼음 Ice L자 `(0,0)(1,0)(0,1)` / (0,2)+1 (−1,1)−1 (2,0)−1 (1,−1)+1 · 선물 Gift ㄱ자 `(1,0)(0,1)(1,1)` / (−1,2)−1 (2,2)+1 (−1,0)+1 (2,−1)−1, 빙고 제외 · 여정 Journey `(0,0)(1,0)` / (1,1)+1 (2,0)+1 (−1,0)−1, 벽 금지 · 수확 Harvest 가로 3칸 / (1,1)+1 (1,−1)+1, 회전 불가 · 시소 Seesaw `(0,0)(1,0)` / (0,1)−2 (1,1)+2, 벽 필수<br>희귀: 시련 Ordeal 세로 2칸 / 오른쪽 −1 두 칸·왼쪽 +1 두 칸, 벽 금지 · 무지개 Rainbow ∩자 5칸 `(0,0)(2,0)(0,1)(1,1)(2,1)` / 위 +−+ · 홈 (1,0)+1 · 아래 양끝 −1 · 울타리 Fence U자 5칸 `(0,0)(1,0)(2,0)(0,1)(2,1)` / (0,2)(2,2)+1 · 아래 −1 세 칸, 벽 금지 · 뿌리 Root 세로 2칸 / (0,2)+1 (±1,1)−1 (±1,0)+1, 회전 불가·맨 아래 줄 · 내기 Wager ㅗ자 4칸 `(0,0)(1,0)(2,0)(1,1)` / (1,2)(1,3)+1 (0,1)(2,1)(1,−1)−1 · 정오 Noon 세로 2칸 / 위아래 거리 1·2에 −1 네 개, 양옆 +1 네 개<br>에픽: 사냥 Hunt 세로 3칸 / (0,3)(0,4)(±1,2)+1 (±1,1)(0,−1)−1, 주변 8칸 고립 · 풍요 Bounty 2×2 / 위·오른쪽 +1 네 개, 아래·왼쪽 −1 네 개, 벽 금지 · 언약 Covenant U자 5칸 / 홈 (1,1)+3, (0,2)(2,2)−1 |
 | `Items/SupportBanner` (6칸, 2×4) | 지원 "기수". `ADJACENT`, 공격력 +15%, 공속 +10% (기획서 7.3). 모양은 사용자가 6칸으로 바꿨다 |
 | `Enemies/Scarecrow` | 허수아비 외형·등급(체력·방어력은 F16부터 `Stages/Stage1~5`의 `WaveSpec`) |
 | `Waves/TestWave` | 허수아비 3개, 간격 1.2 |
-| `StartingLayout` | 시작 장비(F15, 기획): 1세대 일반 검 `(0,0)`·활 `(2,1)`·창 `(5,1)`, 잠긴 칸 (7,7)·(0,7). 이전 임시 배치: 검 2개(세로·가로), 활 `(2,1)`, 유물 양육 `(4,0)`, 기수 `(4,2)`. 아이템 모양이 바뀔 때 충돌하지 않게 활·기수 위치를 옮겼다(회귀 테스트 `DataSoTests.시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다`) |
+| `StartingLayout` | 시작 장비(F15, 기획): 1세대 일반 검 `(0,0)`·활 `(2,1)`·창 `(5,1)`. 잠긴 칸은 2026-12-05에 제거. 이전 임시 배치: 검 2개(세로·가로), 활 `(2,1)`, 유물 양육 `(4,0)`, 기수 `(4,2)`. 아이템 모양이 바뀔 때 충돌하지 않게 활·기수 위치를 옮겼다(회귀 테스트 `DataSoTests.시작_배치는_충돌_없이_모두_적용되고_활은_유닛을_만든다`) |
 | `BingoRule` | 기획서 7.4 초안: 1줄 공격력 5%, 2줄 10%, 3줄 15%·공속 5%, 4줄 20%·공속 10%, 초과 줄당 공격력 5% |
 
 - 아이콘·스프라이트는 비워 둔다(임시 에셋 방침).

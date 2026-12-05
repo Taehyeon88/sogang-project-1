@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다(치명타 확률이 있으면 매 공격 굴림). 배치 원 오프셋이 있으면 사거리 지점에서 dx만큼 옮긴 자리(정지 거리)까지 접근해 그 자리에서 공격한다. 화면과 무관하게 테스트할 수 있다.
+//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다(치명타 확률이 있으면 매 공격 굴림). 대상 수가 2 이상이면 같은 공격으로 추가 대상도 때린다(HitExtra). 배치 원 오프셋이 있으면 사거리 지점에서 dx만큼 옮긴 자리(정지 거리)까지 접근해 그 자리에서 공격한다. 화면과 무관하게 테스트할 수 있다.
 public class CombatActor
 {
     public float X { get; private set; }
@@ -15,6 +15,7 @@ public class CombatActor
     public float DamageMultiplier { get; private set; }
     public float CritChance { get; private set; }
     public float CritDamage { get; private set; }
+    public int TargetCount { get; private set; }
     public bool IsAlive => HP > 0f;
     //배치 원 안의 자리(dx: 적 쪽이 +, dy: 화면 위가 +)
     public Vector2 Offset { get; private set; }
@@ -30,7 +31,7 @@ public class CombatActor
     private Func<float> random = () => UnityEngine.Random.value;
 
     public CombatActor(float maxHP, float attack, float defense, float attackSpeed, float attackRange,
-        float moveSpeed, float damageMultiplier, float x, float critChance = 0f, float critDamage = 0f)
+        float moveSpeed, float damageMultiplier, float x, float critChance = 0f, float critDamage = 0f, int targetCount = 1)
     {
         MaxHP = maxHP;
         HP = maxHP;
@@ -43,6 +44,7 @@ public class CombatActor
         X = x;
         CritChance = critChance;
         CritDamage = critDamage;
+        TargetCount = targetCount;
     }
 
     //Publics
@@ -76,7 +78,7 @@ public class CombatActor
     }
 
     //스탯을 새 값으로 바꾼다. 현재 체력은 비율을 유지하고(쓰러진 개체는 0 유지) 위치·쿨다운은 그대로
-    public void UpdateStats(UnitStats stats, float damageMultiplier)
+    public void UpdateStats(UnitStats stats, float damageMultiplier, int targetCount = 1)
     {
         float ratio = MaxHP > 0f ? HP / MaxHP : 0f;
 
@@ -89,17 +91,19 @@ public class CombatActor
         DamageMultiplier = damageMultiplier;
         CritChance = stats.CritChance;
         CritDamage = stats.CritDamage;
+        TargetCount = targetCount;
         HP = MaxHP * ratio;
     }
 
     //현재 스탯이 주어진 값과 같은지(부동소수 오차 허용)
-    public bool HasStats(UnitStats stats, float damageMultiplier)
+    public bool HasStats(UnitStats stats, float damageMultiplier, int targetCount = 1)
     {
         return Approximately(MaxHP, stats.MaxHP) && Approximately(Attack, stats.Attack)
             && Approximately(Defense, stats.Defense) && Approximately(AttackSpeed, stats.AttackSpeed)
             && Approximately(AttackRange, stats.AttackRange) && Approximately(MoveSpeed, stats.MoveSpeed)
             && Approximately(DamageMultiplier, damageMultiplier)
-            && Approximately(CritChance, stats.CritChance) && Approximately(CritDamage, stats.CritDamage);
+            && Approximately(CritChance, stats.CritChance) && Approximately(CritDamage, stats.CritDamage)
+            && TargetCount == targetCount;
     }
 
     //한 틱: 정지 거리 밖이면 접근하고, 정지 거리 안이며 쿨다운이 끝났으면 공격한다
@@ -114,14 +118,28 @@ public class CombatActor
         if (!inRange || AttackSpeed <= 0f || cooldown > 0f) return default;
 
         bool isCrit = CritChance > 0f && random() * 100f < CritChance;
-        float critMultiplier = isCrit ? 1f + CritDamage / 100f : 1f;
-        float damage = DamageCalculator.Calculate(Attack, DamageMultiplier, target.Defense, minDamage, critMultiplier);
-        float applied = target.TakeDamage(damage);
         cooldown = 1f / AttackSpeed;
-        return new CombatTickResult(true, damage, applied, !target.IsAlive, isCrit);
+        return Strike(target, minDamage, isCrit);
+    }
+
+    //같은 공격으로 추가 대상을 때린다(거리·쿨다운과 무관). 치명타 여부는 그 공격의 첫 대상 결과를 그대로 넘긴다
+    public CombatTickResult HitExtra(CombatActor target, int minDamage, bool isCrit)
+    {
+        if (!IsAlive || target == null || !target.IsAlive) return default;
+
+        return Strike(target, minDamage, isCrit);
     }
 
     //Privates
+    //대상 하나에 피해를 계산해 적용한다(대상마다 자기 방어력으로 계산)
+    private CombatTickResult Strike(CombatActor target, int minDamage, bool isCrit)
+    {
+        float critMultiplier = isCrit ? 1f + CritDamage / 100f : 1f;
+        float damage = DamageCalculator.Calculate(Attack, DamageMultiplier, target.Defense, minDamage, critMultiplier);
+        float applied = target.TakeDamage(damage);
+        return new CombatTickResult(true, damage, applied, !target.IsAlive, isCrit);
+    }
+
     private static bool Approximately(float a, float b)
     {
         return Mathf.Abs(a - b) <= statTolerance;

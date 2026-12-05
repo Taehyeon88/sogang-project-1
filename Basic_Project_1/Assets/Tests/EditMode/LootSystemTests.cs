@@ -24,7 +24,7 @@ public class LootSystemTests
         GameObject inventoryObject = new("InventoryForLoot");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], (bow, new Vector2Int(3, 3), 0)));
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout((bow, new Vector2Int(3, 3), 0)));
         TestDataSystem.Start(inventory);
 
         GameObject squadObject = new("SquadForLoot");

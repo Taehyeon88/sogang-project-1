@@ -330,7 +330,7 @@ public class PopupContentBuilderTests
         Assert.IsTrue(Has(content, PopupLineType.NEUTRAL, "가로 - 단일 저격"));
         Assert.IsTrue(Has(content, PopupLineType.NEUTRAL, "세로 - 관통 화살"));
         StringAssert.DoesNotContain("부대원", AllText(content));
-        StringAssert.DoesNotContain("대기 중", AllText(content));
+        StringAssert.DoesNotContain("창고 보관 중", AllText(content));
     }
 
     [Test]
@@ -341,8 +341,8 @@ public class PopupContentBuilderTests
 
         StringAssert.Contains("표식 2개", AllText(relicContent));
         StringAssert.Contains("범위: 인접", AllText(bannerContent));
-        Assert.IsTrue(Has(relicContent, PopupLineType.NEUTRAL, "대기 중"));
-        Assert.IsTrue(Has(bannerContent, PopupLineType.NEUTRAL, "대기 중"));
+        Assert.IsTrue(Has(relicContent, PopupLineType.NEUTRAL, "창고 보관 중"));
+        Assert.IsTrue(Has(bannerContent, PopupLineType.NEUTRAL, "창고 보관 중"));
     }
 
     [Test]

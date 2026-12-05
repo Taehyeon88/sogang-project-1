@@ -10,9 +10,9 @@ public class SmokeTests
 
         Assert.AreEqual(8, balance.GridWidth);
         Assert.AreEqual(8, balance.GridHeight);
-        Assert.AreEqual(7, balance.TrayCapacity);
+        Assert.AreEqual(18, balance.TrayCapacity);
         Assert.AreEqual(4, balance.MaxUnitsPerWeapon);
-        Assert.AreEqual(5, balance.MinDamage);
+        Assert.AreEqual(10, balance.MinDamage);
         Assert.AreEqual(15, balance.PityThreshold);
 
         Object.DestroyImmediate(balance);

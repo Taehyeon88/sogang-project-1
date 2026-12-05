@@ -14,11 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::GameBalanceSO
   <GridWidth>k__BackingField: 8
   <GridHeight>k__BackingField: 8
-  <TrayCapacity>k__BackingField: 7
+  <TrayCapacity>k__BackingField: 18
   <TrayWarningCount>k__BackingField: 5
-  <DiscardConfirmRarity>k__BackingField: 2
   <MaxUnitsPerWeapon>k__BackingField: 4
-  <MinDamage>k__BackingField: 50
+  <MinDamage>k__BackingField: 10
   <WaveDelay>k__BackingField: 1
   <WaveTimeLimit>k__BackingField: 30
   <SpawnSpacing>k__BackingField: 1.2

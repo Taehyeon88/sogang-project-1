@@ -31,7 +31,7 @@ public class ItemMenuSystemTests
     [SetUp]
     public void SetUp()
     {
-        gen1 = TestSoFactory.WithEnhance(TestSoFactory.Generation(1, 1, 10, 100f, 4f, 0.79f), costs, 3.3f,
+        gen1 = TestSoFactory.WithEnhance(TestSoFactory.Generation(1, 1, 10, 100f, 2.11f, 1f), costs, 3.3f,
             commonPrices, rarePrices, epicPrices);
         bow = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "활");
         relic = TestSoFactory.Relic(cell1);
@@ -91,9 +91,18 @@ public class ItemMenuSystemTests
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    //획득해서 격자에 놓인 개체를 돌려준다. 유물은 자동 배치되지 않으므로 대기 슬롯에서 첫 빈자리로 옮긴다
     private ItemInstance Give(ItemDataSO data, GenerationSO generation = null, RarityType rarity = RarityType.COMMON)
     {
         inventory.Acquire(new List<ItemSpec> { new(data, generation, rarity) });
+        for (int i = 0; i < inventory.TrayItems.Count; i++)
+        {
+            if (inventory.TrayItems[i] == null) continue;
+
+            Assert.IsTrue(AutoPlacer.TryFind(inventory.Current.Grid, new ItemShape(data.ShapeCells), out AutoPlacement placement));
+            Assert.IsTrue(inventory.PlaceFromTray(i, placement.Position, placement.Rotation));
+        }
+
         ItemInstance newest = null;
         foreach (PlacedItem placed in inventory.Current.Grid.Items)
         {
@@ -128,7 +137,7 @@ public class ItemMenuSystemTests
     }
 
     [Test]
-    public void 유물과_최대_강화_무기는_해당_항목이_회색이다()
+    public void 유물과_최대_강화_무기는_강화가_회색이고_판매는_활성이다()
     {
         ItemInstance relicItem = Give(relic);
         ItemInstance maxed = Give(bow, gen1);
@@ -136,7 +145,8 @@ public class ItemMenuSystemTests
 
         menu.Open(HoverTarget.GridItem(relicItem.Id, rect), Vector2.zero);
         Assert.IsFalse(menuUI.EnhanceInteractable);
-        Assert.IsFalse(menuUI.SellInteractable);
+        Assert.IsTrue(menuUI.SellInteractable);
+        Assert.AreEqual("판매 (30G)", menuUI.SellText);
 
         menu.Open(HoverTarget.GridItem(maxed.Id, rect), Vector2.zero);
         Assert.IsFalse(menuUI.EnhanceInteractable);
@@ -190,7 +200,7 @@ public class ItemMenuSystemTests
     {
         ItemInstance item = Give(bow, gen1);
         menu.Open(HoverTarget.GridItem(item.Id, rect), Vector2.zero);
-        inventory.DiscardFromGrid(item.Id);
+        inventory.Remove(item);
         Assert.IsFalse(menu.IsOpen);
 
         ItemInstance other = Give(bow, gen1);
@@ -247,7 +257,7 @@ public class ItemMenuSystemTests
         ItemInstance relicItem = Give(relic);
         enhance.Open(null);
         bool? valid = null;
-        drag.OnDropTargetChanged += (target, isValid, _) =>
+        drag.OnDropTargetChanged += (target, isValid) =>
         {
             if (target.Type == DropTargetType.ENHANCE_TARGET) valid = isValid;
         };

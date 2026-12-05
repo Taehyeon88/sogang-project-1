@@ -53,26 +53,6 @@ public class GridModelTests
     }
 
     [Test]
-    public void 잠긴_칸과_겹치면_LOCKED이다()
-    {
-        GridModel grid = NewGrid();
-        grid.SetLocked(new Vector2Int(2, 2));
-
-        Assert.AreEqual(PlaceCheckType.LOCKED, grid.Check(Bar(1), new Vector2Int(2, 2), 0).Type);
-        Assert.AreEqual(PlaceCheckType.LOCKED, grid.Check(Bar(3), new Vector2Int(2, 0), 0).Type);
-        Assert.IsTrue(grid.IsLocked(new Vector2Int(2, 2)));
-    }
-
-    [Test]
-    public void 격자_밖은_잠긴_칸보다_우선한다()
-    {
-        GridModel grid = NewGrid();
-        grid.SetLocked(new Vector2Int(2, 7));
-
-        Assert.AreEqual(PlaceCheckType.OUT_OF_BOUNDS, grid.Check(Bar(3), new Vector2Int(2, 6), 0).Type);
-    }
-
-    [Test]
     public void 아이템_하나와_겹치면_REPLACE이고_겹친_아이템을_돌려준다()
     {
         GridModel grid = NewGrid();
@@ -209,17 +189,6 @@ public class GridModelTests
         preview.Remove(1);
 
         Assert.AreEqual(PlaceCheckType.VALID, preview.Check(Bar(3), new Vector2Int(2, 2), 0).Type);
-    }
-
-    [Test]
-    public void Clone은_잠긴_칸을_유지한다()
-    {
-        GridModel grid = NewGrid();
-        grid.SetLocked(new Vector2Int(4, 4));
-
-        GridModel copy = grid.Clone();
-
-        Assert.IsTrue(copy.IsLocked(new Vector2Int(4, 4)));
     }
 
     [Test]

@@ -59,7 +59,7 @@ public class ItemMenuSystem : Singleton<ItemMenuSystem>
 
         Item = item;
         bool canEnhance = EnhanceCalculator.CanEnhance(item) && !EnhanceCalculator.IsMaxLevel(item, Rule);
-        bool canSell = EnhanceCalculator.TryGetSellPrice(item, out int price);
+        bool canSell = EnhanceCalculator.TryGetSellPrice(item, RarityTable, out int price);
         if (menuUI != null) menuUI.Show(screenPoint, canEnhance, canSell, price);
         if (highlight != null) highlight.Suppress(true);
         return true;
@@ -92,6 +92,7 @@ public class ItemMenuSystem : Singleton<ItemMenuSystem>
 
     //Privates
     private EnhanceRuleSO Rule => DataSystem.Instance != null ? DataSystem.Instance.EnhanceRule : null;
+    private RarityTableSO RarityTable => DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
 
     private void ReadInput()
     {

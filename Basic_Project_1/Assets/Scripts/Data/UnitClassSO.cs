@@ -11,6 +11,7 @@ public class UnitClassSO : ScriptableObject
 
     [Header("스탯")]
     [field: SerializeField, Tooltip("기본 공격력. 세대가 있는 무기는 세대 공격력 곡선 값으로 대체된다")] public float Attack { get; private set; }
+    [field: SerializeField, Tooltip("세대 공격력 곡선 값에 곱하는 무기별 배율(1 = 100%, 검 기준). 세대가 없는 무기에는 쓰지 않는다")] public float AttackMultiplier { get; private set; } = 1f;
     [field: SerializeField, Tooltip("최대 체력")] public float MaxHP { get; private set; }
     [field: SerializeField, Tooltip("방어력. 받는 피해에서 그대로 뺀다(최소 피해 보장)")] public float Defense { get; private set; }
     [field: SerializeField, Tooltip("초당 공격 횟수. 공격 간격 = 1 ÷ 공격 속도(초)")] public float AttackSpeed { get; private set; }

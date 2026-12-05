@@ -20,13 +20,13 @@ MonoBehaviour:
   <Waves>k__BackingField:
   - <Enemy>k__BackingField: {fileID: 11400000, guid: d1fabd70fa3f7fd439fc430a63eeff37, type: 2}
     <Count>k__BackingField: 3
-    <MaxHP>k__BackingField: 17600
-    <Defense>k__BackingField: 180
+    <MaxHP>k__BackingField: 22750
+    <Defense>k__BackingField: 45
   - <Enemy>k__BackingField: {fileID: 11400000, guid: d1fabd70fa3f7fd439fc430a63eeff37, type: 2}
     <Count>k__BackingField: 3
-    <MaxHP>k__BackingField: 21400
-    <Defense>k__BackingField: 180
+    <MaxHP>k__BackingField: 25300
+    <Defense>k__BackingField: 45
   - <Enemy>k__BackingField: {fileID: 11400000, guid: 7bf91923a8f078c49a6906f471608dcf, type: 2}
     <Count>k__BackingField: 1
-    <MaxHP>k__BackingField: 34500
-    <Defense>k__BackingField: 220
+    <MaxHP>k__BackingField: 32450
+    <Defense>k__BackingField: 130

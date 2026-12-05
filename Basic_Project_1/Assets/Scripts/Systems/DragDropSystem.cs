@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//드래그 앤 드롭 시스템. 격자·대기 슬롯의 아이템을 집어 격자(배치·교체)·대기 슬롯·휴지통·강화 창 칸(대상·재료 지정, 아이템은 제자리)에 놓는 입력을 처리하고, 미리보기·놓을 곳 변화를 이벤트로 알린다. 취소(Esc 등)는 WindowSystem이 요청한다.
+//드래그 앤 드롭 시스템. 격자·대기 슬롯의 아이템을 집어 격자(배치·교체)·창고(대기 슬롯)·강화 창 칸(대상·재료 지정, 아이템은 제자리)에 놓는 입력을 처리하고, 미리보기·놓을 곳 변화를 이벤트로 알린다. 취소(Esc 등)는 WindowSystem이 요청한다.
 [DefaultExecutionOrder(-100)]
 public class DragDropSystem : Singleton<DragDropSystem>
 {
     public event Action<bool> OnDragStateChanged;
     public event Action<PlacementPreview> OnPreviewChanged;
-    public event Action<DropTarget, bool, bool> OnDropTargetChanged;
+    public event Action<DropTarget, bool> OnDropTargetChanged;
     public bool IsDragging => session != null;
     public bool InputEnabled { get; private set; } = true;
     public bool IsConfirmOpen => popup != null && popup.IsOpen;
@@ -93,11 +93,6 @@ public class DragDropSystem : Singleton<DragDropSystem>
         SetTarget(DropTarget.TraySlot(slotIndex));
     }
 
-    public void MoveToTrash()
-    {
-        SetTarget(DropTarget.Trash);
-    }
-
     public void MoveToEnhanceTarget()
     {
         SetTarget(DropTarget.EnhanceTarget);
@@ -121,7 +116,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
         RaiseTarget();
     }
 
-    //놓기. 놓은 곳에 맞춰 이동·교체·대기 이동·버리기를 요청한다. 실제로 상태가 바뀌었으면 true(희귀 아이템을 휴지통에 놓으면 확인 팝업만 열고 false)
+    //놓기. 놓은 곳에 맞춰 이동·교체·대기 이동을 요청한다. 실제로 상태가 바뀌었으면 true
     public bool Confirm()
     {
         if (!IsDragging) return false;
@@ -134,7 +129,6 @@ public class DragDropSystem : Singleton<DragDropSystem>
         {
             case DropTargetType.GRID: return ConfirmGrid(finished, dropped.Cell);
             case DropTargetType.TRAY_SLOT: return ConfirmTray(finished);
-            case DropTargetType.TRASH: return ConfirmTrash(finished);
             case DropTargetType.ENHANCE_TARGET: return ConfirmEnhanceSlot(finished, true);
             case DropTargetType.ENHANCE_MATERIAL: return ConfirmEnhanceSlot(finished, false);
             default: return false;
@@ -211,7 +205,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
         if (mouse.leftButton.wasReleasedThisFrame) Confirm();
     }
 
-    //누른 위치가 강화 창이면 무시하고, 대기 패널이면 대기 슬롯 아이템을 집고(휴지통·빈 칸이면 무시), 아니면 격자 셀을 집는다
+    //누른 위치가 강화 창이면 무시하고, 대기 패널이면 대기 슬롯 아이템을 집고(빈 칸이면 무시), 아니면 격자 셀을 집는다
     private void BeginDragAt(Vector2 point)
     {
         if (enhanceWindow != null && enhanceWindow.ContainsScreenPoint(point)) return;
@@ -241,11 +235,10 @@ public class DragDropSystem : Singleton<DragDropSystem>
         RaiseTarget();
     }
 
-    //놓을 곳이 격자면 미리보기를, 대기 슬롯·휴지통·없음이면 오버레이를 숨기고 대상 강조를 알린다
+    //놓을 곳이 격자면 미리보기를, 대기 슬롯·강화 창 칸·없음이면 오버레이를 숨기고 대상 강조를 알린다
     private void RaiseTarget()
     {
         bool valid = false;
-        bool needsConfirm = false;
 
         if (target.Type == DropTargetType.GRID)
         {
@@ -254,22 +247,18 @@ public class DragDropSystem : Singleton<DragDropSystem>
         else
         {
             OnPreviewChanged?.Invoke(null);
-            valid = IsTargetValid(out needsConfirm);
+            valid = IsTargetValid();
         }
 
-        OnDropTargetChanged?.Invoke(target, valid, needsConfirm);
+        OnDropTargetChanged?.Invoke(target, valid);
     }
 
-    private bool IsTargetValid(out bool needsConfirm)
+    private bool IsTargetValid()
     {
-        needsConfirm = false;
         switch (target.Type)
         {
             case DropTargetType.TRAY_SLOT:
                 return session.Source == DragSourceType.GRID && inventory.TrayHasRoom;
-            case DropTargetType.TRASH:
-                needsConfirm = RequiresDiscardConfirm(session.Original.Item);
-                return true;
             case DropTargetType.ENHANCE_TARGET:
             case DropTargetType.ENHANCE_MATERIAL:
                 return enhance != null && EnhanceCalculator.CanEnhance(session.Original.Item);
@@ -301,20 +290,6 @@ public class DragDropSystem : Singleton<DragDropSystem>
         return inventory.MoveToTray(finished.Original.InstanceId);
     }
 
-    private bool ConfirmTrash(DragSession finished)
-    {
-        ItemInstance item = finished.Original.Item;
-        int instanceId = finished.Original.InstanceId;
-        int slotIndex = finished.SlotIndex;
-        bool fromGrid = finished.Source == DragSourceType.GRID;
-
-        Func<bool> discard = () => fromGrid ? inventory.DiscardFromGrid(instanceId) : inventory.DiscardFromTray(slotIndex);
-        if (popup == null || !RequiresDiscardConfirm(item)) return discard();
-
-        popup.Show(ToastMessages.DiscardConfirm(item.Data), () => discard());
-        return false;
-    }
-
     //강화 창 칸에 놓으면 아이템은 제자리에 두고 대상·재료 지정만 요청한다
     private bool ConfirmEnhanceSlot(DragSession finished, bool isTarget)
     {
@@ -333,18 +308,12 @@ public class DragDropSystem : Singleton<DragDropSystem>
         return dragSession.Preview(cell, data.BingoRule, data.Balance.MaxUnitsPerWeapon, data.RarityTable, inventory.TrayHasRoom);
     }
 
-    //휴지통에 버릴 때 확인 팝업이 필요한 등급인지(GameBalanceSO.DiscardConfirmRarity 이상)
-    private static bool RequiresDiscardConfirm(ItemInstance item)
-    {
-        return item != null && item.Rarity >= DataSystem.Instance.Balance.DiscardConfirmRarity;
-    }
-
     private void EndDrag()
     {
         session = null;
         target = DropTarget.None;
         OnPreviewChanged?.Invoke(null);
-        OnDropTargetChanged?.Invoke(DropTarget.None, false, false);
+        OnDropTargetChanged?.Invoke(DropTarget.None, false);
         OnDragStateChanged?.Invoke(false);
     }
 }

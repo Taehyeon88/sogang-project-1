@@ -4,7 +4,6 @@ using UnityEngine;
 public readonly struct DropTarget
 {
     public static DropTarget None => new DropTarget(DropTargetType.NONE, default, -1);
-    public static DropTarget Trash => new DropTarget(DropTargetType.TRASH, default, -1);
     public static DropTarget EnhanceTarget => new DropTarget(DropTargetType.ENHANCE_TARGET, default, -1);
     public static DropTarget EnhanceMaterial => new DropTarget(DropTargetType.ENHANCE_MATERIAL, default, -1);
 

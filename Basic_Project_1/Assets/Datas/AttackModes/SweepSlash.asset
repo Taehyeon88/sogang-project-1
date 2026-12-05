@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be62dc03b0ba95f41bb9c3879284d089, type: 3}
   m_Name: SweepSlash
   m_EditorClassIdentifier: Game::AttackModeSO
-  <DisplayName>k__BackingField: "\uAD11\uC5ED \uBCA0\uAE30"
+  <DisplayName>k__BackingField: "\ubd80\ucc44\uaf34"
   <Type>k__BackingField: 2
   <DamageMultiplier>k__BackingField: 0.6
-  <MaxTargets>k__BackingField: 0
+  <AttackSpeedMultiplier>k__BackingField: 1
+  <MaxTargets>k__BackingField: 3
   <Radius>k__BackingField: 2
   <Angle>k__BackingField: 90
   <HitCount>k__BackingField: 1

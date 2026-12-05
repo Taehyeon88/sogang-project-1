@@ -9,13 +9,12 @@ public class GameBalanceSO : ScriptableObject
     [field: SerializeField, Tooltip("격자 세로 칸 수")] public int GridHeight { get; private set; } = 8;
 
     [Header("인벤토리")]
-    [field: SerializeField, Tooltip("대기 슬롯 칸 수. 격자에 자동 배치하지 못한 아이템이 여기 들어가고, 가득 차면 새로 얻은 아이템은 버려진다")] public int TrayCapacity { get; private set; } = 7;
-    [field: SerializeField, Tooltip("대기 슬롯이 이 개수 이상 차면 전투 창의 대기 배지가 경고색(주황)으로 바뀐다")] public int TrayWarningCount { get; private set; } = 5;
-    [field: SerializeField, Tooltip("이 등급 이상의 아이템을 휴지통에 버릴 때 확인 팝업을 띄운다")] public RarityType DiscardConfirmRarity { get; private set; } = RarityType.RARE;
+    [field: SerializeField, Tooltip("창고(대기 슬롯) 칸 수. 유물과 격자에 자동 배치하지 못한 아이템이 여기 들어가고, 가득 차면 새로 얻은 아이템은 들어오지 않고 사라진다")] public int TrayCapacity { get; private set; } = 18;
+    [field: SerializeField, Tooltip("창고가 이 개수 이상 차면 전투 창의 창고 배지가 경고색(주황)으로 바뀐다")] public int TrayWarningCount { get; private set; } = 5;
     [field: SerializeField, Tooltip("무기 하나가 만드는 유닛 수의 상한. 유물 표식으로 늘어나도 이 값을 넘지 않는다")] public int MaxUnitsPerWeapon { get; private set; } = 4;
 
     [Header("전투")]
-    [field: SerializeField, Tooltip("한 번 공격의 최소 피해. (공격력 × 배율 × 치명타 − 방어력)이 이보다 작으면 이 값을 준다")] public int MinDamage { get; private set; } = 5;
+    [field: SerializeField, Tooltip("한 번 공격의 최소 피해. (공격력 × 배율 × 치명타 − 방어력)이 이보다 작으면 이 값을 준다")] public int MinDamage { get; private set; } = 10;
     [field: SerializeField, Tooltip("웨이브 클리어 후 드랍 회수가 끝나고 다음 웨이브가 시작되기까지의 대기 시간(초)")] public float WaveDelay { get; private set; } = 1f;
     [field: SerializeField, Tooltip("웨이브 제한 시간(초). 이 시간 안에 적을 모두 잡지 못하면 웨이브 실패")] public float WaveTimeLimit { get; private set; } = 30f;
     [field: SerializeField, Tooltip("적을 일렬로 세울 때 적 사이의 가로 간격(월드 단위, 1 = 100px)")] public float SpawnSpacing { get; private set; } = 1.2f;

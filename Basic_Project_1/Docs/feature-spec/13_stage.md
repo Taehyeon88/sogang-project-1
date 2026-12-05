@@ -14,11 +14,12 @@
 | `Waves` | `WaveSpec` 3개: 일반 허수아비 3마리 / 3마리 / 보스 1마리 |
 
 - `WaveSpec`(인라인 `[Serializable]`) = `Enemy`(외형·이름), `Count`, `MaxHP`(마리당), `Defense`. 체력·방어력은 스테이지×웨이브마다 달라 적 SO가 아니라 웨이브에 둔다(기획서 5-1 표 그대로).
+  - 2026-12-05 기획 갱신 값(일반 방어력 / 보스 방어력 / 1웨이브 / 2웨이브 / 보스 체력): 1스테이지 0 / 20 / 2,500 / 2,800 / 4,750 · 2스테이지 20 / 65 / 7,150 / 7,950 / 10,200 · 3스테이지 35 / 100 / 12,850 / 14,300 / 18,150 · 4스테이지 40 / 110 / 16,900 / 18,750 / 23,900 · 5스테이지 45 / 130 / 22,750 / 25,300 / 32,450 (`StageAssetTests`로 고정).
 - `EnemyDataSO`는 `Tier`·`DisplayName`·`Sprite`만 남겼다. `MaxHP`·`Defense`는 `WaveSpec`으로, `DropTable`은 `StageSO`로 옮겼다. `ScarecrowElite`는 기획서에 쓰이는 곳이 없어 남겨만 둔다.
 - 기존 `WaveDataSO`와 `Waves/TestWave`·`BossWave`, `Drops/DropElite`·`DropBoss`는 삭제했다(`DropNormal`은 `DropGen2`로 이름을 바꿨다).
 - `GenerationSO.StageMin/StageMax`는 `StageSO.DropGeneration`과 같은 사실을 두 곳에서 말해 삭제했다(스테이지 ↔ 세대는 `StageSO`만 기준).
-- `GameBalanceSO`: `WaveTimeLimit` 30, `SpawnSpacing` 1.2(`WaveDataSO`에서 이동), `MinDamage` 5 → **50**(기획 피해 공식).
-- 공격 방식 배율을 기획 기준(단일 1.0 / 광역 0.6)으로 맞췄다: `SingleSnipe` 1.2 → 1.0, `PierceArrow` 0.8 → 0.6.
+- `GameBalanceSO`: `WaveTimeLimit` 30, `SpawnSpacing` 1.2(`WaveDataSO`에서 이동), `MinDamage` **10**(기획 피해 공식. 2026-12-05 기획 갱신으로 50 → 10).
+- 공격 방식은 기획 「아이템 설계」 6장 표를 따른다([11장](11_data_so.md) 에셋 표).
 
 ## 판 흐름 (`StageSystem`)
 ```
@@ -29,7 +30,7 @@ StartStage(i) → 웨이브 1 요청(BattleSystem.StartWave) ─ ENGAGE
   30초 초과(OnWaveFailed) → 판 실패: 실패 UI 없이 같은 스테이지 웨이브 1부터 바로 다시 시작
 ```
 - 상태는 `WaveStateType`(`ENGAGE/COLLECT/NEXT`)을 `StageSystem.State`로 쓴다. `BattleSystem`은 웨이브 한 개만 싸우고(전멸 → `NEXT`, 초과 → 새 멤버 `FAILED`) 다음 웨이브를 스스로 시작하지 않는다. `StageSystem`은 `OnWaveFailed`를 받는 즉시 재시작하므로 `FAILED`에 머물지 않는다.
-- 유닛이 0명인 동안은 전투 시간이 흐르지 않아 제한 시간도 멈춘다(기존 규칙 유지). 인벤토리 창을 열면 `timeScale` 0이라 역시 멈춘다.
+- 유닛이 0명인 동안은 전투 시간이 흐르지 않아 제한 시간도 멈춘다(기존 규칙 유지). 인벤토리 창을 열어도 전투는 멈추지 않는다([03장](03_windows_pause.md)).
 - 보상은 **웨이브마다** 지급하므로 판에 실패해도 이미 받은 골드·경험치·드랍은 남는다. 실패하면 사용자 입력 없이 **방금 하던 스테이지**를 웨이브 1부터 다시 돈다(이전 스테이지로 내려가지 않음).
 - 경험치는 드랍보다 먼저 지급한다(그 웨이브에서 나온 무기는 그 웨이브 경험치를 받지 않는다).
 - **스테이지 이동** `(결정 필요 → 기본안 적용)`: 판을 클리어하면 같은 스테이지 자동 반복. 한 번이라도 클리어한 스테이지에서 "다음 ▶" 버튼이 열린다. "◀ 이전"은 언제나 가능(첫 스테이지 제외). 이동하면 회수 중이던 드랍은 획득 없이 정리된다.
@@ -56,7 +57,10 @@ StartStage(i) → 웨이브 1 요청(BattleSystem.StartWave) ─ ENGAGE
 | `StageHudUI`, `GoldUI` | `UI/` | 표시·버튼 |
 | 변경 | `BattleSystem`(`StartWave(WaveSpec)`, `OnWaveFailed`, `TimeLimit`, `LastKillPosition`, `loot`·`wave` 참조 제거), `LootSystem`(`DropWave`, `Clear`, `MissCount`, 이벤트 구독·`battle`·`dropGeneration` 제거), `GrowthSystem`(`OnWaveCleared` 구독·임시 경험치 제거), `DropContext.MissCount`, `DropTableSO.ChanceIncrease` | |
 
-## 밸런스 점검 (2026-12-05)
+## 밸런스 점검 (2026-12-05 갱신 후, 계산값)
+- 시작 부대(1세대 일반 검·활·창 각 1명, 모두 세로)의 방어력 0 기준 초당 피해: 검 100 × 0.6 × 3마리 = 180, 활 82 × 0.7 × 2마리 × 1.3 = 149, 창 118 × 1.0 × 0.77 = 91 → 합 약 420. 1스테이지 1웨이브(2,500 × 3)는 약 18초로 기획 기준과 맞는다. Play 모드 실측은 아직 하지 않았다.
+
+## 밸런스 점검 (2026-12-05, 기획 갱신 전 수치 기준 — 지금은 해당 없음)
 - 시작 부대(1세대 일반 검·활·창, 각 1명, 공격력 100, 세 무기 모두 광역 0.6)로 **1스테이지 1웨이브를 30초 안에 못 깬다**: 30초 피해 4,940 / 필요 7,800.
 - 원인: 공격 방식 5종(F14, 보류)이 없어 광역 공격도 **한 마리만** 때리고 배율 0.6만 깎인다. 기획서 체력은 광역이 여러 마리를 맞힌다는 전제다(허수아비 3마리면 광역 실효 피해 ×3).
 - 흐름 자체(보상·레벨업·드랍 확률 상승·판 클리어 반복·다음 스테이지·실패 후 재시작)는 적 체력을 코드로 깎아 Play 모드에서 확인했다.

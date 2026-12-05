@@ -12,9 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbb5b6a075661384d9f11662dbe56ae6, type: 3}
   m_Name: StartingLayout
   m_EditorClassIdentifier: Game::StartingLayoutSO
-  <LockedCells>k__BackingField:
-  - {x: 7, y: 7}
-  - {x: 0, y: 7}
   <Placements>k__BackingField:
   - <Item>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
     <Position>k__BackingField: {x: 0, y: 0}

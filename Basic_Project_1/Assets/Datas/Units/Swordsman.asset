@@ -16,9 +16,12 @@ MonoBehaviour:
   <BodyColor>k__BackingField: {r: 0.3, g: 0.55, b: 1, a: 1}
   <Sprite>k__BackingField: {fileID: 21300000, guid: 30639ec7307555648b02ab38f64b436f, type: 3}
   <Attack>k__BackingField: 15
+  <AttackMultiplier>k__BackingField: 1
   <MaxHP>k__BackingField: 120
   <Defense>k__BackingField: 8
   <AttackSpeed>k__BackingField: 1
   <AttackRange>k__BackingField: 1.5
   <MoveSpeed>k__BackingField: 3
+  <CritChance>k__BackingField: 5
+  <CritDamage>k__BackingField: 50
   <DefaultAttackMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}

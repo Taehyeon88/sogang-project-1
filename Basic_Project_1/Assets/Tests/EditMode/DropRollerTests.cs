@@ -217,7 +217,7 @@ public class DropRollerTests
     [Test]
     public void 드랍_세대는_무기에만_붙는다()
     {
-        GenerationSO generation = TestSoFactory.Generation(1, 1, 10, 100f, 4f, 0.79f);
+        GenerationSO generation = TestSoFactory.Generation(1, 1, 10, 100f, 2.11f, 1f);
         WeaponItemSO weapon = LinedWeapon();
         RelicItemSO relic = Relic();
         DropTableSO weaponTable = TestSoFactory.DropTable(1f, 1, weaponOnly, rarityWeights, weapon);

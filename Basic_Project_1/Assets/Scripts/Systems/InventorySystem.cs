@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//인벤토리 시스템. 격자와 대기 슬롯(아이템 개체)을 소유하고, 아이템 이동·획득(자동 배치 → 대기 → 버림)을 처리한 뒤 LayoutCalculator로 빙고·시너지를 계산해 이벤트로 알린다. 개체 ID는 여기서만 발급하며 격자↔대기를 오가도 유지된다. 초기화와 시작 배치 실행은 StartSettingSystem이 요청한다.
+//인벤토리 시스템. 격자와 대기 슬롯(아이템 개체)을 소유하고, 아이템 이동·획득(자동 배치 → 대기(창고) → 가득 차면 소멸)을 처리한 뒤 LayoutCalculator로 빙고·시너지를 계산해 이벤트로 알린다. 개체 ID는 여기서만 발급하며 격자↔대기를 오가도 유지된다. 초기화와 시작 배치 실행은 StartSettingSystem이 요청한다.
 [DefaultExecutionOrder(-100)]
 public class InventorySystem : Singleton<InventorySystem>
 {
     public event Action<LayoutSnapshot> OnLayoutChanged;
     public event Action<AcquireResult> OnItemAcquired;
     public event Action<IReadOnlyList<ItemInstance>> OnTrayChanged;
-    public event Action<ItemInstance> OnItemDiscarded;
     public LayoutSnapshot Current { get; private set; }
     public bool TrayHasRoom => tray != null && tray.HasRoom;
     public IReadOnlyList<ItemInstance> TrayItems => tray != null ? tray.Slots : null;
@@ -33,15 +32,6 @@ public class InventorySystem : Singleton<InventorySystem>
         OnTrayChanged?.Invoke(tray.Slots);
     }
 
-    //칸을 잠근다(시작 배치용). 격자 밖이면 false. 이벤트는 발행하지 않으므로 끝나면 Recalculate를 호출해야 한다
-    public bool LockCell(Vector2Int cell)
-    {
-        if (grid == null || !grid.IsInside(cell)) return false;
-
-        grid.SetLocked(cell);
-        return true;
-    }
-
     //새 아이템을 지정한 위치·회전에 바로 놓는다(시작 배치용). 성공할 때만 개체 ID를 발급하며, 이벤트는 발행하지 않으므로 끝나면 Recalculate를 호출해야 한다
     public bool TryPlaceNew(ItemSpec spec, Vector2Int position, int rotation)
     {
@@ -55,7 +45,7 @@ public class InventorySystem : Singleton<InventorySystem>
         return true;
     }
 
-    //아이템을 획득한다. 등급 높은 순으로 처리해 개체 ID를 붙이고 자동 배치(빈칸에만) → 실패 시 대기 슬롯 → 가득 차면 버림.
+    //아이템을 획득한다. 등급 높은 순으로 처리해 개체 ID를 붙이고 자동 배치(빈칸에만, 유물은 하지 않음) → 실패 시 대기 슬롯 → 가득 차면 들어오지 않고 사라진다.
     //배치가 하나라도 있으면 레이아웃 변경 이벤트는 호출당 한 번만 발행한다
     public void Acquire(IReadOnlyList<ItemSpec> items)
     {
@@ -75,7 +65,7 @@ public class InventorySystem : Singleton<InventorySystem>
 
             ItemInstance item = spec.ToInstance(nextInstanceId++);
             ItemShape shape = new(item.Data.ShapeCells);
-            if (AutoPlacer.TryFind(grid, shape, out AutoPlacement placement, item.Data))
+            if (!(item.Data is RelicItemSO) && AutoPlacer.TryFind(grid, shape, out AutoPlacement placement))
             {
                 PlacedItem placed = new(item.Id, shape, placement.Position, placement.Rotation, item);
                 grid.Place(placed);
@@ -186,37 +176,13 @@ public class InventorySystem : Singleton<InventorySystem>
         return true;
     }
 
-    public bool DiscardFromGrid(int instanceId)
-    {
-        if (grid == null) return false;
-
-        PlacedItem removed = grid.Remove(instanceId);
-        if (removed == null) return false;
-
-        Recalculate();
-        OnItemDiscarded?.Invoke(removed.Item);
-        return true;
-    }
-
-    public bool DiscardFromTray(int slotIndex)
-    {
-        if (grid == null) return false;
-
-        ItemInstance item = tray.Remove(slotIndex);
-        if (item == null) return false;
-
-        OnTrayChanged?.Invoke(tray.Slots);
-        OnItemDiscarded?.Invoke(item);
-        return true;
-    }
-
     //격자나 대기 슬롯에 이 개체가 있는지
     public bool Contains(ItemInstance item)
     {
         return item != null && (FindPlaced(item) != null || FindTraySlot(item) >= 0);
     }
 
-    //개체를 격자·대기 어디에 있든 뺀다(강화 재료 소모·판매용). 버리기가 아니므로 버림 이벤트는 내지 않는다
+    //개체를 격자·대기 어디에 있든 뺀다(강화 재료 소모·판매용)
     public bool Remove(ItemInstance item)
     {
         if (grid == null || item == null) return false;

@@ -31,7 +31,7 @@ public class HighlightSystemTests
         GameObject inventoryObject = new("InventoryForHighlight");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, bingoRule: rule, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, bingoRule: rule, startingLayout: TestSoFactory.StartingLayout(
             (bow, new Vector2Int(3, 3), 0)));
         TestDataSystem.Start(inventory);
 

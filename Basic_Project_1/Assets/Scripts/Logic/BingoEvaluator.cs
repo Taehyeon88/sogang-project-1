@@ -84,7 +84,7 @@ public static class BingoEvaluator
     {
         foreach (Vector2Int cell in cells)
         {
-            if (!grid.IsOccupied(cell) && !grid.IsLocked(cell)) return;
+            if (!grid.IsOccupied(cell)) return;
             if (RelicRules.IsExcludedFromBingo(grid, cell)) return;
         }
         result.Add(new BingoLine(type, index, cells));

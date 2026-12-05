@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be62dc03b0ba95f41bb9c3879284d089, type: 3}
   m_Name: SingleSnipe
   m_EditorClassIdentifier: Game::AttackModeSO
-  <DisplayName>k__BackingField: "\uB2E8\uC77C \uC800\uACA9"
+  <DisplayName>k__BackingField: "\uc800\uaca9"
   <Type>k__BackingField: 0
-  <DamageMultiplier>k__BackingField: 1
-  <MaxTargets>k__BackingField: 0
+  <DamageMultiplier>k__BackingField: 1.1
+  <AttackSpeedMultiplier>k__BackingField: 0.9
+  <MaxTargets>k__BackingField: 1
   <Radius>k__BackingField: 0
   <Angle>k__BackingField: 0
   <HitCount>k__BackingField: 1

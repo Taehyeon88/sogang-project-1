@@ -31,7 +31,7 @@ public class FormationSquadTests
         GameObject inventoryObject = new("InventoryForFormation");
         created.Add(inventoryObject);
         InventorySystem inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0], placements));
+        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(placements));
         TestDataSystem.Start(inventory);
         balance = DataSystem.Instance.Balance;
 

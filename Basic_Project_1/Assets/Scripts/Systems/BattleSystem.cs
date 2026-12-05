@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다. 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
+//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다(공격 방식의 대상 수만큼 가까운 적부터 함께 때린다). 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
 public class BattleSystem : Singleton<BattleSystem>
 {
     public event Action<int> OnWaveStarted;
@@ -30,6 +30,7 @@ public class BattleSystem : Singleton<BattleSystem>
     private readonly List<EnemyView> enemies = new();
     private readonly List<CombatActor> enemyActors = new();
     private readonly Dictionary<CombatActor, EnemyView> enemyByActor = new();
+    private readonly List<CombatActor> targets = new();
     private float elapsed;
     private float waveDamage;
     private WaveSpec wave;
@@ -106,10 +107,22 @@ public class BattleSystem : Singleton<BattleSystem>
     private void StepUnit(UnitView unit, float dt)
     {
         CombatActor actor = unit.Actor;
-        CombatActor target = TargetSelector.FindNearest(actor, enemyActors);
-        if (target == null) return;
+        TargetSelector.FindNearest(actor, enemyActors, actor.TargetCount, targets);
+        if (targets.Count == 0) return;
 
-        CombatTickResult result = actor.Tick(dt, target, Balance.MinDamage);
+        CombatTickResult result = actor.Tick(dt, targets[0], Balance.MinDamage);
+        if (!result.Attacked) return;
+
+        ApplyHit(unit, targets[0], result);
+        for (int i = 1; i < targets.Count; i++)
+        {
+            ApplyHit(unit, targets[i], actor.HitExtra(targets[i], Balance.MinDamage, result.IsCrit));
+        }
+    }
+
+    //공격 한 대상의 결과를 통계·연출·처치 이벤트에 반영한다
+    private void ApplyHit(UnitView unit, CombatActor target, CombatTickResult result)
+    {
         if (!result.Attacked) return;
 
         waveDamage += result.AppliedDamage;

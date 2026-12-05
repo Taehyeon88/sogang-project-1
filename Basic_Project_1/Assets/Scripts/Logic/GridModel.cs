@@ -11,7 +11,6 @@ public class GridModel
     private const int EMPTY = -1;
 
     private readonly int[,] cells;
-    private readonly bool[,] locked;
     private readonly Dictionary<int, PlacedItem> items = new();
 
     public GridModel(int width, int height)
@@ -21,7 +20,6 @@ public class GridModel
         Width = width;
         Height = height;
         cells = new int[width, height];
-        locked = new bool[width, height];
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
@@ -32,20 +30,9 @@ public class GridModel
     }
 
     //Publics
-    public void SetLocked(Vector2Int cell)
-    {
-        if (!IsInside(cell)) throw new ArgumentOutOfRangeException(nameof(cell));
-        locked[cell.x, cell.y] = true;
-    }
-
     public bool IsInside(Vector2Int cell)
     {
         return cell.x >= 0 && cell.x < Width && cell.y >= 0 && cell.y < Height;
-    }
-
-    public bool IsLocked(Vector2Int cell)
-    {
-        return IsInside(cell) && locked[cell.x, cell.y];
     }
 
     public bool IsOccupied(Vector2Int cell)
@@ -59,7 +46,7 @@ public class GridModel
         return items[cells[cell.x, cell.y]];
     }
 
-    //data가 유물이면 배치 조건(회전 불가·맨 아래 줄)도 검사한다
+    //data가 회전 불가 유물이면 회전 0인지도 검사한다
     public PlaceCheckResult Check(ItemShape shape, Vector2Int position, int rotation, ItemDataSO data = null)
     {
         Vector2Int[] occupied = shape.GetCells(rotation);
@@ -73,12 +60,7 @@ public class GridModel
             if (!IsInside(cell)) return new PlaceCheckResult(PlaceCheckType.OUT_OF_BOUNDS);
         }
 
-        foreach (Vector2Int cell in occupied)
-        {
-            if (locked[cell.x, cell.y]) return new PlaceCheckResult(PlaceCheckType.LOCKED);
-        }
-
-        if (!RelicRules.IsPlacementAllowed(data, occupied, rotation)) return new PlaceCheckResult(PlaceCheckType.RULE_BLOCKED);
+        if (!RelicRules.IsPlacementAllowed(data, rotation)) return new PlaceCheckResult(PlaceCheckType.RULE_BLOCKED);
 
         PlacedItem overlapped = null;
         foreach (Vector2Int cell in occupied)
@@ -146,7 +128,6 @@ public class GridModel
             for (int y = 0; y < Height; y++)
             {
                 copy.cells[x, y] = cells[x, y];
-                copy.locked[x, y] = locked[x, y];
             }
         }
         foreach (KeyValuePair<int, PlacedItem> pair in items)

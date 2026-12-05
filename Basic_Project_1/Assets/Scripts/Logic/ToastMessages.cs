@@ -8,21 +8,9 @@ public static class ToastMessages
         switch (result.Outcome)
         {
             case AcquireOutcomeType.PLACED: return $"+ {name} 획득 (자동 배치)";
-            case AcquireOutcomeType.TRAY: return $"{name} → 대기 슬롯";
-            default: return $"대기 슬롯이 가득 차 {name}{ObjectParticle(name)} 버렸습니다";
+            case AcquireOutcomeType.TRAY: return $"{name} → 창고";
+            default: return $"창고가 가득 차 {name}{ObjectParticle(name)} 얻지 못했습니다";
         }
-    }
-
-    public static string Discarded(ItemDataSO item)
-    {
-        string name = GetName(item);
-        return $"{name}{ObjectParticle(name)} 버렸습니다";
-    }
-
-    public static string DiscardConfirm(ItemDataSO item)
-    {
-        string name = GetName(item);
-        return $"{name}{ObjectParticle(name)} 버릴까요?";
     }
 
     public static string ObjectParticle(string word)

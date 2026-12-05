@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-//F10a TrayPanelUI 검증. 슬롯·휴지통 칸 생성, 이름·색 표시, 빈 슬롯, 갱신 시 중복 없음, 구독 대칭, 표시/숨김을 확인한다.
+//F10a TrayPanelUI 검증. 슬롯 칸 생성, 페이지 나눔, 이름·색 표시, 빈 슬롯, 갱신 시 중복 없음, 구독 대칭, 표시/숨김을 확인한다.
 public class TrayPanelUITests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -41,12 +41,60 @@ public class TrayPanelUITests
     }
 
     [Test]
-    public void 슬롯_칸과_휴지통_칸이_만들어진다()
+    public void 슬롯_칸이_만들어진다()
     {
         panel.Render(Slots(7));
 
         Assert.AreEqual(7, panel.SlotCount);
-        Assert.IsTrue(panel.HasTrash);
+        Assert.AreEqual(1, panel.PageCount);
+    }
+
+    //한 화면 8칸(기본값) 기준: 18칸 = 8 + 8 + 2
+    [Test]
+    public void 창고_18칸은_한_화면_칸_수만큼_페이지로_나뉜다()
+    {
+        ItemInstance[] slots = Slots(18);
+        slots[8] = new ItemInstance(50, Named("둘째"));
+        slots[17] = new ItemInstance(51, Named("마지막"));
+        panel.Render(slots);
+
+        Assert.AreEqual(3, panel.PageCount);
+        Assert.AreEqual(8, panel.SlotCount);
+        Assert.AreEqual("1 / 3", panel.PageMessage);
+
+        panel.NextPage();
+        Assert.AreEqual(1, panel.Page);
+        Assert.AreEqual("2 / 3", panel.PageMessage);
+        Assert.AreEqual("둘째", panel.GetSlotText(8));
+
+        panel.NextPage();
+        Assert.AreEqual(2, panel.SlotCount);
+        Assert.AreEqual("마지막", panel.GetSlotText(17));
+
+        panel.NextPage();
+        Assert.AreEqual(2, panel.Page);
+
+        panel.PrevPage();
+        panel.PrevPage();
+        panel.PrevPage();
+        Assert.AreEqual(0, panel.Page);
+        Assert.AreEqual(8, panel.SlotCount);
+    }
+
+    [Test]
+    public void 다른_페이지에서는_화면_판정과_강조가_전체_슬롯_번호를_쓴다()
+    {
+        PlacePanelAtOrigin();
+        panel.Render(Slots(18));
+        panel.NextPage();
+
+        bool hit = panel.TryGetTargetAtScreenPoint(SlotCenter(3), out DropTarget target);
+        panel.SetSourceDim(11);
+
+        Assert.IsTrue(hit);
+        Assert.AreEqual(11, target.SlotIndex);
+        Assert.IsTrue(panel.IsSlotOverlayVisible(11));
+        Assert.AreEqual(0f, panel.GetSlotScreenRect(0).width);
     }
 
     [Test]
@@ -69,7 +117,7 @@ public class TrayPanelUITests
 
         Assert.AreEqual(7, panel.SlotCount);
         Assert.AreEqual(string.Empty, panel.GetSlotText(0));
-        Assert.AreEqual(1 + 7 + 1, panel.transform.childCount);
+        Assert.AreEqual(4 + 7, panel.transform.childCount);
     }
 
     [Test]
@@ -96,7 +144,8 @@ public class TrayPanelUITests
         panelSo.ApplyModifiedPropertiesWithoutUndo();
 
         TestLifecycle.Enable(panel);
-        Assert.AreEqual(7, panel.SlotCount);
+        Assert.AreEqual(8, panel.SlotCount);
+        Assert.AreEqual(3, panel.PageCount);
 
         List<ItemDataSO> fillers = new();
         for (int i = 0; i < 64; i++) fillers.Add(Named("채움"));
@@ -143,18 +192,6 @@ public class TrayPanelUITests
     }
 
     [Test]
-    public void 화면_좌표가_휴지통_칸_위면_휴지통으로_판정한다()
-    {
-        PlacePanelAtOrigin();
-        panel.Render(Slots(7));
-
-        bool hit = panel.TryGetTargetAtScreenPoint(SlotCenter(7), out DropTarget target);
-
-        Assert.IsTrue(hit);
-        Assert.AreEqual(DropTargetType.TRASH, target.Type);
-    }
-
-    [Test]
     public void 칸_밖이거나_패널이_꺼져_있으면_판정이_실패한다()
     {
         PlacePanelAtOrigin();
@@ -168,37 +205,19 @@ public class TrayPanelUITests
     }
 
     [Test]
-    public void 놓을_칸_강조는_가능_초록_확인_주황_불가_빨강이다()
+    public void 놓을_칸_강조는_가능_초록_불가_빨강이다()
     {
         panel.Render(Slots(7));
 
-        panel.SetDropHighlight(DropTarget.TraySlot(2), true, false);
+        panel.SetDropHighlight(DropTarget.TraySlot(2), true);
         Color valid = panel.GetSlotOverlayColor(2);
-        panel.SetDropHighlight(DropTarget.TraySlot(2), true, true);
-        Color confirm = panel.GetSlotOverlayColor(2);
-        panel.SetDropHighlight(DropTarget.TraySlot(2), false, false);
+        panel.SetDropHighlight(DropTarget.TraySlot(2), false);
         Color invalid = panel.GetSlotOverlayColor(2);
 
         Assert.Greater(valid.g, valid.r);
-        Assert.Greater(confirm.r, confirm.g);
-        Assert.Greater(confirm.g, confirm.b);
         Assert.Greater(invalid.r, invalid.g);
         Assert.IsTrue(panel.IsSlotOverlayVisible(2));
         Assert.IsFalse(panel.IsSlotOverlayVisible(1));
-    }
-
-    [Test]
-    public void 휴지통_강조는_휴지통_오버레이만_켠다()
-    {
-        panel.Render(Slots(7));
-
-        panel.SetDropHighlight(DropTarget.Trash, true, true);
-
-        Assert.IsTrue(panel.IsTrashOverlayVisible);
-        Assert.IsFalse(panel.IsSlotOverlayVisible(0));
-
-        panel.SetDropHighlight(DropTarget.Grid(new Vector2Int(1, 1)), false, false);
-        Assert.IsFalse(panel.IsTrashOverlayVisible);
     }
 
     [Test]

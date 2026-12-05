@@ -7,7 +7,7 @@
 
 ## 규칙
 - 좌표 (x, y): 왼쪽 아래 (0,0), x는 오른쪽, y는 위쪽으로 증가.
-- 셀 상태: 빈칸 / 점유 / 잠김. 잠김은 배치 불가. 잠긴 칸 존재 여부는 기획서 11.2 미결이라 모델은 지원하되 기본은 없음.
+- 셀 상태: 빈칸 / 점유 두 가지. **잠긴 칸은 없다**(기획 「인벤토리 설계」 2장, 2026-12-05에 잠김 상태·`LOCKED` 판정·`StartingLayoutSO.LockedCells`를 제거).
 - 모양(`ItemShape`) = 상대 좌표 목록. 회전 0일 때 세로로 정의한다.
 - 회전은 시계 방향 90° 단위의 횟수(0~3). 범위 밖 값은 `((r % 4) + 4) % 4`로 정규화한다. 회전 변환은 `(x, y) → (y, −x)`.
 - 회전 후 최소 x, y가 0이 되도록 이동(정규화)한다. 회전 0도 같은 방식으로 정규화한다.
@@ -19,13 +19,12 @@
 | 순서 | 조건 | 결과 |
 |---|---|---|
 | 1 | 점유 셀 중 격자 밖이 있음 | `OUT_OF_BOUNDS` |
-| 2 | 잠긴 칸과 겹침 | `LOCKED` |
-| 3 | `data`가 유물이고 배치 조건(회전 불가·맨 아래 줄)을 어김 (F18) | `RULE_BLOCKED` |
-| 4 | 서로 다른 아이템 2개 이상과 겹침 | `OVERLAP` |
-| 5 | 정확히 아이템 1개와 겹침 | `REPLACE` (겹친 아이템 반환) |
-| 6 | 전부 빈칸 | `VALID` |
+| 2 | `data`가 회전 불가 유물이고 회전이 0이 아님 (F18) | `RULE_BLOCKED` |
+| 3 | 서로 다른 아이템 2개 이상과 겹침 | `OVERLAP` |
+| 4 | 정확히 아이템 1개와 겹침 | `REPLACE` (겹친 아이템 반환) |
+| 5 | 전부 빈칸 | `VALID` |
 
-- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`. 둘 다 같은 선택 인자 `data`를 받는다. `Place`/`Replace`는 `item.Data`를 넘긴다. `data`가 없으면 배치 조건을 보지 않는다.
+- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`. 둘 다 같은 선택 인자 `data`를 받는다. `Place`/`Replace`는 `item.Data`를 넘긴다. `data`가 없으면 회전 불가를 보지 않는다. 유물의 다른 조건(맨 아래 줄·벽·고립)은 배치를 막지 않는다([05장](05_synergy.md)).
 - 대기 슬롯이 가득 찬 경우의 교체 불가는 `InventorySystem`이 판단한다. `GridModel`은 대기 슬롯을 모른다.
 - 드래그 중 원래 자리를 비워 두는 처리는 `Clone()` 후 `Remove`한 복제본으로 판정한다.
 
@@ -35,15 +34,15 @@
 | `ItemShape` (불변) | `BaseCells`, `GetCells(rotation)`, `GetSize(rotation)` |
 | `PlacedItem` (불변) | `InstanceId`, `Shape`, `Position`, `Rotation`, `GetOccupiedCells()` |
 | `PlaceCheckResult` (struct) | `Type`, `Overlapped` |
-| `GridModel` | `Width`, `Height`, `Items`, `SetLocked`, `IsInside`, `IsLocked`, `IsOccupied`, `GetItemAt`, `Check`, `CanPlace`, `CanReplace`, `Place`, `Replace`, `Remove`, `Clone` |
+| `GridModel` | `Width`, `Height`, `Items`, `IsInside`, `IsOccupied`, `GetItemAt`, `Check`, `CanPlace`, `CanReplace`, `Place`, `Replace`, `Remove`, `Clone` |
 
 - `Place(item)`: `VALID`이고 같은 `InstanceId`가 없을 때만 성공(bool).
 - `Replace(item)`: `REPLACE`일 때만 성공. 밀려난 `PlacedItem`을 반환하고, 실패하면 `null`.
 - `Remove(instanceId)`: 제거된 `PlacedItem` 또는 `null`.
-- `Clone()`: 셀 배열·잠긴 칸·아이템 목록을 복제한다. `PlacedItem`은 불변이라 참조를 공유하고 `InstanceId`는 유지된다.
+- `Clone()`: 셀 배열·아이템 목록을 복제한다. `PlacedItem`은 불변이라 참조를 공유하고 `InstanceId`는 유지된다.
 - 이벤트는 발행하지 않는다. 변경 알림은 소유자(`InventorySystem`, F06)의 몫이다.
 
 ## 미결·후속
 - `PlacedItem.Data`(아이템 SO 참조, 선택)는 F03에서 추가했다. `ItemShape.TransformCell`(표식 오프셋 변환)도 F03에서 추가했다.
 - 회전 시 잡은 셀 축 보정(기획서 5.2)은 F06에서 다룬다.
-- 잠긴 칸 사용 여부와 빙고 판정에서의 취급은 기획서 11.2 결정 후 F04에서 확정한다.
+- (2026-12-05 확정) 잠긴 칸은 쓰지 않는다.

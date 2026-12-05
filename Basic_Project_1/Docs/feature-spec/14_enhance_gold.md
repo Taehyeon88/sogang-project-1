@@ -15,20 +15,21 @@
 - 승인안과의 차이: 단계당 공격력 %를 `EnhanceRuleSO`가 아니라 **`GenerationSO.EnhanceAttackPercent`**에 뒀다. 공격력 계산(`ItemStatCalculator`)이 개체의 세대만 보고 끝나도록 해서 `LayoutCalculator`·`SynergyResolver`·`DragSession`에 규칙 SO를 새로 넘기지 않기 위해서다. 값은 두 세대 모두 3.3(에셋 테스트로 고정).
 
 ## 계산 (`EnhanceCalculator`, 순수 함수)
-- 강화·판매 가능 = **세대가 있는 무기**(`CanEnhance`). 유물·지원·세대 없는 무기는 강화·판매 불가.
+- 강화 가능 = **세대가 있는 무기**(`CanEnhance`). 유물·지원·세대 없는 무기는 강화 불가.
+- 판매 가능 = 세대가 있는 무기 + **유물·지원**. 유물·지원은 세대·강화가 없어 등급별 고정값(`RarityEntry.SellPrice`: 일반 30 / 희귀 120 / 에픽 400)으로 판다(`TryGetSellPrice(item, rarityTable, out price)`). 세대 없는 무기는 판매 불가.
 - 성공률 = 단계 기본 확률 + 재료 등급 보너스, 최대 100(`EnhanceChance`). 재료가 없으면 보너스 0. 실패 누적 보정 없음.
 - 검사(`EnhanceCheckType`) 순서: `NO_TARGET` → `NOT_ENHANCEABLE` → `MAX_LEVEL` → `NO_MATERIAL` → `SAME_ITEM` → `MATERIAL_MISMATCH`(같은 아이템 SO·같은 세대가 아님) → `NOT_ENOUGH_GOLD` → `OK`. 재료의 등급·레벨·강화 단계는 검사에 영향이 없다.
 - 판정 `Roll(chance, rng)`: `rng() × 100 < 성공률`.
-- 강화 효과: 곡선 공격력 × (1 + 단계 × 3.3 / 100) — **단순 합산**, 등급 추가 줄보다 먼저 곱한다(`ItemStatCalculator.GetWeaponAttack`). 1세대 에픽 10레벨 +9 ≈ 337, 2세대 일반 30레벨 +9 ≈ 480, 같은 레벨 일반 +9 < 에픽 +0.
-- 판매가는 세대·등급·강화 단계로 정해지고 **레벨과 무관**하다.
+- 강화 효과: 곡선 공격력(무기 배율 포함, 반올림) × (1 + 단계 × 3.3 / 100) — **단순 합산**, 등급 추가 줄보다 먼저 곱한다(`ItemStatCalculator.GetWeaponAttack`). 1세대 에픽 10레벨 +9 ≈ 337, 2세대 일반 30레벨 +9 ≈ 480, 같은 레벨 일반 +9 < 에픽 +0.
+- 무기 판매가는 세대·등급·강화 단계로 정해지고 **레벨과 무관**하다.
 
 ## 시스템
 - `EnhanceSystem`(`SYSTEMS/Core`): 강화 창 상태(`IsOpen`, `Target`, `Material`) 소유.
   - `TryEnhance`: 검사 `OK` → `GoldSystem.TrySpend(비용)` → 재료 `InventorySystem.Remove` → 판정 → 성공이면 단계 +1 후 `InventorySystem.NotifyItemChanged`(격자 재계산 + 대기 표시 갱신). 실패해도 골드·재료는 돌려주지 않는다. 재료 칸은 비우고 대상은 유지한다.
-  - `RequestSell(item)`: 판매가를 보여 주는 확인 팝업(`ConfirmPopupUI`, 모든 판매에 확인) → `Remove` → `GoldSystem.Add`. 버리기가 아니므로 `OnItemDiscarded`(버림 토스트)는 나지 않는다.
-  - 대상·재료가 다른 경로(버리기·교체·판매)로 인벤토리에서 사라지면 칸을 비운다. 인벤토리 창이 닫히면 강화 창도 닫힌다.
+  - `RequestSell(item)`: 판매가를 보여 주는 확인 팝업(`ConfirmPopupUI`, 모든 판매에 확인) → `Remove` → `GoldSystem.Add`. 처분은 판매뿐이다(휴지통·`OnItemDiscarded`는 2026-12-05 제거).
+  - 대상·재료가 다른 경로(교체·판매)로 인벤토리에서 사라지면 칸을 비운다. 인벤토리 창이 닫히면 강화 창도 닫힌다.
   - 이벤트: `OnStateChanged`, `OnEnhanced(item, success)`, `OnSold(item, price)`.
-- `ItemMenuSystem`(`INTERACTIONS`): 인벤토리 창에서 격자·대기 아이템 **우클릭** → 커서 위치에 `ItemMenuUI`(`강화`·`판매 (가격G)`). 강화 불가(유물·지원·세대 없음·+9)·판매 불가 항목은 회색. 메뉴 밖 클릭·우클릭·Esc·창 닫힘·아이템이 사라지면 닫힌다. 열려 있는 동안 `HighlightSystem.Suppress`로 호버를 막고, `DragDropSystem`은 입력을 읽지 않는다. 강화 창 위에서는 열리지 않는다.
+- `ItemMenuSystem`(`INTERACTIONS`): 인벤토리 창에서 격자·대기 아이템 **우클릭** → 커서 위치에 `ItemMenuUI`(`강화`·`판매 (가격G)`). 강화 불가(유물·지원·세대 없음·+9)·판매 불가(세대 없는 무기) 항목은 회색. 메뉴 밖 클릭·우클릭·Esc·창 닫힘·아이템이 사라지면 닫힌다. 열려 있는 동안 `HighlightSystem.Suppress`로 호버를 막고, `DragDropSystem`은 입력을 읽지 않는다. 강화 창 위에서는 열리지 않는다.
 - `DragDropSystem`: 드롭 대상 `ENHANCE_TARGET`/`ENHANCE_MATERIAL`(enum 확장). 강화 창 칸에 놓으면 아이템은 제자리에 두고 `SetTarget`/`SetMaterial`만 요청한다. 강화 불가 아이템은 빨강(무효). 강화 창 위에서 누르면 집지 않는다.
 - `WindowSystem` Esc 순서: 확인 팝업 → 드래그 → 아이템 메뉴 → 강화 창 → 인벤토리 창.
 - `GoldSystem.TrySpend(int)`: 모자라면 false, 쓰면 `OnGoldChanged`.

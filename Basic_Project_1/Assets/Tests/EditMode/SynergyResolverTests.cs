@@ -419,4 +419,57 @@ public class SynergyResolverTests
             Assert.AreEqual(first.Weapons[i].FinalStats.Attack, second.Weapons[i].FinalStats.Attack, delta);
         }
     }
+
+    //공격 방식의 대상 수·공속 배율
+    [Test]
+    public void 방향별_공격_방식의_대상_수와_공속_배율이_결과에_담긴다()
+    {
+        AttackModeSO vertical = TestSoFactory.AttackMode("회전톱", AttackModeType.SWEEP, 0.6f, 3);
+        AttackModeSO horizontal = TestSoFactory.AttackMode("내려찍기", AttackModeType.SINGLE, 1.5f, 1, 0.6f);
+        WeaponItemSO saw = TestSoFactory.Weapon(bar2, TestSoFactory.UnitClass(attackSpeed: 2f), vertical, horizontal);
+        GridModel grid = NewGrid();
+        Put(grid, 1, saw, 0, 0);
+        Put(grid, 2, saw, 3, 3, 1);
+
+        SynergyResult result = SynergyResolver.Resolve(grid, maxUnits);
+
+        Assert.AreEqual(3, result.Get(1).TargetCount);
+        Assert.AreEqual(0.6f, result.Get(1).DamageMultiplier, delta);
+        Assert.AreEqual(2f, result.Get(1).FinalStats.AttackSpeed, delta);
+
+        Assert.AreEqual(1, result.Get(2).TargetCount);
+        Assert.AreEqual(1.5f, result.Get(2).DamageMultiplier, delta);
+        Assert.AreEqual(1.2f, result.Get(2).BaseStats.AttackSpeed, delta);
+        Assert.AreEqual(1.2f, result.Get(2).FinalStats.AttackSpeed, delta);
+    }
+
+    [Test]
+    public void 공격_방식이_없거나_대상_수가_0이면_한_명만_때린다()
+    {
+        WeaponItemSO noMode = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass());
+        WeaponItemSO zero = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), TestSoFactory.AttackMode("단일", maxTargets: 0));
+        GridModel grid = NewGrid();
+        Put(grid, 1, noMode, 0, 0);
+        Put(grid, 2, zero, 3, 3);
+
+        SynergyResult result = SynergyResolver.Resolve(grid, maxUnits);
+
+        Assert.AreEqual(1, result.Get(1).TargetCount);
+        Assert.AreEqual(1, result.Get(2).TargetCount);
+    }
+
+    [Test]
+    public void 등급_추가_줄은_지원_빙고_버프와_더해서_한_번만_곱한다()
+    {
+        RarityTableSO table = TestSoFactory.RarityTable();
+        WeaponItemSO weapon = TestSoFactory.WithRarityLines(TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(attack: 100f)), (StatType.ATTACK, 15f));
+        GridModel grid = NewGrid();
+        PutInstance(grid, new ItemInstance(1, weapon, null, RarityType.RARE), 0, 0);
+        List<StatBuff> global = new() { new StatBuff(StatType.ATTACK, 15f) };
+
+        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, global, table).Get(1);
+
+        Assert.AreEqual(115f, result.BaseStats.Attack, delta);
+        Assert.AreEqual(130f, result.FinalStats.Attack, delta);
+    }
 }

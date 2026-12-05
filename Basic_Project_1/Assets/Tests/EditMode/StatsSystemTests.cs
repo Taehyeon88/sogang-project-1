@@ -28,7 +28,7 @@ public class StatsSystemTests
         GameObject inventoryObject = new("InventoryForStats");
         created.Add(inventoryObject);
         inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(new Vector2Int[0],
+        TestDataSystem.Make(created, balance: balance, startingLayout: TestSoFactory.StartingLayout(
             (bow, new Vector2Int(3, 3), 0), (relic, new Vector2Int(6, 6), 0)));
         TestDataSystem.Start(inventory);
 
