@@ -51,3 +51,4 @@
 ## 먼저 결정해야 할 사항
 
 - **F03 전에**: 인원 상한 4, 1인당 스탯 분배 여부(기획서 11.2 미결). 미정이면 "상한 4, 분배 없음"으로 시작하고 `GameBalanceSO` 값으로 교체 가능하게 둔다.
+- (2026-12-05 완료) 원거리 투사체: `UseProjectile`이 켜진 공격(활)은 화살을 포물선으로 쏘고 닿을 때 피해를 준다(`ProjectileSystem`·`ProjectileCreator`·`ProjectileView`, [08_battle.md](feature-spec/08_battle.md)). F번호 없이 진행, Play 모드 확인 남음.

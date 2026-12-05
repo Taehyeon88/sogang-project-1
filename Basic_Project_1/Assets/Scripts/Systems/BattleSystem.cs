@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다(공격 방식의 대상 수만큼 가까운 적부터 함께 때린다). 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
+//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다(공격 방식의 대상 수만큼 가까운 적부터 함께 때린다). 투사체 공격은 대상마다 ProjectileSystem에 발사를 요청하고 닿을 때 피해를 준다. 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
 public class BattleSystem : Singleton<BattleSystem>
 {
     public event Action<int> OnWaveStarted;
@@ -23,6 +23,7 @@ public class BattleSystem : Singleton<BattleSystem>
     [SerializeField] private SquadSystem squad;
     [SerializeField] private UnitCreator unitCreator;
     [SerializeField] private DamageTextCreator damageTextCreator;
+    [SerializeField] private ProjectileSystem projectileSystem;
 
     [Header("월드 배치")]
     [SerializeField] private float enemyStartX = 4.5f;
@@ -54,6 +55,7 @@ public class BattleSystem : Singleton<BattleSystem>
 
         wave = spec;
         WaveIndex++;
+        ClearProjectiles();
         ClearEnemies();
         BuildEnemies();
         squad.ResetUnits();
@@ -67,6 +69,7 @@ public class BattleSystem : Singleton<BattleSystem>
     public void Stop()
     {
         State = WaveStateType.NEXT;
+        ClearProjectiles();
     }
 
     //유닛이 없는 동안은 시간도 흐르지 않는다(배치 중 실패 방지). 제한 시간을 넘기면 실패
@@ -110,18 +113,31 @@ public class BattleSystem : Singleton<BattleSystem>
         TargetSelector.FindNearest(actor, enemyActors, actor.TargetCount, targets);
         if (targets.Count == 0) return;
 
-        CombatTickResult result = actor.Tick(dt, targets[0], Balance.MinDamage);
-        if (!result.Attacked) return;
+        if (!actor.TryBeginAttack(dt, targets[0], out bool isCrit)) return;
 
-        ApplyHit(unit, targets[0], result);
-        for (int i = 1; i < targets.Count; i++)
+        bool buffed = unit.IsAttackBuffed;
+        bool useProjectile = projectileSystem != null && unit.UsesProjectile;
+        foreach (CombatActor target in targets)
         {
-            ApplyHit(unit, targets[i], actor.HitExtra(targets[i], Balance.MinDamage, result.IsCrit));
+            if (useProjectile) LaunchProjectile(unit, target, isCrit, buffed);
+            else ApplyHit(buffed, target, actor.HitExtra(target, Balance.MinDamage, isCrit));
         }
     }
 
-    //공격 한 대상의 결과를 통계·연출·처치 이벤트에 반영한다
-    private void ApplyHit(UnitView unit, CombatActor target, CombatTickResult result)
+    //대상 하나에 투사체를 쏜다. 피해는 닿을 때 그 시점 스탯으로 계산하며, 그 전에 대상이 쓰러졌으면 피해가 없다
+    private void LaunchProjectile(UnitView unit, CombatActor target, bool isCrit, bool buffed)
+    {
+        CombatActor actor = unit.Actor;
+        projectileSystem.Launch(unit.BodyCenter, enemyByActor[target].BodyCenter, () =>
+        {
+            if (State != WaveStateType.ENGAGE) return;
+
+            ApplyHit(buffed, target, actor.HitExtra(target, Balance.MinDamage, isCrit));
+        });
+    }
+
+    //공격 한 대상의 결과를 통계·연출·처치 이벤트에 반영한다(buffed: 공격한 유닛이 공격력 버프를 받았는지)
+    private void ApplyHit(bool buffed, CombatActor target, CombatTickResult result)
     {
         if (!result.Attacked) return;
 
@@ -131,7 +147,7 @@ public class BattleSystem : Singleton<BattleSystem>
         EnemyView enemyView = enemyByActor[target];
         enemyView.PlayHitFlash();
         damageTextCreator.Show(enemyView.DamageTextPosition, Mathf.RoundToInt(result.Damage),
-            CombatantView.GetDamageColor(unit.IsAttackBuffed));
+            CombatantView.GetDamageColor(buffed));
         if (!result.TargetKilled) return;
 
         LastKillPosition = enemyView.transform.position;
@@ -150,6 +166,7 @@ public class BattleSystem : Singleton<BattleSystem>
     private void ClearWave(int unitCount)
     {
         State = WaveStateType.NEXT;
+        ClearProjectiles();
 
         WaveResult result = new(WaveIndex, waveDamage, elapsed, unitCount);
         Debug.Log($"[Battle] 웨이브 {result.WaveIndex} 클리어 — 총 피해량 {result.TotalDamage:F1}, 처치 시간 {result.ClearTime:F2}초, 유닛 {result.UnitCount}명");
@@ -159,6 +176,7 @@ public class BattleSystem : Singleton<BattleSystem>
     private void FailWave()
     {
         State = WaveStateType.FAILED;
+        ClearProjectiles();
         Debug.Log($"[Battle] 웨이브 {WaveIndex} 실패 — 제한 시간 {TimeLimit:F0}초 초과");
         OnWaveFailed?.Invoke(WaveIndex);
     }
@@ -167,6 +185,12 @@ public class BattleSystem : Singleton<BattleSystem>
     {
         foreach (UnitView unit in units) unit.Refresh();
         foreach (EnemyView enemy in enemies) enemy.Refresh();
+    }
+
+    //날아가던 투사체를 모두 없앤다(피해 없음)
+    private void ClearProjectiles()
+    {
+        if (projectileSystem != null) projectileSystem.Clear();
     }
 
     private void ClearEnemies()

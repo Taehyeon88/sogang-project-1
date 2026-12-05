@@ -9,6 +9,12 @@
 - **타깃**: 살아 있는 적 중 x축 거리가 가장 가까운 적. 죽으면 즉시 다시 고른다. 동거리는 먼저 만든 적. 공격 방식의 대상 수가 2 이상이면 가까운 순으로 그 수만큼 고른다(`TargetSelector.FindNearest(from, candidates, count, results)`). 이동·사거리 판정은 첫 대상 기준이다.
 - **이동**(배치 원 도입 후 기준은 사거리 대신 유닛별 정지 거리, [07_squad_unit.md](07_squad_unit.md) "배치 원"): 거리 > 사거리면 이동 속도로 접근(한 프레임에 목표를 넘지 않음), 사거리 이하이면 정지.
 - **공격**: 사거리 안에 들어온 순간 첫 공격, 이후 `1 ÷ 공격 속도`초마다 반복. 배율은 해당 `AttackModeSO.DamageMultiplier`를 쓴다.
+- **투사체 공격**(2026-12-05): 공격 방식의 `AttackModeSO.UseProjectile`이 켜져 있으면(지금은 활의 관통 화살·저격) 공격하는 순간 피해를 주지 않고, **대상마다 화살 한 발**을 쏜다. 화살은 유닛 몸통에서 적 몸통까지 `GameBalanceSO.ProjectileFlightTime`(0.35초, scaled time) 동안 포물선으로 날아가고, **닿을 때** 피해·피격 연출·피해 숫자·처치가 처리된다. 공격 주기(쿨다운)와 치명타 굴림은 발사 시점 기준이다.
+  - 날아가는 동안 대상이 쓰러지면 화살은 끝까지 날아가 사라지고 피해가 없다. 대상 선정은 지금 체력만 보므로, 곧 쓰러질 적에게 화살이 더 나갈 수 있다(초과 공격).
+  - 쏜 유닛이 배치 변경으로 사라져도 이미 쏜 화살은 맞는다. 피해는 닿는 시점의 그 유닛 스탯으로 계산하고, 피해 숫자 색(버프 여부)은 발사 시점 값을 쓴다 `(결정 필요: 피해도 발사 시점 스탯으로 고정할지)`.
+  - 웨이브 클리어·실패·`Stop`·새 `StartWave` 때 날아가던 화살은 모두 사라지고 피해를 주지 않는다. 제한 시간은 지금처럼 경과 시간으로만 판정하므로, 마지막 화살이 닿기 전에 시간이 끝나면 실패다.
+  - 첫 타격이 비행 시간만큼 늦어진다(지속 화력은 같다).
+  - `BattleSystem`에 `ProjectileSystem` 참조가 없으면 투사체 공격도 즉시 피해로 처리한다.
 - **여러 대상**(기획 「아이템 설계」 6장): 공격 방식은 (대상 수, 피해 배율, 공속 배율) 세 값이다. 형태(부채꼴·관통 등) 구분은 없고 이름은 연출용이다. 첫 대상이 사거리 안이면 나머지 대상은 **거리와 상관없이** 같은 공격으로 함께 맞는다(`CombatActor.HitExtra`). 피해는 대상마다 자기 방어력으로 계산하고, 피해 숫자·피격 연출·처치 이벤트·`OnUnitDamaged`도 대상마다 낸다. 치명타는 공격 1회에 한 번 굴려 모든 대상에 같이 적용한다. (결정 필요: 대상별로 따로 굴릴지 — 기획에 명시 없음)
 - **피해**: `max(최소 피해, 공격력 × 배율 × 치명타 배율 − 방어력)` — 배율·치명타는 방어력 감산 **전에** 곱한다. 최소 피해는 `GameBalanceSO.MinDamage`(기획 「스테이지 설계」 6장: 10). 같은 값을 체력에서 빼고 피해 숫자에 쓴다.
 - **허수아비**: 체력·방어력만 있고 이동·공격하지 않는다. F11부터 등급(`NORMAL/ELITE/BOSS`)과 드랍 테이블을 가진다(일반·정예·보스 3종, [09_loot.md](09_loot.md)).
@@ -27,6 +33,9 @@
 | `TargetSelector` | `Logic/` | 가장 가까운 살아 있는 적 선택 |
 | `WaveResult` | `Logic/` | 웨이브 결과(웨이브 번호·총 피해량·처치 시간·유닛 수) |
 | `BattleSystem` | `Systems/` | 웨이브 상태·집계·적 생성(유닛은 `SquadSystem`). 이벤트 `OnWaveCleared(WaveResult)`·`OnEnemyKilled(EnemyView)`·`OnUnitDamaged(float)` |
+| `ProjectileSystem` | `Systems/` | `Launch(from, to, onArrived)`로 투사체를 포물선으로 날리고, 닿으면 풀에 반납한 뒤 콜백을 부른다. `Clear()`는 콜백 없이 모두 반납. 피해 계산은 하지 않는다. 포물선 높이는 `arcHeight`(`[SerializeField]`, 연출) |
+| `ProjectileCreator` | `Creators/` | `ProjectileView` 풀링(`GetProjectile` / `ReleaseProjectile`) |
+| `ProjectileView` | `Views/` | 화살 표시. `Launch(from, to, height, seconds)`·`Tick(dt)`로 포물선 이동(직선 보간 + `4·h·t·(1−t)`)과 진행 방향 기울기, `IsArrived` |
 | `CombatantView`(추상), `UnitView`, `EnemyView` | `Views/` | 직업 색 직사각형(세로 2:가로 1, 0.32×0.64 단위)·이름·체력 바·피격 깜빡임·피해 숫자 |
 | `PlaceholderSprites` | `Views/` | 임시 흰색 스프라이트·글꼴 헬퍼(아트 교체 시 한 곳만 바꾸면 됨) |
 | `EnemyDataSO`, `WaveSpec` | `Data/` | 허수아비 외형·등급, 웨이브 구성(F16에서 `WaveDataSO`를 `StageSO` 안의 `WaveSpec`으로 대체) |
@@ -75,4 +84,5 @@
 ## 미결·후속
 - (F11에서 완료) 웨이브 `COLLECT` 상태, 적 등급·드랍, 회수 루프.
 - (F13에서 완료) 웨이브 통계 오버레이. 기록 초기화 키·파일 저장·그래프는 만들지 않았다. "내가 직접 옮긴 경우만 `*`"처럼 표시 기준을 좁히는 것도 필요하면 후속으로 한다(지금은 드랍 회수 배치도 포함).
-- (2026-12-05 완료) 방향별 공격 방식의 대상 수·피해 배율·공속 배율 반영. `AttackModeSO.Radius`·`Angle`·`HitCount`·`HitInterval`은 제거했고, `Type`·`UseProjectile`은 연출용으로 남겼다.
+- (2026-12-05 완료) 방향별 공격 방식의 대상 수·피해 배율·공속 배율 반영. `AttackModeSO.Radius`·`Angle`·`HitCount`·`HitInterval`은 제거했고, `Type`은 연출용으로 남겼다. `UseProjectile`은 같은 날 투사체 공격에 쓰기 시작했다(위 "투사체 공격").
+- 투사체: 화살 이미지는 임시(`Art/Projectiles/Arrow.png`, 48×12px)이고 종류는 1종이다. 직업·무기별 투사체 모양(SO `Sprite`)은 필요해지면 추가한다. EditMode 737개 통과, **Play 모드 확인은 하지 않았다**(포물선 모양·비행 시간·1스테이지 클리어 시간).

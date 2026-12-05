@@ -413,4 +413,108 @@ public class BattleSystemTests
         Assert.AreEqual(100000f, battle.Enemies[1].Actor.HP, delta);
         Assert.AreEqual(100000f, battle.Enemies[2].Actor.HP, delta);
     }
+
+    //투사체 공격: 대상마다 한 발, 닿을 때 피해
+    private WeaponItemSO ProjectileBow(int maxTargets = 1)
+    {
+        UnitClassSO archer = TestSoFactory.UnitClass(attackRange: 50f, className: "궁수");
+        AttackModeSO mode = TestSoFactory.AttackMode("화살", maxTargets: maxTargets, useProjectile: true);
+        return TestSoFactory.Weapon(square2, archer, mode, mode, displayName: "활");
+    }
+
+    private ProjectileSystem AttachProjectiles()
+    {
+        ProjectileSystem projectiles = TestCreators.ProjectileSystem(created, out _);
+        SerializedObject battleSo = new(battle);
+        battleSo.FindProperty("projectileSystem").objectReferenceValue = projectiles;
+        battleSo.ApplyModifiedPropertiesWithoutUndo();
+        return projectiles;
+    }
+
+    [Test]
+    public void 투사체_공격은_닿기_전에는_피해가_없고_닿으면_피해가_들어간다()
+    {
+        Setup((ProjectileBow(), new Vector2Int(0, 0), 0));
+        ProjectileSystem projectiles = AttachProjectiles();
+        Assert.IsTrue(squad.Units[0].UsesProjectile);
+        battle.StartWave(wave);
+
+        battle.Tick(0.1f);
+
+        Assert.AreEqual(1, projectiles.ActiveCount);
+        Assert.AreEqual(20f, battle.Enemies[0].Actor.HP, delta);
+        Assert.AreEqual(0f, battle.WaveDamage, delta);
+
+        projectiles.Tick(0.2f);
+        Assert.AreEqual(20f, battle.Enemies[0].Actor.HP, delta);
+
+        projectiles.Tick(0.2f);
+        Assert.Less(battle.Enemies[0].Actor.HP, 20f);
+        Assert.Greater(battle.WaveDamage, 0f);
+        Assert.AreEqual(0, projectiles.ActiveCount);
+    }
+
+    [Test]
+    public void 투사체를_안_쓰는_공격은_투사체_시스템이_있어도_즉시_피해를_준다()
+    {
+        Setup((Bow(), new Vector2Int(0, 0), 0));
+        ProjectileSystem projectiles = AttachProjectiles();
+        battle.StartWave(wave);
+
+        battle.Tick(0.1f);
+
+        Assert.AreEqual(0, projectiles.ActiveCount);
+        Assert.Less(battle.Enemies[0].Actor.HP, 20f);
+    }
+
+    [Test]
+    public void 대상이_둘이면_투사체도_두_발_나가고_각각_피해를_준다()
+    {
+        Setup((ProjectileBow(2), new Vector2Int(0, 0), 0));
+        ProjectileSystem projectiles = AttachProjectiles();
+        battle.StartWave(wave);
+
+        battle.Tick(0.1f);
+        Assert.AreEqual(2, projectiles.ActiveCount);
+
+        projectiles.Tick(1f);
+        Assert.Less(battle.Enemies[0].Actor.HP, 20f);
+        Assert.Less(battle.Enemies[1].Actor.HP, 20f);
+        Assert.AreEqual(20f, battle.Enemies[2].Actor.HP, delta);
+    }
+
+    [Test]
+    public void 투사체가_닿기_전에_대상이_쓰러지면_피해가_없다()
+    {
+        Setup((ProjectileBow(), new Vector2Int(0, 0), 0));
+        ProjectileSystem projectiles = AttachProjectiles();
+        battle.StartWave(wave);
+        battle.Tick(0.1f);
+
+        battle.Enemies[0].Actor.TakeDamage(999f);
+        projectiles.Tick(1f);
+
+        Assert.AreEqual(0f, battle.WaveDamage, delta);
+        Assert.AreEqual(0, projectiles.ActiveCount);
+    }
+
+    [Test]
+    public void 전투가_멈추거나_웨이브를_다시_시작하면_날아가던_투사체가_사라진다()
+    {
+        Setup((ProjectileBow(), new Vector2Int(0, 0), 0));
+        ProjectileSystem projectiles = AttachProjectiles();
+        battle.StartWave(wave);
+        battle.Tick(0.1f);
+        Assert.AreEqual(1, projectiles.ActiveCount);
+
+        battle.Stop();
+        Assert.AreEqual(0, projectiles.ActiveCount);
+
+        battle.StartWave(wave);
+        battle.Tick(0.1f);
+        Assert.AreEqual(1, projectiles.ActiveCount);
+        battle.StartWave(wave);
+        Assert.AreEqual(0, projectiles.ActiveCount);
+        Assert.AreEqual(20f, battle.Enemies[0].Actor.HP, delta);
+    }
 }

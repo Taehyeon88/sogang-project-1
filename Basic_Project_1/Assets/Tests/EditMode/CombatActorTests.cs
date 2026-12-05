@@ -365,4 +365,22 @@ public class CombatActorTests
         unit.UpdateStats(stats, 1f, 3);
         Assert.AreEqual(3, unit.TargetCount);
     }
+
+    //투사체 공격: 공격 시작과 피해 적용을 나눠 쓴다
+    [Test]
+    public void TryBeginAttack은_피해_없이_공격_시작만_알리고_쿨다운을_건다()
+    {
+        CombatActor attacker = new(100f, 12f, 0f, 1f, 5f, 0f, 1f, 0f);
+        CombatActor target = new(50f, 0f, 2f, 0f, 0f, 0f, 1f, 3f);
+
+        Assert.IsTrue(attacker.TryBeginAttack(0.1f, target, out bool isCrit));
+        Assert.IsFalse(isCrit);
+        Assert.AreEqual(50f, target.HP, 0.001f);
+
+        Assert.IsFalse(attacker.TryBeginAttack(0.5f, target, out _));
+
+        CombatTickResult hit = attacker.HitExtra(target, 1, false);
+        Assert.IsTrue(hit.Attacked);
+        Assert.AreEqual(40f, target.HP, 0.001f);
+    }
 }

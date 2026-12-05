@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다(치명타 확률이 있으면 매 공격 굴림). 대상 수가 2 이상이면 같은 공격으로 추가 대상도 때린다(HitExtra). 배치 원 오프셋이 있으면 사거리 지점에서 dx만큼 옮긴 자리(정지 거리)까지 접근해 그 자리에서 공격한다. 화면과 무관하게 테스트할 수 있다.
+//전투 개체 한 명의 순수 상태. 한 줄(x축) 위에서 타깃에게 접근하고 사거리 안이면 공격 주기마다 공격한다(치명타 확률이 있으면 매 공격 굴림). 대상 수가 2 이상이면 같은 공격으로 추가 대상도 때린다(HitExtra). 투사체 공격은 공격 시작(TryBeginAttack)과 피해 적용(HitExtra)을 나눠 쓴다. 배치 원 오프셋이 있으면 사거리 지점에서 dx만큼 옮긴 자리(정지 거리)까지 접근해 그 자리에서 공격한다. 화면과 무관하게 테스트할 수 있다.
 public class CombatActor
 {
     public float X { get; private set; }
@@ -109,20 +109,29 @@ public class CombatActor
     //한 틱: 정지 거리 밖이면 접근하고, 정지 거리 안이며 쿨다운이 끝났으면 공격한다
     public CombatTickResult Tick(float dt, CombatActor target, int minDamage)
     {
-        if (!IsAlive || target == null || !target.IsAlive) return default;
+        if (!TryBeginAttack(dt, target, out bool isCrit)) return default;
+
+        return Strike(target, minDamage, isCrit);
+    }
+
+    //한 틱의 이동·쿨다운만 진행하고, 공격할 차례면 치명타를 굴려 true를 돌려준다(피해는 주지 않는다). 피해는 HitExtra로 따로 적용한다
+    public bool TryBeginAttack(float dt, CombatActor target, out bool isCrit)
+    {
+        isCrit = false;
+        if (!IsAlive || target == null || !target.IsAlive) return false;
 
         cooldown = Mathf.Max(0f, cooldown - dt);
         MoveToward(dt, target);
 
         bool inRange = Mathf.Abs(target.X - X) <= StopDistance + rangeTolerance;
-        if (!inRange || AttackSpeed <= 0f || cooldown > 0f) return default;
+        if (!inRange || AttackSpeed <= 0f || cooldown > 0f) return false;
 
-        bool isCrit = CritChance > 0f && random() * 100f < CritChance;
+        isCrit = CritChance > 0f && random() * 100f < CritChance;
         cooldown = 1f / AttackSpeed;
-        return Strike(target, minDamage, isCrit);
+        return true;
     }
 
-    //같은 공격으로 추가 대상을 때린다(거리·쿨다운과 무관). 치명타 여부는 그 공격의 첫 대상 결과를 그대로 넘긴다
+    //시작된 공격의 피해를 대상 하나에 적용한다(거리·쿨다운과 무관). 치명타 여부는 공격을 시작할 때 굴린 값을 그대로 넘긴다
     public CombatTickResult HitExtra(CombatActor target, int minDamage, bool isCrit)
     {
         if (!IsAlive || target == null || !target.IsAlive) return default;

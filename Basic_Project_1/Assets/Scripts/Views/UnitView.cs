@@ -10,6 +10,7 @@ public class UnitView : CombatantView
     public int BuffEffectPlayCount { get; private set; }
     public bool IsHighlighted => highlight != null && highlight.gameObject.activeSelf;
     public bool IsAttackBuffed { get; private set; }
+    public bool UsesProjectile { get; private set; }
 
     private const float glowSeconds = 0.5f;
     private const float glowGrow = 0.5f;
@@ -76,6 +77,7 @@ public class UnitView : CombatantView
         SourceWeaponId = -1;
         UnitClass = null;
         IsAttackBuffed = false;
+        UsesProjectile = false;
         GlowPlayCount = 0;
         BuffEffectPlayCount = 0;
     }
@@ -84,6 +86,12 @@ public class UnitView : CombatantView
     public void SetAttackBuffed(bool buffed)
     {
         IsAttackBuffed = buffed;
+    }
+
+    //지금 공격 방식이 투사체를 쏘는지(전투에서 발사 여부를 정한다)
+    public void SetUsesProjectile(bool usesProjectile)
+    {
+        UsesProjectile = usesProjectile;
     }
 
     //월드 좌표가 보이는 몸체 위인지(호버 판정)

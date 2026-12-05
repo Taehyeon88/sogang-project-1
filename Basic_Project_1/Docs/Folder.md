@@ -6,7 +6,7 @@
 Assets/
 ├─ Scripts/
 │  ├─ Systems/       # ~System (Singleton<T>) — InventorySystem, BattleSystem 등
-│  ├─ Creators/      # ~Creator (Singleton<T>) — View·UI 프리팹 생성·풀링. UnitCreator, DropCreator, DamageTextCreator, ToastCreator
+│  ├─ Creators/      # ~Creator (Singleton<T>) — View·UI 프리팹 생성·풀링. UnitCreator, DropCreator, DamageTextCreator, ProjectileCreator, ToastCreator
 │  ├─ Logic/         # 순수 C# (MonoBehaviour 무의존) — GridModel, SynergyResolver 등. 접미사 없음
 │  ├─ UI/            # ~UI — Canvas 하위 시각 UI
 │  ├─ Views/         # ~View — 월드의 게임 오브젝트 시각 요소 (UnitView, EnemyView 등)
@@ -18,7 +18,7 @@ Assets/
 ├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (Weapons·Relics·Supports — 아이템 종류별), Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/
-│  ├─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView
+│  ├─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView, ProjectileView
 │  └─ UI/            # Canvas 아래 창 프리팹(이름 = 컴포넌트명 ~UI) — BattleWindowUI, InventoryWindowUI, SquadPanelUI, TrayPanelUI, ItemPopupUI, ItemMenuUI, EnhanceWindowUI, ConfirmPopupUI, ToastUI, StageHudUI, StatsOverlayUI
 │     └─ Elements/   # 창이 여러 개 만들어 쓰는 반복 요소 — TraySlotUI, SquadRowUI, ToastMessageUI(ToastCreator가 풀링)
 ├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체 (PPU 100, 피벗 하단 중앙)
@@ -27,6 +27,7 @@ Assets/
 │  ├─ Relics/        # 유물타일.png(아트 원본 시트) → 모양별 석판 스프라이트 RelicShape_{가로}x{세로}_{줄별 칸 유무}.png(Tools/유물 석판 굽기로 생성·덮어쓰기, 인벤토리 1칸 = 96px = 48px 쿼터 2×2, 유물별 아이콘의 바탕)
 │  │  ├─ Icons/      # 유물별 아이콘 Relic~.png = 모양 석판 + RelicItemSO.Runes 합성(Tools/유물 석판 굽기로 생성, RelicItemSO.Icon이 참조)
 │  │  └─ Runes/      # 앵글로색슨 룬 28자 아트 팩(AngloSaxonRunes). Sprites/Glow/{White·Blue·Red} = 등급별 룬(일반·희귀·에픽), Sprite로 임포트
+│  ├─ Projectiles/   # 투사체 스프라이트(Arrow.png = 임시 화살, 오른쪽이 앞·피벗 중앙) — ProjectileView 프리팹이 참조
 │  └─ Placeholder/   # 프리팹 공용 흰 사각형(체력 바·강조·발광·피격 깜빡임)
 ├─ Audio/
 └─ Tests/            # Logic 단위 테스트 (EditMode)
@@ -36,7 +37,7 @@ Assets/
   - `--- SETUP ---`: Main Camera, Directional Light, Global Volume, EventSystem
   - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot·Growth·Gold·Stage), `Feedback`(Popup·Toast·Stats), `Debug`(Cheat) 하위 그룹
   - `--- INTERACTIONS ---`: 입력 담당 System(DragDrop·Highlight·Window)
-  - `--- CREATORS ---`: UnitCreator, DropCreator, DamageTextCreator, ToastCreator
+  - `--- CREATORS ---`: UnitCreator, DropCreator, DamageTextCreator, ProjectileCreator, ToastCreator
   - `--- VIEWS ---`: 런타임 스폰 부모 `Units`·`Enemies`·`Drops`·`DamageTexts`, 반납된(비활성) View 보관 `Pool`. 편집 시엔 비어 있음
   - `--- UI ---`: Canvas. 자식 창은 모두 `Prefabs/UI`의 프리팹 인스턴스이고, 시스템 참조만 씬 오버라이드로 연결한다. 반납된(비활성) 토스트 보관 `ToastPool`도 Canvas 아래에 둔다
 - `Canvas` 아래 `BattleWindow`(항상 표시), `InventoryWindow`(`GridPanel`·`PreviewInfoText` 포함, 시작 시 비활성), `SquadPanel`(시작 시 비활성). 카메라는 직교(크기 5.4)로 1920×1080 기준 1px = 0.01 단위.

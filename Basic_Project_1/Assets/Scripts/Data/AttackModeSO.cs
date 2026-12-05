@@ -14,6 +14,6 @@ public class AttackModeSO : ScriptableObject
     [Header("대상")]
     [field: SerializeField, Tooltip("한 번 공격에 앞에서부터 맞히는 적 수(1 = 단일, 0 이하도 1로 본다). 첫 대상이 사거리 안이면 나머지는 거리와 상관없이 함께 맞는다")] public int MaxTargets { get; private set; }
 
-    [Header("연출")]
-    [field: SerializeField, Tooltip("투사체 연출을 쓰는지. 아직 전투에서 쓰지 않는다")] public bool UseProjectile { get; private set; }
+    [Header("투사체")]
+    [field: SerializeField, Tooltip("투사체(화살)를 쏘는 공격인지. 켜면 대상마다 투사체가 포물선으로 날아가고 피해는 닿을 때 들어간다")] public bool UseProjectile { get; private set; }
 }

@@ -76,6 +76,7 @@
 | `UnitCreator` | `UnitView`·`EnemyView` 프리팹을 `ObjectPool<T>`에서 꺼내(`GetUnit/GetEnemy`) 활성 루트(`VIEWS/Units`·`Enemies`)에 두고, 반납(`ReleaseUnit/ReleaseEnemy`) 시 `ResetForReuse` 후 비활성으로 `VIEWS/Pool`에 보관 | `SquadSystem`(유닛 스폰·제거), `BattleSystem`(웨이브 적 생성·정리) |
 | `DropCreator` | `DropView` 프리팹을 같은 방식으로 관리(`GetDrop/ReleaseDrop`, 활성 루트 `VIEWS/Drops`) | `LootSystem` |
 | `ToastCreator` | `ToastMessageUI` 프리팹을 `GetToast(부모)`로 꺼내 `ToastUI` 아래에 붙이고, `ReleaseToast`로 받으면 꺼서 `Canvas/ToastPool`에 보관 | `ToastUI` |
+| `ProjectileCreator` | `ProjectileView` 프리팹을 `ObjectPool<T>`에서 꺼내(`GetProjectile`) 활성 루트(`VIEWS/Projectiles`)에 두고, 반납(`ReleaseProjectile`) 시 `ResetForReuse` 후 비활성으로 `VIEWS/Pool`에 보관 | `ProjectileSystem` |
 | `DamageTextCreator` | `DamageTextView` 프리팹을 `Show(위치, 숫자, 색)`으로 띄우고, 연출이 끝나면 스스로 `VIEWS/Pool`에 반납(활성 루트 `VIEWS/DamageTexts`) | `BattleSystem`(피격 시) |
 
 흐름: System이 `Get~()` 요청 → Creator가 풀에서 꺼내거나 새로 생성 → View 반환 → System이 `Initialize(...)`. 제거는 `Destroy` 대신 `Release~()`.
@@ -84,7 +85,7 @@ View 프리팹(`Assets/Prefabs/Views/`)은 **종류당 1개 공용**이고 자�
 
 ### 2-4. Presentation
 - **`~UI`**: `BattleWindowUI`, `StageHudUI`(스테이지·웨이브·남은 시간, 이전/다음), `GoldUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
-- **`~View`**: `UnitView`, `EnemyView`, `ArrowView` 등 투사체 View, `DropView`, `DamageTextView`
+- **`~View`**: `UnitView`, `EnemyView`, `ProjectileView`(투사체), `DropView`, `DamageTextView`
 
 ## 3. 참조 관계
 
@@ -125,6 +126,8 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `StageHudUI` | `StageSystem` | `GoPrevious / GoNext` | 버튼 입력 전달 |
 | `InventorySystem`, `DragDropSystem` | Logic (`LayoutCalculator` 등) | 계산 함수 호출 | Logic은 아래 계층 |
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
+| `BattleSystem` | `ProjectileSystem` | `Launch(from, to, onArrived) / Clear()` | 투사체 공격의 발사 요청. 닿으면 콜백에서 피해를 적용한다. 웨이브가 끝나면 날아가던 투사체 정리. 참조는 `[SerializeField]` |
+| `ProjectileSystem` | `ProjectileCreator` | `GetProjectile / ReleaseProjectile` | 투사체 View 생성·반납 요청 |
 | `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청(피격 깜빡임은 `EnemyView.PlayHitFlash`) |
 | `LootSystem` | `DropCreator` | `GetDrop / ReleaseDrop` | 위와 같음 |
 | `ToastUI` | `ToastCreator` | `GetToast(부모) / ReleaseToast` | 토스트 꺼내기·수명이 끝난 토스트 반납(최대 개수 초과 시 가장 오래된 것부터). 참조는 `[SerializeField]` |

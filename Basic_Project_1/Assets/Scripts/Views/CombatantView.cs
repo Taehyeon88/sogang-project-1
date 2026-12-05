@@ -9,6 +9,8 @@ public abstract class CombatantView : MonoBehaviour
     public float HpFillRatio => hpFill != null ? hpFill.localScale.x / hpBarWidth : 0f;
     public bool IsVisible => visualRoot != null && visualRoot.gameObject.activeSelf;
     public Sprite BodySprite => body != null ? body.sprite : null;
+    //몸통 한가운데 월드 좌표(투사체가 나가고 닿는 지점)
+    public Vector3 BodyCenter => transform.position + Vector3.up * (BodySize.y * 0.5f);
     //피해 숫자가 뜨는 머리 위 월드 좌표
     public Vector3 DamageTextPosition => transform.position + Vector3.up * (BodySize.y + hpBarGap + nameGap + damageTextGap);
 

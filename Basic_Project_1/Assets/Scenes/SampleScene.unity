@@ -730,6 +730,7 @@ Transform:
   - {fileID: 1342237062}
   - {fileID: 1612928389}
   - {fileID: 807971884}
+  - {fileID: 1438259816}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &490531605
@@ -779,6 +780,7 @@ MonoBehaviour:
   squad: {fileID: 2137671804}
   unitCreator: {fileID: 2112371282}
   damageTextCreator: {fileID: 1612928390}
+  projectileSystem: {fileID: 1854569819}
   enemyStartX: 4.5
 --- !u!1 &569596708
 GameObject:
@@ -1275,6 +1277,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1583003964}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &894077278
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 894077279}
+  m_Layer: 0
+  m_Name: Projectiles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &894077279
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894077278}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792321438}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &917684285
 GameObject:
   m_ObjectHideFlags: 0
@@ -1307,6 +1340,7 @@ Transform:
   - {fileID: 627000963}
   - {fileID: 2137671803}
   - {fileID: 490531606}
+  - {fileID: 1854569820}
   - {fileID: 748153788}
   - {fileID: 1410707877}
   - {fileID: 431546513}
@@ -1782,6 +1816,53 @@ Transform:
   - {fileID: 1365973110}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1438259815
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1438259816}
+  - component: {fileID: 1438259817}
+  m_Layer: 0
+  m_Name: ProjectileCreator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1438259816
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1438259815}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457861567}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1438259817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1438259815}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f98f1db0a17687a489bbad567470b0a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::ProjectileCreator
+  projectilePrefab: {fileID: 9144832025280633364, guid: c74acfeb1b2a677489034b194ca35da6, type: 3}
+  projectileRoot: {fileID: 894077279}
+  poolRoot: {fileID: 160407613}
 --- !u!114 &1539001987 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8664262001397659525, guid: 310e0c4c6ad70d64bae88629e8a86d51, type: 3}
@@ -2067,6 +2148,7 @@ Transform:
   - {fileID: 1926451223}
   - {fileID: 160407613}
   - {fileID: 948199939}
+  - {fileID: 894077279}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1828166726
@@ -2129,6 +2211,52 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 1927829553180826253, guid: 387cbad8340d64148b0e4a6c8b175ecb, type: 3}
   m_PrefabInstance: {fileID: 4054105356071834605}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1854569818
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1854569820}
+  - component: {fileID: 1854569819}
+  m_Layer: 0
+  m_Name: ProjectileSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1854569819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1854569818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5589ea549137e0e4692d216ea606d5c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::ProjectileSystem
+  projectileCreator: {fileID: 1438259817}
+  arcHeight: 1
+--- !u!4 &1854569820
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1854569818}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 917684286}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!224 &1877816052 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3825044388623233542, guid: b8dab72fc52999a47ab0d6714c8356de, type: 3}

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 새 유닛은 사거리 지점 중심 원 안의 자리(같은 직업끼리 최소 거리)를 받는다. 바뀐 유닛은 발광시키고, 호버 강조·빙고 완성 버프 효과를 유닛에 전달하며, 공격력 버프 여부를 유닛에 기록한다.
+//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 새 유닛은 사거리 지점 중심 원 안의 자리(같은 직업끼리 최소 거리)를 받는다. 바뀐 유닛은 발광시키고, 호버 강조·빙고 완성 버프 효과를 유닛에 전달하며, 공격력 버프 여부와 투사체 사용 여부를 유닛에 기록한다.
 public class SquadSystem : Singleton<SquadSystem>
 {
     public IReadOnlyList<UnitView> Units => units;
@@ -103,9 +103,10 @@ public class SquadSystem : Singleton<SquadSystem>
     {
         foreach (SquadUpdate update in updates)
         {
+            UnitView view = viewByActor[update.Member.Actor];
+            view.SetUsesProjectile(UsesProjectile(update.Synergy));
             if (!update.StatsChanged) continue;
 
-            UnitView view = viewByActor[update.Member.Actor];
             view.Actor.UpdateStats(update.Synergy.FinalStats, update.Synergy.DamageMultiplier, update.Synergy.TargetCount);
             view.SetAttackBuffed(IsAttackBuffed(update.Synergy));
             view.Refresh();
@@ -133,11 +134,17 @@ public class SquadSystem : Singleton<SquadSystem>
                 UnitView view = unitCreator.GetUnit();
                 view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);
                 view.SetAttackBuffed(IsAttackBuffed(spawn.Synergy));
+                view.SetUsesProjectile(UsesProjectile(spawn.Synergy));
                 view.SetHighlighted(highlightedWeaponId >= 0 && view.SourceWeaponId == highlightedWeaponId);
                 units.Add(view);
                 view.PlayChangeGlow();
             }
         }
+    }
+
+    private static bool UsesProjectile(WeaponSynergy synergy)
+    {
+        return synergy.AttackMode != null && synergy.AttackMode.UseProjectile;
     }
 
     //사거리 지점 중심 원 안에서 자리를 뽑는다. 같은 직업 유닛과는 최소 거리를 띄우고, 정지 거리가 최소 정지 거리 아래로 내려가지 않게 dx를 제한한다
