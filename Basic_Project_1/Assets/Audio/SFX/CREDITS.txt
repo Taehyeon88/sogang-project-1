@@ -1,0 +1,33 @@
+Inventory SFX - made with Lumina SFX (https://github.com/LuminaBench/lumina-sfx)
+
+[Inventory_{Metal/Stone/Wood}_{PickUp/Drop} 및 Variations]
+- "Metal Hit Clang" by dslrguide - https://freesound.org/people/dslrguide/sounds/321481/
+- "WOODImpt_Large Axe Chopping Small Log_HvD_OwSFX" by Hano_van_Dalen - https://freesound.org/people/Hano_van_Dalen/sounds/767326/
+- "Foley_Rocks_Stones_Impacts_Mono.wav" by Nox_Sound - https://freesound.org/people/Nox_Sound/sounds/567701/
+
+[Inventory_Toggle]
+  - Leather by Vendarro (CC0-1.0) https://freesound.org/people/Vendarro/sounds/399540/
+  - 2 SEAT BELT CLICKS.wav by metrostock99 (CC0-1.0) https://freesound.org/people/metrostock99/sounds/345064/
+[Inventory_Invalid]
+  - Tapedeck open and closing by stecman (CC0-1.0) https://freesound.org/people/stecman/sounds/376059/
+  - SWITCH BUTTON PRESSING.wav by EricsSoundschmiede (CC0-1.0) https://freesound.org/people/EricsSoundschmiede/sounds/457411/
+  - Normal click by Breviceps (CC0-1.0) https://freesound.org/people/Breviceps/sounds/448086/
+[Inventory_Rotate]
+  - Light Switch ON / OFF by FillSoko (CC0-1.0) https://freesound.org/people/FillSoko/sounds/257958/
+[UI_Click]
+  - Light Switch ON / OFF by FillSoko (CC0-1.0) https://freesound.org/people/FillSoko/sounds/257958/
+[Inventory_Bingo]
+  - synthesized (custom recipe, no recordings)
+[Enhance_Charge]
+  - synthesized (custom recipe, no recordings)
+[Inventory_Store]
+  - Dropping bag of veggies onto floor repeatedly.wav by DSCreative (CC0-1.0) https://freesound.org/people/DSCreative/sounds/436495/
+  - piece_of_wood_thrown_or_dropped.wav by vibe_crc (CC0-1.0) https://freesound.org/people/vibe_crc/sounds/59319/
+[Enhance_Success]
+  - synthesized (custom recipe, no recordings)
+[Enhance_Fail]
+  - synthesized (custom recipe, no recordings)
+[Gold_Sell]
+  - 사용자 제공 파일 (원래 이름 coin_misc.wav)
+
+Source recordings are CC0-1.0. Sound license: commercial game use allowed without audio attribution; redistribution as a competing sound library is restricted. See the Lumina SFX LICENSE.
