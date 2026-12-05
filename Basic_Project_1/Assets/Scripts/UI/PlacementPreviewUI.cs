@@ -333,7 +333,6 @@ public class PlacementPreviewUI : MonoBehaviour
             case PlaceCheckType.OUT_OF_BOUNDS: return "격자 밖";
             case PlaceCheckType.OVERLAP: return "아이템 여러 개와 겹침";
             case PlaceCheckType.REPLACE: return "창고가 가득 참";
-            case PlaceCheckType.RULE_BLOCKED: return "유물 배치 조건 불충족";
             default: return string.Empty;
         }
     }

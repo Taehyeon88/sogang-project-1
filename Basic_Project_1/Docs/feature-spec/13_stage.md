@@ -15,7 +15,7 @@
 
 - `WaveSpec`(인라인 `[Serializable]`) = `Enemy`(외형·이름), `Count`, `MaxHP`(마리당), `Defense`. 체력·방어력은 스테이지×웨이브마다 달라 적 SO가 아니라 웨이브에 둔다(기획서 5-1 표 그대로).
   - 2026-12-05 기획 갱신 값(일반 방어력 / 보스 방어력 / 1웨이브 / 2웨이브 / 보스 체력): 1스테이지 0 / 20 / 2,500 / 2,800 / 4,750 · 2스테이지 20 / 65 / 7,150 / 7,950 / 10,200 · 3스테이지 35 / 100 / 12,850 / 14,300 / 18,150 · 4스테이지 40 / 110 / 16,900 / 18,750 / 23,900 · 5스테이지 45 / 130 / 22,750 / 25,300 / 32,450 (`StageAssetTests`로 고정).
-- `EnemyDataSO`는 `Tier`·`DisplayName`·`Sprite`만 남겼다. `MaxHP`·`Defense`는 `WaveSpec`으로, `DropTable`은 `StageSO`로 옮겼다. `ScarecrowElite`는 기획서에 쓰이는 곳이 없어 남겨만 둔다.
+- `EnemyDataSO`는 `Tier`·`DisplayName`·`Sprite`만 남겼다. `MaxHP`·`Defense`는 `WaveSpec`으로, `DropTable`은 `StageSO`로 옮겼다. `ScarecrowElite`는 기획서에 쓰이는 곳이 없어 2026-12-05에 에셋을 삭제했다(`EnemyTierType.ELITE`는 유지).
 - 기존 `WaveDataSO`와 `Waves/TestWave`·`BossWave`, `Drops/DropElite`·`DropBoss`는 삭제했다(`DropNormal`은 `DropGen2`로 이름을 바꿨다).
 - `GenerationSO.StageMin/StageMax`는 `StageSO.DropGeneration`과 같은 사실을 두 곳에서 말해 삭제했다(스테이지 ↔ 세대는 `StageSO`만 기준).
 - `GameBalanceSO`: `WaveTimeLimit` 30, `SpawnSpacing` 1.2(`WaveDataSO`에서 이동), `MinDamage` **10**(기획 피해 공식. 2026-12-05 기획 갱신으로 50 → 10).

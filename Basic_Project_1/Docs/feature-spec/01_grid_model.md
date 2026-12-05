@@ -19,12 +19,11 @@
 | 순서 | 조건 | 결과 |
 |---|---|---|
 | 1 | 점유 셀 중 격자 밖이 있음 | `OUT_OF_BOUNDS` |
-| 2 | `data`가 회전 불가 유물이고 회전이 0이 아님 (F18) | `RULE_BLOCKED` |
-| 3 | 서로 다른 아이템 2개 이상과 겹침 | `OVERLAP` |
-| 4 | 정확히 아이템 1개와 겹침 | `REPLACE` (겹친 아이템 반환) |
-| 5 | 전부 빈칸 | `VALID` |
+| 2 | 서로 다른 아이템 2개 이상과 겹침 | `OVERLAP` |
+| 3 | 정확히 아이템 1개와 겹침 | `REPLACE` (겹친 아이템 반환) |
+| 4 | 전부 빈칸 | `VALID` |
 
-- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`. 둘 다 같은 선택 인자 `data`를 받는다. `Place`/`Replace`는 `item.Data`를 넘긴다. `data`가 없으면 회전 불가를 보지 않는다. 유물의 다른 조건(맨 아래 줄·벽·고립)은 배치를 막지 않는다([05장](05_synergy.md)).
+- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`. 유물의 조건(회전 불가·맨 아래 줄·벽·고립)은 배치를 막지 않는다([05장](05_synergy.md)). 2026-12-05에 `RULE_BLOCKED` 판정과 선택 인자 `data`를 제거했다.
 - 대기 슬롯이 가득 찬 경우의 교체 불가는 `InventorySystem`이 판단한다. `GridModel`은 대기 슬롯을 모른다.
 - 드래그 중 원래 자리를 비워 두는 처리는 `Clone()` 후 `Remove`한 복제본으로 판정한다.
 

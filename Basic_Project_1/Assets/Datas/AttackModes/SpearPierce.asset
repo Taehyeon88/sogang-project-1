@@ -17,8 +17,4 @@ MonoBehaviour:
   <DamageMultiplier>k__BackingField: 0.7
   <AttackSpeedMultiplier>k__BackingField: 1
   <MaxTargets>k__BackingField: 2
-  <Radius>k__BackingField: 0
-  <Angle>k__BackingField: 0
-  <HitCount>k__BackingField: 1
-  <HitInterval>k__BackingField: 0
   <UseProjectile>k__BackingField: 0

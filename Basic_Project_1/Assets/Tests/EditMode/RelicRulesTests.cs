@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-//F18 유물 조건 검증. 회전 불가(배치 차단), 어겨도 배치는 되고 표식만 꺼지는 조건(맨 아래 줄·벽 필수·벽 금지·주변 8칸 고립), 빙고 제외, 고정 등급, ±2·±3 표식을 확인한다.
+//F18 유물 조건 검증. 어겨도 배치는 되고 표식만 꺼지는 조건(회전 불가·맨 아래 줄·벽 필수·벽 금지·주변 8칸 고립), 빙고 제외, 고정 등급, ±2·±3 표식을 확인한다.
 public class RelicRulesTests
 {
     private const int maxUnits = 4;
@@ -39,17 +39,19 @@ public class RelicRulesTests
         return SynergyResolver.Resolve(grid, maxUnits).Get(weaponId).Headcount;
     }
 
-    //배치 조건
+    //회전·위치 조건
     [Test]
-    public void 회전_불가_유물은_회전_0에서만_놓인다()
+    public void 회전_불가_유물은_회전해도_놓이지만_표식이_무효다()
     {
         GridModel grid = NewGrid();
         RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
         ItemShape shape = new(relic.ShapeCells);
+        PlacedItem upright = new(1, shape, new Vector2Int(3, 3), 0, new ItemInstance(1, relic));
+        PlacedItem rotated = new(2, shape, new Vector2Int(3, 3), 1, new ItemInstance(2, relic));
 
-        Assert.AreEqual(PlaceCheckType.VALID, grid.Check(shape, new Vector2Int(3, 3), 0, relic).Type);
-        Assert.AreEqual(PlaceCheckType.RULE_BLOCKED, grid.Check(shape, new Vector2Int(3, 3), 1, relic).Type);
-        Assert.AreEqual(PlaceCheckType.VALID, grid.Check(shape, new Vector2Int(3, 3), 1).Type, "data 없이는 조건을 보지 않는다");
+        Assert.AreEqual(PlaceCheckType.VALID, grid.Check(shape, new Vector2Int(3, 3), 1).Type);
+        Assert.IsTrue(RelicRules.IsActive(grid, upright));
+        Assert.IsFalse(RelicRules.IsActive(grid, rotated));
     }
 
     [Test]
@@ -71,17 +73,7 @@ public class RelicRulesTests
     }
 
     [Test]
-    public void 격자_밖은_회전_불가보다_먼저_판정한다()
-    {
-        GridModel grid = NewGrid();
-        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
-        ItemShape shape = new(relic.ShapeCells);
-
-        Assert.AreEqual(PlaceCheckType.OUT_OF_BOUNDS, grid.Check(shape, new Vector2Int(8, 3), 1, relic).Type);
-    }
-
-    [Test]
-    public void 회전_불가_유물은_드래그_중_회전하지_않는다()
+    public void 회전_불가_유물도_드래그_중_회전한다()
     {
         GridModel grid = NewGrid();
         RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
@@ -92,7 +84,7 @@ public class RelicRulesTests
 
         session.Rotate();
 
-        Assert.AreEqual(0, session.Rotation);
+        Assert.AreEqual(1, session.Rotation);
     }
 
     //발동 조건

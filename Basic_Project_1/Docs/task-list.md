@@ -26,7 +26,7 @@
 | F15 | 아이템 세대·등급 | `ItemInstance`/`ItemSpec`, `GenerationSO`, `RarityTableSO`, 등급 추가 줄·치명타, `GrowthSystem`·레벨, 팝업 개편 | F12 | 12 | 2세대 역전 표 재현, 등급 줄 수 0/1/2, 웨이브마다 경험치, 격자↔대기 개체 유지 | (구현됨: 에셋·씬 연결은 사용자, 스테이지 시스템은 범위 밖) |
 | F16 | 스테이지·웨이브 보상 | `StageSO`·`WaveSpec`, `StageSystem`, `GoldSystem`, `BattleSystem.StartWave`·`FAILED`, `LootSystem.DropWave`·오르는 확률, `StageHudUI`·`GoldUI`, 스테이지 에셋 5개 | F15 | 13 | 3웨이브 판 클리어·반복, 30초 실패·재시도, 웨이브마다 골드·경험치·드랍 1회 | (구현됨: 2026-12-05 기획 갱신 수치 반영. Play 모드 클리어 시간 실측 필요) |
 | F17 | 강화·판매 | `EnhanceRuleSO`, `GenerationSO` 비용·판매가, `EnhanceCalculator`, `EnhanceSystem`, `ItemMenuSystem`(우클릭 메뉴, 팝업 고정 대체), `EnhanceWindowUI`·`ItemMenuUI`, 드래그로 강화 칸 지정, `+N` 표시 | F16 | 14 | 강화 성공·실패 모두 골드·재료 소모, 성공 시 공격력 +3.3%/단계, 판매로 골드 획득 | (구현됨) |
-| F18 | 유물 확장 | `RelicItemSO` 고정 등급·룬 슬롯·조건, `RelicRules`, `PlaceCheckType.RULE_BLOCKED`, 빙고 제외, 시안 15종 에셋, 팝업 조건 줄 | F17 | 05 | 회전 불가 배치 차단, 맨 아래 줄·벽·고립 조건을 어기면 표식 무효(배치는 허용), 빙고 제외 줄 미완성, 유물 등급색 | (구현됨: 룬 스프라이트는 아트 교체 대기) |
+| F18 | 유물 확장 | `RelicItemSO` 고정 등급·룬 슬롯·조건, `RelicRules`, 빙고 제외, 시안 15종 에셋, 팝업 조건 줄 | F17 | 05 | 회전 불가·맨 아래 줄·벽·고립 조건을 어기면 표식 무효(배치는 허용), 빙고 제외 줄 미완성, 유물 등급색 | (구현됨: 룬 스프라이트는 아트 교체 대기) |
 | F14 | 확장 | 방향별 공격 방식(대상 수·피해 배율·공속 배율, 다중 타격), 자동 배치 점수제 | F11 | 05, 08 | 광역 공격이 여러 마리를 함께 때림 | (일부 구현됨: 방향별 공격 방식은 2026-12-05 기획 갱신으로 구현. 자동 배치 점수제는 보류) |
 
 ## 권장 진행 순서

@@ -25,10 +25,9 @@ public class DropAssetTests
     }
 
     [Test]
-    public void 일반_정예_보스_허수아비의_등급이_맞다()
+    public void 일반_보스_허수아비의_등급이_맞다()
     {
         Assert.AreEqual(EnemyTierType.NORMAL, Load<EnemyDataSO>("Enemies/Scarecrow.asset").Tier);
-        Assert.AreEqual(EnemyTierType.ELITE, Load<EnemyDataSO>("Enemies/ScarecrowElite.asset").Tier);
         Assert.AreEqual(EnemyTierType.BOSS, Load<EnemyDataSO>("Enemies/ScarecrowBoss.asset").Tier);
     }
 

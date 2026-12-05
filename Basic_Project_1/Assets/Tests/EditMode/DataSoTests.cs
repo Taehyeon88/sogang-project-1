@@ -190,7 +190,7 @@ public class DataSoTests
         string[] paths =
         {
             "Units/Archer.asset", "Units/Swordsman.asset", "Units/Spearman.asset", "Units/Berserker.asset", "Units/Sawyer.asset",
-            "Enemies/Scarecrow.asset", "Enemies/ScarecrowElite.asset", "Enemies/ScarecrowBoss.asset"
+            "Enemies/Scarecrow.asset", "Enemies/ScarecrowBoss.asset"
         };
         foreach (string path in paths)
         {

@@ -95,7 +95,7 @@ public class InventorySystem : Singleton<InventorySystem>
         PlacedItem removed = grid.Remove(instanceId);
         if (removed == null) return false;
 
-        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation, removed.Data);
+        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation);
         if (check.Type != PlaceCheckType.VALID)
         {
             grid.Place(removed);
@@ -118,7 +118,7 @@ public class InventorySystem : Singleton<InventorySystem>
         PlacedItem removed = grid.Remove(instanceId);
         if (removed == null) return false;
 
-        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation, removed.Data);
+        PlaceCheckResult check = grid.Check(removed.Shape, position, rotation);
         if (check.Type != PlaceCheckType.REPLACE || check.Overlapped.Data == null)
         {
             grid.Place(removed);
@@ -140,7 +140,7 @@ public class InventorySystem : Singleton<InventorySystem>
         if (item == null || item.Data.ShapeCells.Count == 0) return false;
 
         ItemShape shape = new(item.Data.ShapeCells);
-        PlaceCheckResult check = grid.Check(shape, position, rotation, item.Data);
+        PlaceCheckResult check = grid.Check(shape, position, rotation);
         if (check.Type == PlaceCheckType.VALID)
         {
             tray.Remove(slotIndex);

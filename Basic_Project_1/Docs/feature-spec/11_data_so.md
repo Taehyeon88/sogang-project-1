@@ -26,7 +26,7 @@
 - 기획서의 `dps`는 SO에서 제외한다(SO는 데이터만). 필요하면 Logic에서 `Attack × AttackSpeed`로 계산한다.
 
 ### AttackModeSO (공격 방식)
-`DisplayName`, `Type`, `DamageMultiplier`, `AttackSpeedMultiplier`(기본 1), `MaxTargets`(한 번에 맞히는 적 수, 1 = 단일, 0 이하도 1), `Radius`, `Angle`, `HitCount`, `HitInterval`, `UseProjectile`. 전투는 `DamageMultiplier`·`AttackSpeedMultiplier`·`MaxTargets`만 쓴다.
+`DisplayName`, `Type`, `DamageMultiplier`, `AttackSpeedMultiplier`(기본 1), `MaxTargets`(한 번에 맞히는 적 수, 1 = 단일, 0 이하도 1), `UseProjectile`. 전투는 `DamageMultiplier`·`AttackSpeedMultiplier`·`MaxTargets`만 쓰고 `Type`·`UseProjectile`은 연출용이다. `Radius`·`Angle`·`HitCount`·`HitInterval`은 2026-12-05에 제거했다(기획 「아이템 설계」 6장: 형태 구분 없음).
 
 ### ItemDataSO (추상, 공통)
 `Id`, `DisplayName`, `Description`, `Icon`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준). F15에서 `Rarity`(→ 개체 `ItemInstance.Rarity`)와 `TintColor`(→ 등급 색 `RarityTableSO`)를 제거했다.
