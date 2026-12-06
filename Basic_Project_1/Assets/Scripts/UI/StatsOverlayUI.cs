@@ -66,7 +66,8 @@ public class StatsOverlayUI : MonoBehaviour
 
         bool inWave = battle != null && battle.WaveIndex > 0 && battle.State == WaveStateType.ENGAGE;
         builder.Append(inWave
-            ? WaveStatsFormatter.FormatLive(battle.WaveIndex, battle.WaveElapsed, battle.WaveDamage)
+            ? WaveStatsFormatter.FormatLive(stats != null ? stats.CurrentStageNumber : 0, stats != null ? stats.CurrentStageWave : 0,
+                battle.WaveIndex, battle.WaveElapsed, battle.WaveDamage)
             : WaveStatsFormatter.FormatWaiting());
 
         IReadOnlyList<WaveRecord> records = stats != null ? stats.Records : null;

@@ -7,7 +7,7 @@ public class BattleSystem : Singleton<BattleSystem>
 {
     public event Action<int> OnWaveStarted;
     public event Action<WaveResult> OnWaveCleared;
-    public event Action<int> OnWaveFailed;
+    public event Action<WaveResult> OnWaveFailed;
     public event Action<EnemyView> OnEnemyKilled;
     public event Action<float> OnUnitDamaged;
     public WaveStateType State { get; private set; }
@@ -86,7 +86,7 @@ public class BattleSystem : Singleton<BattleSystem>
         RefreshViews(units);
 
         if (AllEnemiesDead()) ClearWave(units.Count);
-        else if (elapsed >= TimeLimit) FailWave();
+        else if (elapsed >= TimeLimit) FailWave(units.Count);
     }
 
     //Privates
@@ -114,6 +114,7 @@ public class BattleSystem : Singleton<BattleSystem>
         if (targets.Count == 0) return;
 
         if (!actor.TryBeginAttack(dt, targets[0], out bool isCrit)) return;
+        unit.PlayAttack();
 
         bool buffed = unit.IsAttackBuffed;
         bool useProjectile = projectileSystem != null && unit.UsesProjectile;
@@ -147,7 +148,7 @@ public class BattleSystem : Singleton<BattleSystem>
         EnemyView enemyView = enemyByActor[target];
         enemyView.PlayHitFlash();
         damageTextCreator.Show(enemyView.DamageTextPosition, Mathf.RoundToInt(result.Damage),
-            CombatantView.GetDamageColor(buffed));
+            CombatantView.GetDamageColor(buffed, result.IsCrit), result.IsCrit);
         if (!result.TargetKilled) return;
 
         LastKillPosition = enemyView.transform.position;
@@ -173,12 +174,15 @@ public class BattleSystem : Singleton<BattleSystem>
         OnWaveCleared?.Invoke(result);
     }
 
-    private void FailWave()
+    private void FailWave(int unitCount)
     {
         State = WaveStateType.FAILED;
         ClearProjectiles();
+
+        //구독자(StageSystem)가 곧바로 새 웨이브를 시작해 값이 초기화되므로 결과를 담아 보낸다
+        WaveResult result = new(WaveIndex, waveDamage, elapsed, unitCount);
         Debug.Log($"[Battle] 웨이브 {WaveIndex} 실패 — 제한 시간 {TimeLimit:F0}초 초과");
-        OnWaveFailed?.Invoke(WaveIndex);
+        OnWaveFailed?.Invoke(result);
     }
 
     private void RefreshViews(IReadOnlyList<UnitView> units)

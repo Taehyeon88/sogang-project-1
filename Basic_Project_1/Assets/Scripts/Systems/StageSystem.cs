@@ -166,7 +166,7 @@ public class StageSystem : Singleton<StageSystem>
     }
 
     //판 실패: 이미 받은 보상은 남기고 같은 스테이지를 첫 웨이브부터 다시 돈다
-    private void OnWaveFailed(int waveIndex)
+    private void OnWaveFailed(WaveResult result)
     {
         if (State != WaveStateType.ENGAGE) return;
 

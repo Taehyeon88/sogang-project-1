@@ -21,7 +21,7 @@
 - **유닛 공급(F08에서 교체됨)**: 유닛은 `SquadSystem`이 소유하고 레이아웃이 바뀔 때마다 즉시 맞춘다([07_squad_unit.md](07_squad_unit.md)). `BattleSystem`은 `SquadSystem.Units`를 읽고 웨이브 시작 시 `squad.ResetUnits()`만 호출한다. (F07 시점에는 웨이브 시작 때마다 스냅샷으로 유닛을 새로 만들었다.)
 - **웨이브 흐름 (F16에서 변경)**: `BattleSystem`은 `StageSystem`이 `StartWave(WaveSpec)`로 요청한 웨이브 하나만 싸운다. 적 전멸 → `NEXT` + `OnWaveCleared`, 제한 시간(`GameBalanceSO.WaveTimeLimit` 30초) 초과 → `FAILED` + `OnWaveFailed`. 다음 웨이브·회수 대기·스테이지 진행은 [13_stage.md](13_stage.md). 아래는 F16 이전 흐름: `ENGAGE`(전투) → 적 전멸 → 로그·이벤트 → `COLLECT`(드랍 회수, F11) → `NEXT`(`GameBalanceSO.WaveDelay` 대기) → 다음 웨이브(유닛 재구성, 체력·위치 초기화). `BattleSystem.loot`가 비어 있으면 `COLLECT`를 건너뛴다. 새 웨이브 시작 시 `OnWaveStarted(int)` 발행. `SPAWN`/`CLEAR`는 즉시 지나가는 순간이라 상태로 만들지 않았다.
 - **집계**: 총 피해량 = 실제로 깎인 체력의 합(초과 피해 제외), 처치 시간 = 웨이브 시작~전멸(scaled time). 로그: `[Battle] 웨이브 n 클리어 — 총 피해량 …, 처치 시간 …초, 유닛 …명`.
-- **버프 받은 피해 숫자(F12)**: 시너지로 공격력이 기본보다 오른 유닛(`UnitView.IsAttackBuffed`)이 낸 피해 숫자는 기본 노랑과 다른 주황으로 표시한다(`ShowDamage(damage, buffed)`, 색은 `CombatantView.GetDamageColor`). 자세한 내용은 [10_popup_highlight.md](10_popup_highlight.md).
+- **버프 받은 피해 숫자(F12)**: 시너지로 공격력이 기본보다 오른 유닛(`UnitView.IsAttackBuffed`)이 낸 피해 숫자는 기본 노랑과 다른 주황으로 표시한다(`ShowDamage(damage, buffed)`, 색은 `CombatantView.GetDamageColor`). 치명타 피해 숫자는 빨강이며 버프 색보다 우선하고, 굵은 글씨에 어두운 외곽선(8방향 복제 텍스트, `DamageTextView.outlineWidth`)을 두른다(2026-12-06). 자세한 내용은 [10_popup_highlight.md](10_popup_highlight.md).
 - 시간은 scaled time이다. 인벤토리 창을 열어도 전투는 멈추지 않는다.
 - 유닛이 없거나 적이 없으면 웨이브는 끝나지 않는다. 유닛이 0명이던 웨이브도 배치 변경으로 유닛이 생기면 그때부터 진행된다(F08).
 
@@ -36,12 +36,12 @@
 | `ProjectileSystem` | `Systems/` | `Launch(from, to, onArrived)`로 투사체를 포물선으로 날리고, 닿으면 풀에 반납한 뒤 콜백을 부른다. `Clear()`는 콜백 없이 모두 반납. 피해 계산은 하지 않는다. 포물선 높이는 `arcHeight`(`[SerializeField]`, 연출) |
 | `ProjectileCreator` | `Creators/` | `ProjectileView` 풀링(`GetProjectile` / `ReleaseProjectile`) |
 | `ProjectileView` | `Views/` | 화살 표시. `Launch(from, to, height, seconds)`·`Tick(dt)`로 포물선 이동(직선 보간 + `4·h·t·(1−t)`)과 진행 방향 기울기, `IsArrived` |
-| `CombatantView`(추상), `UnitView`, `EnemyView` | `Views/` | 직업 색 직사각형(세로 2:가로 1, 0.32×0.64 단위)·이름·체력 바·피격 깜빡임·피해 숫자 |
+| `CombatantView`(추상), `UnitView`, `EnemyView` | `Views/` | 임시 픽셀아트 몸체(아군 64×64px 프레임, 프리팹 Body 스케일 3 = 1.92×1.92 단위 / 허수아비 프리팹 Body 스케일 2)·이름·체력 바(2026-12-06 아군은 프리팹에서 이름·체력 바를 꺼 적만 표시, 같은 날 적 이름도 꺼 적은 체력 바만 표시)·피격 깜빡임(2026-12-06 몸체와 같은 스프라이트를 실루엣 셰이더 `Custom/SpriteFlash`로 흰색 단색 칠해 캐릭터 모양만큼만 번쩍임)·피해 숫자 |
 | `PlaceholderSprites` | `Views/` | 임시 흰색 스프라이트·글꼴 헬퍼(아트 교체 시 한 곳만 바꾸면 됨) |
 | `EnemyDataSO`, `WaveSpec` | `Data/` | 허수아비 외형·등급, 웨이브 구성(F16에서 `WaveDataSO`를 `StageSO` 안의 `WaveSpec`으로 대체) |
 
 ## 월드 좌표·씬
-- 카메라는 직교(크기 5.4 → 1920×1080 기준 1px = 0.01 단위), 단색 배경. 바닥선 `groundY`와 아군 위치(`unitStartX`, `unitSpacing`)는 `SquadSystem`, 허수아비 위치(`enemyStartX`)는 `BattleSystem`에 있다. 아군은 왼쪽, 허수아비는 오른쪽.
+- 카메라는 직교(크기 5.4 → 1920×1080 기준 1px = 0.01 단위), 단색 배경. 바닥선 `groundY`와 아군 위치(`unitStartX`, `unitSpacing`)는 `SquadSystem`, 허수아비 위치(`enemyStartX`, 씬 값 3)는 `BattleSystem`에 있다. 아군은 왼쪽, 허수아비는 오른쪽. 전투 바닥(`BattleGround`)은 가로 12(x −6~6)·세로 1.2(y −5.2~−4.0)로 화면보다 좁다(2026-12-06, 투명 창에 맞춰 맵을 줄임).
 - 씬: `--- WORLD ---`(뷰 부모), `--- SYSTEMS ---` › `BattleSystem`.
 
 ## 검증 결과 (F07)
@@ -60,21 +60,27 @@
 - **배치 변경 표시(`*`)**: 직전 기록이 만들어진 뒤(그 웨이브가 클리어된 뒤) `InventorySystem.OnLayoutChanged`가 한 번이라도 있었으면 그 줄에 `*`를 붙인다. 드래그 이동·교체뿐 아니라 **드랍 회수로 새 아이템이 배치되는 것도 포함**하므로, 드랍 루프가 도는 동안은 대부분의 줄에 `*`가 붙는다. 첫 웨이브 시작 전의 초기 배치는 변경으로 치지 않는다(기록이 없을 때의 `OnWaveStarted`에서 플래그를 초기화).
 - **개수**: 최근 `GameBalanceSO.StatsHistoryCount`(5)개만 보관하고 오래된 것부터 버린다. 세션 중에만 유지(저장·초기화 키 없음).
 - **진행 중 줄**: 현재 웨이브의 경과 시간(`BattleSystem.WaveElapsed`)과 누적 피해량(`WaveDamage`)을 매 프레임 갱신(scaled time). 웨이브 사이(`COLLECT`/`NEXT`)와 첫 웨이브 전에는 `다음 웨이브 준비 중`.
-- **표시·토글**: 항상 표시하고 `F2`로 켜고 끈다(`StatsSystem`이 폴링). 최신 기록이 위. 문구 예: `#3  22.2초 (-47.8초)  피해 800  DPS 36.0  유닛 6 *`.
+- **표시·토글**: 항상 표시하고 `F2`로 켜고 끈다(`StatsSystem`이 폴링). 최신 기록이 위. 문구 예(2026-12-06 형식): `1-3  22.2초 (-47.8초)  피해 800  DPS 36 *`, 실패는 `1-3  실패 30.0초  피해 420  DPS 14`.
 - 빙고 효과 "전투 시간"은 웨이브 제한 시간이 생겨야 의미가 있어 보류 상태를 유지한다.
+
+### 변경 (2026-12-06)
+- **실패 기록**: 제한 시간 초과로 실패한 웨이브도 기록한다. `BattleSystem.OnWaveFailed`는 `Action<int>`에서 `Action<WaveResult>`로 바뀌었다(실패 시점의 총 피해·경과 시간·유닛 수). `StageSystem`이 실패 즉시 새 웨이브를 시작해 `WaveElapsed`·`WaveDamage`가 초기화되므로 결과를 이벤트에 담아 보낸다. 실패 기록은 증감 없음(`HasPrevious=false`)이고 DPS는 `피해/경과 시간`이다. 보관 개수는 실패도 1개로 센다.
+- **스테이지-웨이브 번호**: 기록에 `StageNumber`·`StageWave`(스테이지 안 1부터)·`Failed`가 붙는다. `StatsSystem`이 `OnWaveStarted`에서 `StageSystem`의 번호를 누적 웨이브 번호(`WaveResult.WaveIndex`)를 키로 저장해 두고, 클리어·실패 때 그 키로 찾는다(실패 처리 중 새 웨이브 시작이 먼저 끼어들어도 실패한 웨이브의 번호가 들어간다). `StatsSystem.stage`가 없으면 0-0이다.
+- **증감은 클리어끼리만**: 직전 **클리어** 기록과 비교하고 사이의 실패 기록은 건너뛴다.
+- **줄 형식**(좁은 폭용, 유닛 수 표기 없음): 클리어 `1-2  36.2초 (-21.0초)  피해 600  DPS 17 *`, 실패 `1-3  <빨강>실패</빨강> 30.0초  피해 420  DPS 14 *`, 진행 중 `진행 1-2 · 12.3초 · 피해 240`. 스테이지 번호가 0이면 `#누적번호`로 대신한다. DPS·피해는 정수. 머리말은 그대로. 진행 중 번호는 `StatsSystem.CurrentStageNumber`·`CurrentStageWave`를 `StatsOverlayUI`가 읽는다.
 
 ### 구성
 | 타입 | 위치 | 역할 |
 |---|---|---|
-| `WaveRecord` | `Logic/` | 기록 한 줄(결과·배치 변경·DPS·직전 대비 증감) |
-| `WaveStatsLog` | `Logic/` | 최근 N개 보관, `Add(result, layoutChanged)`로 증감·DPS 계산, 가득 차면 오래된 것 제거, `Clear` |
+| `WaveRecord` | `Logic/` | 기록 한 줄(결과·배치 변경·DPS·직전 클리어 대비 증감·스테이지-웨이브 번호·실패 여부) |
+| `WaveStatsLog` | `Logic/` | 최근 N개 보관, `Add(result, layoutChanged, stageNumber, stageWave, failed)`로 증감·DPS 계산, 가득 차면 오래된 것 제거, `Clear` |
 | `WaveStatsFormatter` | `Logic/` | 기록 줄·진행 중 줄·대기 줄 문구(리치 텍스트 색 태그) |
 | `StatsSystem` | `Systems/` | `OnWaveStarted`·`OnWaveCleared`·`OnLayoutChanged` 구독(`OnEnable`/`OnDisable` 대칭), 기록·배치 변경 플래그, `F2` 토글, 이벤트 `OnRecordsChanged`·`OnVisibilityChanged(bool)`, `Records`, `OverlayVisible` |
 | `BattleSystem` (확장) | `Systems/` | 읽기 전용 `WaveElapsed`·`WaveDamage` (동작 변경 없음) |
 | `StatsOverlayUI` | `UI/` | 배경 + 본문 `Text`. 이벤트와 `Update`로 본문을 갱신(글이 같으면 건드리지 않음). 컴포넌트는 항상 켜진 루트에 두고 `Panel`만 켜고 꺼서 토글 중에도 구독이 유지된다 |
 
 ### 씬
-`Canvas` › `StatsOverlay`(`StatsOverlayUI`, **왼쪽 위** 앵커, 자식 `Panel`(반투명 배경 `Image`) › `Body`(`Text`), 입력 차단 없음, `ToastUI` 바로 아래) / `--- SYSTEMS ---` › `StatsSystem`(`BattleSystem`·`InventorySystem`·`GameBalanceSO` 참조). 계획서는 오른쪽 위였으나 인벤토리 창을 열면 오른쪽의 정보 문구(`PreviewInfoText`)와 겹쳐 왼쪽 위로 옮겼다(부대 패널·창·토스트와 겹치지 않음). `GameBalance.asset`에 `StatsHistoryCount` 5 기록.
+`Canvas` › `StatsOverlay`(`StatsOverlayUI`, 2026-12-06부터 **부대 패널 바로 아래·전투 영역 위**(중앙 앵커, 피벗 왼쪽 위, 위치 (-802, -92), 크기 440×160, 본문 16pt — 부대 패널과 왼쪽 끝·폭을 맞춤), 자식 `Panel`(반투명 배경 `Image`) › `Body`(`Text`), 입력 차단 없음, `ToastUI` 바로 아래) / `--- SYSTEMS ---` › `StatsSystem`(`BattleSystem`·`InventorySystem`·`StageSystem`(2026-12-06)·`GameBalanceSO` 참조). 계획서는 오른쪽 위였으나 인벤토리 창을 열면 오른쪽의 정보 문구(`PreviewInfoText`)와 겹쳐 왼쪽 위로 옮겼다(부대 패널·창·토스트와 겹치지 않음). `GameBalance.asset`에 `StatsHistoryCount` 5 기록.
 
 ### 검증 결과 (F13)
 - EditMode 테스트 31개 추가(`WaveStatsLog` 8, `WaveStatsFormatter` 6, `StatsSystem` 8, `StatsOverlayUI` 6, `BattleSystem` 진행 중 통계 3), 전체 **507개 통과**, Console 에러 0.
