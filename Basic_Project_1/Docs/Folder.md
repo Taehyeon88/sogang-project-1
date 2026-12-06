@@ -14,7 +14,7 @@ Assets/
 │  ├─ Enums/
 │  ├─ Interfaces/
 │  └─ General/       # Singleton 등 공용
-├─ Editor/           # 에디터 전용 도구(빌드 제외, Game 어셈블리 자동 참조) — RelicTileBaker(메뉴 Tools/유물 석판 굽기: Art/Relics 원본 시트 → 모양별 석판 PNG → 룬을 얹은 유물별 아이콘 PNG + Icon 연결)
+├─ Editor/           # 에디터 전용 도구(빌드 제외, Game 어셈블리 자동 참조) — RelicTileBaker(메뉴 Tools/유물 석판 굽기: Art/Relics 원본 시트 → 모양별 석판 PNG → 룬을 얹은 유물별 아이콘 PNG + Icon 연결), WeaponIconBaker(메뉴 Tools/무기 아이콘 굽기: Art/weaponPNG 원본 → 격자용·한 칸용 PNG → 대상 아이템·세대 외형의 RarityIcons 연결), UiFrameBaker(메뉴 Tools/UI 프레임 굽기: 코드로 그린 UI 프레임 9-slice PNG를 Art/UI에 생성·덮어쓰기)
 ├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (Weapons·Relics·Supports — 아이템 종류별), Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/
@@ -27,7 +27,11 @@ Assets/
 │  ├─ Relics/        # 유물타일.png(아트 원본 시트) → 모양별 석판 스프라이트 RelicShape_{가로}x{세로}_{줄별 칸 유무}.png(Tools/유물 석판 굽기로 생성·덮어쓰기, 인벤토리 1칸 = 96px = 48px 쿼터 2×2, 유물별 아이콘의 바탕)
 │  │  ├─ Icons/      # 유물별 아이콘 Relic~.png = 모양 석판 + RelicItemSO.Runes 합성(Tools/유물 석판 굽기로 생성, RelicItemSO.Icon이 참조)
 │  │  └─ Runes/      # 앵글로색슨 룬 28자 아트 팩(AngloSaxonRunes). Sprites/Glow/{White·Blue·Red} = 등급별 룬(일반·희귀·에픽), Sprite로 임포트
+│  ├─ weaponPNG/     # 아트 팀 무기·깃발 원본({키}{Normal|Rare|Epic}.png)
+│  │  └─ Baked/      # Tools/무기 아이콘 굽기로 생성·덮어쓰기. Grid/ = 격자용(칸당 96px), Slot/ = 한 칸용(256×256). RarityIcons가 참조
 │  ├─ Projectiles/   # 투사체 스프라이트(Arrow.png = 임시 화살, 오른쪽이 앞·피벗 중앙) — ProjectileView 프리팹이 참조
+│  ├─ UI/            # UI 프레임 9-slice 스프라이트 UiPanel·UiSlot·UiButton(·Pressed·Blood)·UiTooltip·UiDivider·UiVignette (Tools/UI 프레임 굽기로 생성·덮어쓰기, 색을 직접 구움 → Image.color 흰색)
+│  ├─ Fonts/         # UI 글꼴 — 나눔명조 Regular·Bold(SIL OFL 1.1, OFL.txt 동봉). 모든 UI 프리팹 Text의 Font, GridUI·PlacementPreviewUI의 labelFont가 Regular를 참조
 │  └─ Placeholder/   # 프리팹 공용 흰 사각형(체력 바·강조·발광·피격 깜빡임)
 ├─ Audio/
 └─ Tests/            # Logic 단위 테스트 (EditMode)

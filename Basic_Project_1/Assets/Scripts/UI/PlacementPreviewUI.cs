@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 교체로 밀려날 아이템의 주황 외곽선, 반투명 고스트(아이콘이 있으면 아이콘 한 장), 원래 자리 표시, 유물 표식 글자, 무기 요약·불가 사유 정보 문구를 격자 위에 그린다(인원 변화량은 부대 패널이 표시).
+//배치 미리보기 화면. 드래그 중 초록/빨강 청크, 교체로 밀려날 아이템의 주황 외곽선, 반투명 고스트(아이콘이 있으면 아이콘 한 장), 원래 자리 표시, 유물 표식 글자, 무기 요약·불가 사유 정보 문구를 격자 위에 그린다(인원 변화량은 부대 패널이 표시). 고스트만 중첩 Canvas(overrideSorting)로 강화 창·패널·팝업·토스트 등 모든 UI 위에 그린다.
 public class PlacementPreviewUI : MonoBehaviour
 {
     public int ActiveChunkCount { get; private set; }
@@ -31,9 +31,14 @@ public class PlacementPreviewUI : MonoBehaviour
 
     [Header("표식 글자")]
     [SerializeField] private int markerFontSize = 40;
+    [SerializeField, Tooltip("런타임에 만드는 글자에 쓸 폰트. 비우면 내장 폰트")] private Font labelFont;
 
     [Header("교체 외곽선 (색은 replaceColor)")]
     [SerializeField] private float outlineThickness = 6f;
+
+    [Header("그리기 순서")]
+    [Tooltip("고스트의 정렬 순서. 루트 캔버스(0)보다 크면 모든 UI 위에 그려진다")]
+    [SerializeField] private int ghostSortingOrder = 100;
 
     private readonly List<Image> originImages = new();
     private readonly List<Image> chunkImages = new();
@@ -44,6 +49,7 @@ public class PlacementPreviewUI : MonoBehaviour
     private Transform originRoot;
     private Transform chunkRoot;
     private Transform ghostRoot;
+    private Canvas ghostCanvas;
     private Transform outlineRoot;
     private Transform markerRoot;
     private DragDropSystem subscribed;
@@ -87,7 +93,7 @@ public class PlacementPreviewUI : MonoBehaviour
 
         List<(Vector2Int cell, Color color)> chunks = new();
         List<(Vector2Int cell, Color color)> ghosts = new();
-        Sprite sprite = ItemVisuals.GetIcon(preview.Original.Data, preview.Original.Item?.Generation);
+        Sprite sprite = ItemVisuals.GetIcon(preview.Original.Data, preview.Original.Item?.Generation, preview.Original.Item?.Rarity ?? RarityType.COMMON);
         bool useIcon = sprite != null && preview.Candidate != null;
         Color ghostColor = valid ? (useIcon ? Color.white : GetTint(preview.Original)) : invalidColor;
         ghostColor.a = ghostAlpha;
@@ -102,6 +108,7 @@ public class PlacementPreviewUI : MonoBehaviour
         bool showOutline = valid && preview.IsReplace && preview.Displaced != null;
         ActiveOutlineCount = ApplyOutline(showOutline ? preview.Displaced.GetOccupiedCells() : null);
         ActiveChunkCount = ApplyImages(chunkImages, chunkRoot, chunks);
+        ApplyGhostSorting();
         ActiveGhostCount = ApplyImages(ghostImages, ghostRoot, ghosts);
         ApplyGhostIcon(useIcon ? sprite : null, preview.Candidate, ghostColor);
 
@@ -139,13 +146,24 @@ public class PlacementPreviewUI : MonoBehaviour
         originRoot = CreateRoot("Origin");
         chunkRoot = CreateRoot("Chunks");
         ghostRoot = CreateRoot("Ghost");
+        ghostCanvas = ghostRoot.gameObject.AddComponent<Canvas>();
+        ApplyGhostSorting();
         outlineRoot = CreateRoot("Outline");
         markerRoot = CreateRoot("Markers");
 
         if (infoText != null && infoText.font == null)
         {
-            infoText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            infoText.font = labelFont != null ? labelFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
+    }
+
+    //고스트를 다른 UI 위에 그린다. 비활성 상태에서 설정하면 안 먹을 수 있어 Show마다 다시 적용한다
+    private void ApplyGhostSorting()
+    {
+        if (ghostCanvas == null) return;
+
+        ghostCanvas.overrideSorting = true;
+        ghostCanvas.sortingOrder = ghostSortingOrder;
     }
 
     private Transform CreateRoot(string rootName)
@@ -297,7 +315,7 @@ public class PlacementPreviewUI : MonoBehaviour
         rect.sizeDelta = new Vector2(gridUI.CellSize, gridUI.CellSize);
 
         Text text = textObject.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = labelFont != null ? labelFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = markerFontSize;
         text.fontStyle = FontStyle.Bold;
         text.alignment = TextAnchor.MiddleCenter;

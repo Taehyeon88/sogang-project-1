@@ -44,32 +44,32 @@ public class TrayPanelUITests
     [Test]
     public void 슬롯_칸이_만들어진다()
     {
-        panel.Render(Slots(7));
+        panel.Render(Slots(6));
 
-        Assert.AreEqual(7, panel.SlotCount);
+        Assert.AreEqual(6, panel.SlotCount);
         Assert.AreEqual(1, panel.PageCount);
     }
 
-    //한 화면 8칸(기본값) 기준: 18칸 = 8 + 8 + 2
+    //한 화면 6칸(기본값) 기준: 18칸 = 6 + 6 + 6
     [Test]
     public void 창고_18칸은_한_화면_칸_수만큼_페이지로_나뉜다()
     {
         ItemInstance[] slots = Slots(18);
-        slots[8] = new ItemInstance(50, Named("둘째"));
+        slots[6] = new ItemInstance(50, Named("둘째"));
         slots[17] = new ItemInstance(51, Named("마지막"));
         panel.Render(slots);
 
         Assert.AreEqual(3, panel.PageCount);
-        Assert.AreEqual(8, panel.SlotCount);
+        Assert.AreEqual(6, panel.SlotCount);
         Assert.AreEqual("1 / 3", panel.PageMessage);
 
         panel.NextPage();
         Assert.AreEqual(1, panel.Page);
         Assert.AreEqual("2 / 3", panel.PageMessage);
-        Assert.AreEqual("둘째", panel.GetSlotText(8));
+        Assert.AreEqual("둘째", panel.GetSlotText(6));
 
         panel.NextPage();
-        Assert.AreEqual(2, panel.SlotCount);
+        Assert.AreEqual(6, panel.SlotCount);
         Assert.AreEqual("마지막", panel.GetSlotText(17));
 
         panel.NextPage();
@@ -79,7 +79,7 @@ public class TrayPanelUITests
         panel.PrevPage();
         panel.PrevPage();
         Assert.AreEqual(0, panel.Page);
-        Assert.AreEqual(8, panel.SlotCount);
+        Assert.AreEqual(6, panel.SlotCount);
     }
 
     [Test]
@@ -90,11 +90,11 @@ public class TrayPanelUITests
         panel.NextPage();
 
         bool hit = panel.TryGetTargetAtScreenPoint(SlotCenter(3), out DropTarget target);
-        panel.SetSourceDim(11);
+        panel.SetSourceDim(9);
 
         Assert.IsTrue(hit);
-        Assert.AreEqual(11, target.SlotIndex);
-        Assert.IsTrue(panel.IsSlotOverlayVisible(11));
+        Assert.AreEqual(9, target.SlotIndex);
+        Assert.IsTrue(panel.IsSlotOverlayVisible(9));
         Assert.AreEqual(0f, panel.GetSlotScreenRect(0).width);
     }
 
@@ -116,9 +116,9 @@ public class TrayPanelUITests
         panel.Render(Slots(7, Named("활")));
         panel.Render(Slots(7));
 
-        Assert.AreEqual(7, panel.SlotCount);
+        Assert.AreEqual(6, panel.SlotCount);
         Assert.AreEqual(string.Empty, panel.GetSlotText(0));
-        Assert.AreEqual(4 + 7, panel.transform.childCount);
+        Assert.AreEqual(4 + 6, panel.transform.childCount);
     }
 
     [Test]
@@ -145,7 +145,7 @@ public class TrayPanelUITests
         panelSo.ApplyModifiedPropertiesWithoutUndo();
 
         TestLifecycle.Enable(panel);
-        Assert.AreEqual(8, panel.SlotCount);
+        Assert.AreEqual(6, panel.SlotCount);
         Assert.AreEqual(3, panel.PageCount);
 
         List<ItemDataSO> fillers = new();
@@ -168,14 +168,14 @@ public class TrayPanelUITests
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(330f, 400f);
+        rect.sizeDelta = new Vector2(330f, 530f);
     }
 
-    //슬롯 i의 중심 화면 좌표(패딩 20, 제목 50, 칸 140×70, 간격 10, 2열)
+    //슬롯 i의 중심 화면 좌표(패딩 20, 제목 50, 칸 140×140 정사각형, 간격 10, 2열)
     private static Vector2 SlotCenter(int index)
     {
         float x = 20f + (index % 2) * 150f + 70f;
-        float yFromTop = 20f + 50f + (index / 2) * 80f + 35f;
+        float yFromTop = 20f + 50f + (index / 2) * 150f + 70f;
         return new Vector2(x, -yFromTop);
     }
 

@@ -144,6 +144,105 @@ public class ItemPopupUITests
         Assert.AreEqual(2, ActiveTexts().Length);
     }
 
+    private static PopupContent RelicContent()
+    {
+        PopupMiniCell[] cells =
+        {
+            new(new Vector2Int(0, 0), PopupMiniCellType.RELIC, 0, true),
+            new(new Vector2Int(1, 0), PopupMiniCellType.PLUS, 1, true),
+            new(new Vector2Int(1, 1), PopupMiniCellType.MINUS, -2, false)
+        };
+        return new PopupContent(new List<PopupLine>
+        {
+            new(PopupLineType.HEAD, "양육", PopupLineStyle.TITLE, "일반", PopupLineType.HEAD),
+            new(PopupLineType.INFO, string.Empty, PopupLineStyle.MINI_GRID),
+            new(PopupLineType.NEGATIVE, "벽에 닿아야 발동", PopupLineStyle.CONDITION),
+            new(PopupLineType.NEGATIVE, "회전하면 무효", PopupLineStyle.CONDITION)
+        }, RarityType.COMMON, null, new PopupMiniGrid(2, 2, cells));
+    }
+
+    [Test]
+    public void 유물은_미니_격자_칸과_조건_띠를_내용만큼_그린다()
+    {
+        popup.Show(RelicContent(), new Rect(0f, 0f, 10f, 10f));
+
+        Assert.AreEqual(3, popup.MiniCellCount);
+        Assert.AreEqual(2, popup.ConditionStripCount);
+        StringAssert.Contains("회전하면 무효", TextContaining("회전하면 무효").text);
+        Assert.IsNotNull(TextContaining("−2"));
+    }
+
+    [Test]
+    public void 유물을_다시_그리면_미니_격자와_조건_띠_풀을_재사용하고_남는_것은_숨긴다()
+    {
+        popup.Show(RelicContent(), new Rect(0f, 0f, 10f, 10f));
+        int created = popup.GetComponentsInChildren<Image>(true).Length;
+
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
+
+        Assert.AreEqual(created, popup.GetComponentsInChildren<Image>(true).Length);
+        Assert.AreEqual(0, popup.MiniCellCount);
+        Assert.AreEqual(0, popup.ConditionStripCount);
+        Assert.AreEqual(0, popup.GetComponentsInChildren<Image>(false).Length);
+
+        popup.Show(RelicContent(), new Rect(0f, 0f, 10f, 10f));
+
+        Assert.AreEqual(created, popup.GetComponentsInChildren<Image>(true).Length);
+        Assert.AreEqual(3, popup.MiniCellCount);
+    }
+
+    private static PopupContent WeaponContent()
+    {
+        return new PopupContent(new List<PopupLine>
+        {
+            new(PopupLineType.HEAD, "활", PopupLineStyle.TITLE, "일반", PopupLineType.HEAD)
+        }, RarityType.COMMON, null, null, new List<PopupSideNote>
+        {
+            new("가로 배치", "넓게 쏜다\n두 줄", true),
+            new("세로 배치", "멀리 쏜다", false)
+        });
+    }
+
+    [Test]
+    public void 무기는_보조_상자를_노트_수만큼_제목_순서와_활성_색으로_그린다()
+    {
+        popup.Show(WeaponContent(), new Rect(0f, 0f, 10f, 10f));
+
+        Assert.AreEqual(2, popup.SideNoteCount);
+        Assert.AreEqual("가로 배치", popup.GetSideNoteTitle(0));
+        Assert.AreEqual("세로 배치", popup.GetSideNoteTitle(1));
+        Assert.IsTrue(ColorUtility.TryParseHtmlString("#A08658", out Color activeTitle));
+        Assert.IsTrue(ColorUtility.TryParseHtmlString("#B8B0A2", out Color activeBody));
+        Assert.IsTrue(ColorUtility.TryParseHtmlString("#9a9a9a", out Color neutral));
+        (Color title, Color bodyColor) first = popup.GetSideNoteColors(0);
+        (Color title, Color bodyColor) second = popup.GetSideNoteColors(1);
+        Assert.AreEqual(activeTitle, first.title);
+        Assert.AreEqual(activeBody, first.bodyColor);
+        Assert.AreEqual(neutral, second.title);
+        Assert.AreEqual(neutral, second.bodyColor);
+    }
+
+    [Test]
+    public void 노트가_없으면_보조_상자가_없다()
+    {
+        popup.Show(RelicContent(), new Rect(0f, 0f, 10f, 10f));
+
+        Assert.AreEqual(0, popup.SideNoteCount);
+    }
+
+    [Test]
+    public void 상자를_띄운_뒤_노트_없이_다시_그리면_남는_상자를_숨긴다()
+    {
+        popup.Show(WeaponContent(), new Rect(0f, 0f, 10f, 10f));
+        int created = popup.GetComponentsInChildren<Image>(true).Length;
+
+        popup.Show(Content(), new Rect(0f, 0f, 10f, 10f));
+
+        Assert.AreEqual(0, popup.SideNoteCount);
+        Assert.AreEqual(created, popup.GetComponentsInChildren<Image>(true).Length);
+        Assert.AreEqual(0, popup.GetComponentsInChildren<Image>(false).Length);
+    }
+
     [Test]
     public void Show는_내용을_채우고_표시하고_Hide는_숨긴다()
     {

@@ -20,12 +20,12 @@ public class TrayPanelUI : MonoBehaviour
     [Header("레이아웃")]
     [SerializeField] private float padding = 20f;
     [SerializeField] private float titleHeight = 50f;
-    [SerializeField] private Vector2 cellSize = new Vector2(140f, 70f);
+    [SerializeField] private Vector2 cellSize = new Vector2(140f, 140f);
     [SerializeField] private float cellGap = 10f;
     [SerializeField] private int columns = 2;
 
     [Header("페이지")]
-    [SerializeField, Min(1)] private int slotsPerPage = 8;
+    [SerializeField, Min(1)] private int slotsPerPage = 6;
     [SerializeField] private Button prevButton;
     [SerializeField] private Button nextButton;
     [SerializeField] private Text pageText;
@@ -222,7 +222,7 @@ public class TrayPanelUI : MonoBehaviour
             if (!visible) continue;
 
             ItemInstance item = items[first + i];
-            Sprite sprite = item != null ? ItemVisuals.GetIcon(item.Data, item.Generation) : null;
+            Sprite sprite = item != null ? ItemVisuals.GetSlotIcon(item.Data, item.Generation, item.Rarity) : null;
             slots[i].SetContent(item != null ? GetItemColor(item) : emptySlotColor, item != null ? ItemVisuals.GetLabel(item) : string.Empty, sprite, emptySlotColor);
         }
 

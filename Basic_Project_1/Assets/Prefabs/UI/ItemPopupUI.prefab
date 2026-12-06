@@ -58,7 +58,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.7216, g: 0.6902, b: 0.6353, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -66,7 +66,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: 913d5226bac4aa54ca67ae2bc9376e5a, type: 3}
     m_FontSize: 22
     m_FontStyle: 0
     m_BestFit: 0
@@ -139,15 +139,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.08, g: 0.08, b: 0.1, a: 0.95}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 45bb78fbecd42734ea578ca4ec160fca, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -175,6 +175,12 @@ MonoBehaviour:
   lineSpacing: 2
   spacerHeight: 12
   statValueX: 130
+  sideNoteBackground: {fileID: 21300000, guid: 45bb78fbecd42734ea578ca4ec160fca, type: 3}
+  miniRelicColor: {r: 0.4314, g: 0.4039, b: 0.3608, a: 1}
+  miniPlusColor: {r: 0.3098, g: 0.5412, b: 0.2431, a: 1}
+  miniMinusColor: {r: 0.6275, g: 0.1647, b: 0.1647, a: 1}
+  miniInactiveColor: {r: 0.0784, g: 0.0706, b: 0.0627, a: 1}
+  conditionBackgroundColor: {r: 0.5412, g: 0.0627, b: 0.0627, a: 0.22}
   titleSize: 26
   subtitleSize: 14
   bigLabelSize: 22
@@ -182,11 +188,13 @@ MonoBehaviour:
   sectionSize: 20
   bodySize: 16
   descriptionSize: 15
-  titleColor: '#ffffff'
-  infoColor: '#d8d8d8'
-  positiveColor: '#4cff6a'
-  negativeColor: '#ff5a5a'
-  neutralColor: '#9a9a9a'
-  resultColor: '#ffe680'
-  descriptionColor: '#b8c4d8'
+  titleColor: '#d8d0c0'
+  infoColor: '#b8b0a2'
+  positiveColor: '#5f9a4c'
+  negativeColor: '#c0302a'
+  neutralColor: '#6e675c'
+  resultColor: '#a08658'
+  descriptionColor: '#7d7466'
+  sideNoteTitleColor: '#A08658'
+  sideNoteBodyColor: '#B8B0A2'
   descriptionAlpha: 0.75

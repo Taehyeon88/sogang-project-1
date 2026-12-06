@@ -16,4 +16,18 @@ public static class PopupPlacer
 
         return new Vector2(x, top);
     }
+
+    //보조 상자 열의 왼쪽 x를 돌려준다. 대상에서 먼 쪽(팝업이 대상 오른쪽이면 팝업 오른쪽)에 붙이고, 화면 밖이면 반대쪽에 붙인다. 양쪽 다 넘치면 먼 쪽을 쓴다.
+    public static float PlaceSide(Rect popup, Rect target, float sideWidth, float gap, float screenWidth)
+    {
+        float right = popup.xMax + gap;
+        float left = popup.xMin - gap - sideWidth;
+        bool farIsRight = popup.center.x >= target.center.x;
+
+        float preferred = farIsRight ? right : left;
+        float opposite = farIsRight ? left : right;
+        bool preferredFits = preferred >= 0f && preferred + sideWidth <= screenWidth;
+        bool oppositeFits = opposite >= 0f && opposite + sideWidth <= screenWidth;
+        return !preferredFits && oppositeFits ? opposite : preferred;
+    }
 }

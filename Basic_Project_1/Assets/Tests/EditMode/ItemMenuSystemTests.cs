@@ -285,30 +285,50 @@ public class ItemMenuSystemTests
         Assert.AreEqual("에픽 재료 +25%p", enhanceWindow.BonusText);
         Assert.AreEqual("65%", enhanceWindow.RateText);
         Assert.AreEqual("120", enhanceWindow.CostText);
-        Assert.AreNotEqual(Color.white, enhanceWindow.CostColor);
+        Color shortCostColor = enhanceWindow.CostColor;
         Assert.IsFalse(enhanceWindow.EnhanceInteractable);
-        Assert.AreEqual(EnhanceMessages.GetReason(EnhanceCheckType.NOT_ENOUGH_GOLD), enhanceWindow.ReasonText);
 
         gold.Add(120);
 
         Assert.IsTrue(enhanceWindow.EnhanceInteractable);
-        Assert.AreEqual(Color.white, enhanceWindow.CostColor);
-        Assert.AreEqual(string.Empty, enhanceWindow.ReasonText);
+        Assert.AreNotEqual(shortCostColor, enhanceWindow.CostColor);
     }
 
     [Test]
-    public void 강화_창은_판매_가능한_대상일_때만_판매가를_보여_준다()
+    public void 재료의_종류가_다르면_빨간_경고가_나오고_같은_재료로_바꾸면_사라진다()
     {
-        ItemInstance target = Give(bow, gen1, RarityType.RARE);
-        enhance.Open(null);
-        Assert.IsFalse(enhanceWindow.SellVisible);
-        Assert.AreEqual(EnhanceMessages.GetReason(EnhanceCheckType.NO_TARGET), enhanceWindow.ReasonText);
+        WeaponItemSO sword = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "검");
+        ItemInstance target = Give(bow, gen1);
+        ItemInstance wrongKind = Give(sword, gen1);
+        ItemInstance sameKind = Give(bow, gen1);
+        gold.Add(1000);
 
-        enhance.SetTarget(target);
+        enhance.Open(target);
+        Assert.IsFalse(enhanceWindow.WarningVisible);
 
-        Assert.IsTrue(enhanceWindow.SellVisible);
-        StringAssert.StartsWith("판매", enhanceWindow.SellText);
-        StringAssert.EndsWith(" 60", enhanceWindow.SellText);
+        enhance.SetMaterial(wrongKind);
+        Assert.IsTrue(enhanceWindow.WarningVisible);
+        Assert.AreEqual("재료는 세대와 종류가 같은 무기여야 합니다", enhanceWindow.WarningText);
+        Assert.IsFalse(enhanceWindow.EnhanceInteractable);
+
+        enhance.SetMaterial(sameKind);
+        Assert.IsFalse(enhanceWindow.WarningVisible);
+        Assert.IsTrue(enhanceWindow.EnhanceInteractable);
+    }
+
+    [Test]
+    public void 재료의_세대가_다르면_빨간_경고가_나온다()
+    {
+        GenerationSO gen2 = TestSoFactory.WithEnhance(TestSoFactory.Generation(2, 10, 30, 220f, 1.5f, 0.3f), costs, 3.3f,
+            commonPrices, rarePrices, epicPrices);
+        ItemInstance target = Give(bow, gen1);
+        ItemInstance otherGeneration = Give(bow, gen2);
+
+        enhance.Open(target);
+        enhance.SetMaterial(otherGeneration);
+
+        Assert.IsTrue(enhanceWindow.WarningVisible);
+        Assert.IsFalse(enhanceWindow.EnhanceInteractable);
     }
 
     [Test]

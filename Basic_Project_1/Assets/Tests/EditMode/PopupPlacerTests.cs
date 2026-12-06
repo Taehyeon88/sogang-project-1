@@ -51,4 +51,34 @@ public class PopupPlacerTests
         Assert.GreaterOrEqual(result.x, 0f);
         Assert.LessOrEqual(result.x + 200f, 300f);
     }
+
+    [Test]
+    public void 보조_상자는_팝업이_대상_오른쪽이면_팝업_오른쪽에_붙는다()
+    {
+        Rect target = new Rect(100f, 100f, 50f, 50f);
+        Rect popupRect = new Rect(160f, 50f, 200f, 100f);
+
+        Assert.AreEqual(366f, PopupPlacer.PlaceSide(popupRect, target, 260f, 6f, 1920f), 0.001f);
+    }
+
+    [Test]
+    public void 보조_상자는_팝업이_대상_왼쪽이면_팝업_왼쪽에_붙는다()
+    {
+        Rect target = new Rect(1000f, 100f, 50f, 50f);
+        Rect popupRect = new Rect(790f, 50f, 200f, 100f);
+
+        Assert.AreEqual(524f, PopupPlacer.PlaceSide(popupRect, target, 260f, 6f, 1920f), 0.001f);
+    }
+
+    [Test]
+    public void 보조_상자는_먼_쪽이_화면_밖이면_반대쪽에_붙는다()
+    {
+        Rect target = new Rect(1500f, 100f, 50f, 50f);
+        Rect rightPopup = new Rect(1560f, 50f, 200f, 100f);
+        Assert.AreEqual(1294f, PopupPlacer.PlaceSide(rightPopup, target, 260f, 6f, 1920f), 0.001f);
+
+        Rect nearEdge = new Rect(100f, 100f, 50f, 50f);
+        Rect leftPopup = new Rect(10f, 50f, 80f, 100f);
+        Assert.AreEqual(96f, PopupPlacer.PlaceSide(leftPopup, nearEdge, 260f, 6f, 1920f), 0.001f);
+    }
 }

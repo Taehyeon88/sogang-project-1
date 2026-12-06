@@ -32,7 +32,7 @@ public class GridUITests
 
     private static LayoutSnapshot Snapshot(GridModel grid)
     {
-        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid, 4),
+        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid),
             new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
     }
 

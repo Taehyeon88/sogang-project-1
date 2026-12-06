@@ -20,14 +20,15 @@
 | F09 | 창·일시정지 | `WindowSystem`, 창 계층 UI, `SquadPanelUI`, `timeScale` | F08 | 03 | I 키로 창 열면 일시정지, 중에도 유닛 수 반영 | (완료: 대기 패널은 F10a에서 추가. 이후 일시정지 제거 — 창을 열어도 전투 계속, 드래그 중 격자 변경 시 미리보기 갱신) |
 | F10a | 획득·자동 배치·대기 | `AutoPlacer`, `AcquisitionQueue`, `TrayModel`, `TrayPanelUI`, `ToastSystem`, 대기 배지, 임시 `TestSupplySystem`(F11에서 제거) | F06 | 04 | 테스트 지급 → 자동 배치 → 실패 시 창고, 가득 차면 사라짐 | (완료: 드래그·교체는 F10b. 2026-12-05 창고 18칸·페이지로 변경) |
 | F10b | 창고 드래그 | 창고↔격자 드래그, 교체 드롭(초록 + 주황 외곽선/빨강) | F10a | 04, 02 | 창고 아이템을 격자에 놓기, 교체 시 밀려난 아이템이 창고로 | (완료. 휴지통 버리기는 2026-12-05 제거) |
-| F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 `COLLECT` 상태 | F08, F10a | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (완료: `SPAWN`/`CLEAR`는 만들지 않고 `COLLECT`만 추가, `TestSupplySystem` 제거) |
-| F12 | 팝업·강조 | `PopupSystem`, `HighlightSystem`, `GridHighlightUI`, `ItemPopupUI`, 빙고 연출·버프 피해 색 | F08 | 10 | 효과 출처 줄 표시, 격자↔유닛↔패널 동시 강조 | (완료: 범위를 넓혀 빙고 완성 연출·버프 피해 색도 포함) |
+| F11 | 드랍·회수 루프 | `DropRoller`, `LootSystem`, `DropView`, 웨이브 `COLLECT` 상태 | F08, F10a | 09 | 웨이브 클리어 → 드랍 → 획득 → 다음 웨이브 | (완료: `SPAWN`/`CLEAR`는 만들지 않고 `COLLECT`만 추가, `TestSupplySystem` 제거. 2026-12-06: 무기 등급별 아이콘(`RarityIcons`, 격자용·한 칸용)·`WeaponIconBaker` 추가, 필드 드랍 아이콘은 한 칸용, `DropGen2` 활·창 가중치 0(2세대 아트 없음), 톱 표시 이름 "갈고리") |
+| F12 | 팝업·강조 | `PopupSystem`, `HighlightSystem`, `GridHighlightUI`, `ItemPopupUI`, 빙고 연출·버프 피해 색 | F08 | 10 | 효과 출처 줄 표시, 격자↔유닛↔패널 동시 강조 | (완료: 범위를 넓혀 빙고 완성 연출·버프 피해 색도 포함. 2026-12-06: 유물 팝업을 미니 격자·조건 띠로 바꾸고 창고 보관 문구 삭제. 무기 팝업 옆에 방향별 공격 방식 보조 상자 추가) |
 | F13 | 검증 지표 | `StatsSystem`, `StatsOverlayUI`(웨이브 총 피해량·처치 시간) | F07 | 08 | 배치 전후 비교 가능 | (완료: 진행 중 줄 + 최근 5웨이브 기록·직전 대비 증감·배치 변경 표시, F2 토글) |
 | F15 | 아이템 세대·등급 | `ItemInstance`/`ItemSpec`, `GenerationSO`, `RarityTableSO`, 등급 추가 줄·치명타, `GrowthSystem`·레벨, 팝업 개편 | F12 | 12 | 2세대 역전 표 재현, 등급 줄 수 0/1/2, 웨이브마다 경험치, 격자↔대기 개체 유지 | (구현됨: 에셋·씬 연결은 사용자, 스테이지 시스템은 범위 밖) |
 | F16 | 스테이지·웨이브 보상 | `StageSO`·`WaveSpec`, `StageSystem`, `GoldSystem`, `BattleSystem.StartWave`·`FAILED`, `LootSystem.DropWave`·오르는 확률, `StageHudUI`·`GoldUI`, 스테이지 에셋 5개 | F15 | 13 | 3웨이브 판 클리어·반복, 30초 실패·재시도, 웨이브마다 골드·경험치·드랍 1회 | (구현됨: 2026-12-05 기획 갱신 수치 반영. Play 모드 클리어 시간 실측 필요) |
-| F17 | 강화·판매 | `EnhanceRuleSO`, `GenerationSO` 비용·판매가, `EnhanceCalculator`, `EnhanceSystem`, `ItemMenuSystem`(우클릭 메뉴, 팝업 고정 대체), `EnhanceWindowUI`·`ItemMenuUI`, 드래그로 강화 칸 지정, `+N` 표시 | F16 | 14 | 강화 성공·실패 모두 골드·재료 소모, 성공 시 공격력 +3.3%/단계, 판매로 골드 획득 | (구현됨) |
-| F18 | 유물 확장 | `RelicItemSO` 고정 등급·룬 슬롯·조건, `RelicRules`, 빙고 제외, 시안 15종 에셋, 팝업 조건 줄 | F17 | 05 | 회전 불가·맨 아래 줄·벽·고립 조건을 어기면 표식 무효(배치는 허용), 빙고 제외 줄 미완성, 유물 등급색 | (구현됨: 룬 스프라이트는 아트 교체 대기) |
+| F17 | 강화·판매 | `EnhanceRuleSO`, `GenerationSO` 비용·판매가, `EnhanceCalculator`, `EnhanceSystem`, `ItemMenuSystem`(우클릭 메뉴, 팝업 고정 대체), `EnhanceWindowUI`·`ItemMenuUI`, 드래그로 강화 칸 지정, `+N` 표시 | F16 | 14 | 강화 성공·실패 모두 골드·재료 소모, 성공 시 공격력 +3.3%/단계, 판매로 골드 획득 | (구현됨. 2026-12-06: 강화 창의 판매 버튼·불가 사유 줄 삭제 — 판매는 우클릭 메뉴만) |
+| F18 | 유물 확장 | `RelicItemSO` 고정 등급·룬 슬롯·조건, `RelicRules`, 빙고 제외, 시안 15종 에셋, 팝업 조건 줄 | F17 | 05 | 회전 불가·맨 아래 줄·벽·고립 조건을 어기면 표식 무효(배치는 허용), 빙고 제외 줄 미완성, 유물 등급색 | (구현됨: 룬 스프라이트는 아트 교체 대기. 2026-12-06: 드랍 시 유물도 `RarityWeights`로 등급을 먼저 굴려 그 등급 유물에서 고르고 천장도 나온 유물 등급으로 센다) |
 | F14 | 확장 | 방향별 공격 방식(대상 수·피해 배율·공속 배율, 다중 타격), 자동 배치 점수제 | F11 | 05, 08 | 광역 공격이 여러 마리를 함께 때림 | (일부 구현됨: 방향별 공격 방식은 2026-12-05 기획 갱신으로 구현. 자동 배치 점수제는 보류) |
+| UI1 | 다크 판타지 UI 리스킨 (2026-12-06 다크 UI 리스킨) | `UiFrameBaker`(메뉴 Tools/UI 프레임 굽기 → `Art/UI` 9-slice 8종), 프리팹 13개 프레임·v2 팔레트, 버튼 SpriteSwap(눌림 = `UiButtonPressed`), 나눔명조(`Art/Fonts`, Text 47곳·`labelFont`), StageHUD TopBar 배경, `RarityTable` 등급 색 톤 다운, 토스트 시작 위치(HUD와 인벤토리 창 사이) | F17 | 02, 04, 10, 12, 14 | 바탕 거의 검정·가는 철색 선·청동 꺾쇠, 버튼 라벨 밝은 글자, 한글 명조 표시 | (구현됨: 전투 맵·유닛 등 월드는 범위 밖, 비네트는 사용자 판단으로 미적용(`UiVignette.png`만 생성). Play 모드 육안 확인 일부만 완료) |
 
 ## 권장 진행 순서
 
@@ -50,5 +51,5 @@
 
 ## 먼저 결정해야 할 사항
 
-- **F03 전에**: 인원 상한 4, 1인당 스탯 분배 여부(기획서 11.2 미결). 미정이면 "상한 4, 분배 없음"으로 시작하고 `GameBalanceSO` 값으로 교체 가능하게 둔다.
+- **F03 전에**: 인원 상한·1인당 스탯 분배 여부(기획서 11.2 미결) — 이후 무기별 `WeaponItemSO.MaxUnits`(창 3·검 4·활 4·톱 4·쌍도끼 2)로 확정, 분배 없음.
 - (2026-12-05 완료) 원거리 투사체: `UseProjectile`이 켜진 공격(활)은 화살을 포물선으로 쏘고 닿을 때 피해를 준다(`ProjectileSystem`·`ProjectileCreator`·`ProjectileView`, [08_battle.md](feature-spec/08_battle.md)). F번호 없이 진행, Play 모드 확인 남음.

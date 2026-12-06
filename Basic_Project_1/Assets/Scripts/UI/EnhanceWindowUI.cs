@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 //강화 창(기획 「강화·골드 경제」 6장 이미지 레이아웃). 머리줄(강화·X), 대상·재료 칸(등급 색 테두리·아이콘, 아래에 대상/재료 글자), 가운데 제목(이름 +N → +N+1),
-//기본 확률·재료 보너스 줄(이름 왼쪽·값 오른쪽), 성공률(크게), 비용 상자(모자라면 빨강), 불가 사유, 강화·판매 버튼은 프리팹에 미리 만들어 두고 글자·색만 채운다.
+//기본 확률·재료 보너스 줄(이름 왼쪽·값 오른쪽), 성공률(크게), 비용 상자(모자라면 빨강), 재료 경고(세대·종류가 다르면 배경 없는 빨간 글자), 강화 버튼은 프리팹에 미리 만들어 두고 글자·색만 채운다.
 //EnhanceSystem의 상태 변경 이벤트로 다시 그린다. 이벤트를 놓치지 않도록 이 오브젝트는 켜 둔 채 안쪽 패널만 켜고 끈다. 칸 우클릭은 그 칸을 비우도록 요청한다.
 public class EnhanceWindowUI : MonoBehaviour
 {
@@ -15,10 +15,9 @@ public class EnhanceWindowUI : MonoBehaviour
     public string RateText => rateValue != null ? rateValue.text : string.Empty;
     public string CostText => costValue != null ? costValue.text : string.Empty;
     public Color CostColor => costValue != null ? costValue.color : Color.clear;
-    public string ReasonText => reasonText != null ? reasonText.text : string.Empty;
     public bool EnhanceInteractable => enhanceButton != null && enhanceButton.interactable;
-    public bool SellVisible => sellButton != null && sellButton.gameObject.activeSelf;
-    public string SellText => sellLabel != null ? sellLabel.text : string.Empty;
+    public bool WarningVisible => warningBox != null && warningBox.activeSelf;
+    public string WarningText => warningText != null ? warningText.text : string.Empty;
 
     [Header("참조")]
     [SerializeField] private EnhanceSystem enhance;
@@ -36,16 +35,14 @@ public class EnhanceWindowUI : MonoBehaviour
     [SerializeField] private Text rateValue;
     [SerializeField] private Text costValue;
     [SerializeField] private Text coinText;
-    [SerializeField] private Text reasonText;
     [SerializeField] private Button closeButton;
     [SerializeField] private Button enhanceButton;
-    [SerializeField] private Button sellButton;
-    [SerializeField] private Text sellLabel;
+    [SerializeField, Tooltip("재료 경고 묶음(배경 없음). 재료의 세대·종류가 대상과 다를 때만 켠다")] private GameObject warningBox;
+    [SerializeField, Tooltip("재료 경고 묶음의 자식 글자(빨강)")] private Text warningText;
 
     [Header("색")]
     [SerializeField] private Color emptyBorderColor = new Color(0.35f, 0.38f, 0.45f, 1f);
     [SerializeField] private Color textColor = Color.white;
-    [SerializeField] private Color coinColor = new Color(0.97f, 0.76f, 0.25f, 1f);
     [SerializeField] private Color shortColor = new Color(1f, 0.35f, 0.35f, 1f);
 
     private EnhanceSystem subscribedEnhance;
@@ -54,7 +51,6 @@ public class EnhanceWindowUI : MonoBehaviour
     {
         closeButton.onClick.AddListener(OnCloseClicked);
         enhanceButton.onClick.AddListener(OnEnhanceClicked);
-        sellButton.onClick.AddListener(OnSellClicked);
 
         subscribedEnhance = enhance;
         if (subscribedEnhance != null) subscribedEnhance.OnStateChanged += Render;
@@ -65,7 +61,6 @@ public class EnhanceWindowUI : MonoBehaviour
     {
         if (closeButton != null) closeButton.onClick.RemoveListener(OnCloseClicked);
         if (enhanceButton != null) enhanceButton.onClick.RemoveListener(OnEnhanceClicked);
-        if (sellButton != null) sellButton.onClick.RemoveListener(OnSellClicked);
 
         if (subscribedEnhance != null) subscribedEnhance.OnStateChanged -= Render;
         subscribedEnhance = null;
@@ -73,7 +68,7 @@ public class EnhanceWindowUI : MonoBehaviour
 
     private void Update()
     {
-        if (!IsVisible || enhance == null) return;
+        if (!IsVisible || enhance == null || enhance.IsConfirmOpen) return;
 
         Mouse mouse = Mouse.current;
         if (mouse == null || !mouse.rightButton.wasPressedThisFrame) return;
@@ -113,13 +108,11 @@ public class EnhanceWindowUI : MonoBehaviour
         costValue.color = !showChance || enhance.CanAffordCost ? textColor : shortColor;
 
         EnhanceCheckType check = enhance.Check;
-        reasonText.text = EnhanceMessages.GetReason(check);
         enhanceButton.interactable = check == EnhanceCheckType.OK;
 
-        RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
-        bool canSell = EnhanceCalculator.TryGetSellPrice(target, rarityTable, out int price);
-        sellButton.gameObject.SetActive(canSell);
-        sellLabel.text = canSell ? $"판매  <color=#{ColorUtility.ToHtmlStringRGB(coinColor)}>●</color> {price}" : string.Empty;
+        bool mismatch = check == EnhanceCheckType.MATERIAL_MISMATCH;
+        warningBox.SetActive(mismatch);
+        warningText.text = mismatch ? EnhanceMessages.MaterialMismatch() : string.Empty;
     }
 
     //화면 좌표가 대상·재료 칸 위인지 판정한다(창이 닫혀 있으면 false)
@@ -185,7 +178,7 @@ public class EnhanceWindowUI : MonoBehaviour
 
         RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
         slot.border.color = RarityLookup.GetColor(rarityTable, item.Rarity, Color.white);
-        Sprite icon = ItemVisuals.GetIcon(item.Data, item.Generation);
+        Sprite icon = ItemVisuals.GetSlotIcon(item.Data, item.Generation, item.Rarity);
         slot.icon.sprite = icon;
         slot.icon.gameObject.SetActive(icon != null);
         slot.name.text = icon != null ? string.Empty : ItemVisuals.GetLabel(item);
@@ -194,11 +187,6 @@ public class EnhanceWindowUI : MonoBehaviour
     private void OnEnhanceClicked()
     {
         if (enhance != null) enhance.TryEnhance();
-    }
-
-    private void OnSellClicked()
-    {
-        if (enhance != null && enhance.Target != null) enhance.RequestSell(enhance.Target);
     }
 
     private void OnCloseClicked()

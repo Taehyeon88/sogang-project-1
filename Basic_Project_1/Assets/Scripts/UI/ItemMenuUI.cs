@@ -43,7 +43,6 @@ public class ItemMenuUI : MonoBehaviour
         sellLabel.text = canSell ? $"판매 ({sellPrice}G)" : "판매";
         SetEnabled(enhanceButton, enhanceLabel, canEnhance);
         SetEnabled(sellButton, sellLabel, canSell);
-        transform.SetAsLastSibling();
         Place(screenPoint);
     }
 

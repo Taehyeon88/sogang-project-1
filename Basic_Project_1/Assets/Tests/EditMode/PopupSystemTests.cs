@@ -148,14 +148,14 @@ public class PopupSystemTests
     }
 
     [Test]
-    public void 대기_슬롯_아이템_팝업은_대기_중_문구를_보여_준다()
+    public void 대기_슬롯_아이템_팝업에는_보관_안내_문구가_없다()
     {
         highlight.SetHover(HoverTarget.TrayItem(0, rect));
 
         popupSystem.Tick(0.4f);
 
         Assert.IsTrue(hoverPopup.IsVisible);
-        StringAssert.Contains("창고 보관 중", hoverPopup.BodyText);
+        StringAssert.DoesNotContain("창고 보관 중", hoverPopup.BodyText);
         StringAssert.Contains("기수", hoverPopup.BodyText);
     }
 
@@ -200,11 +200,11 @@ public class PopupSystemTests
     {
         highlight.SetHover(HoverTarget.GridItem(1, rect));
         popupSystem.Tick(0.4f);
-        StringAssert.Contains("부대원 1명 활성화", hoverPopup.BodyText);
+        StringAssert.Contains("부대원 1(최대 4)", hoverPopup.BodyText);
 
         inventory.TryMove(2, new Vector2Int(2, 3), 0);
 
-        StringAssert.Contains("부대원 3명 활성화", hoverPopup.BodyText);
+        StringAssert.Contains("부대원 3(최대 4)", hoverPopup.BodyText);
     }
 
     [Test]

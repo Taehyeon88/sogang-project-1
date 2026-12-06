@@ -13,9 +13,9 @@
 - **자동 배치**: 회전 0° → 90° → 180° → 270° 순(기본 방향 우선), 각 회전에서 왼쪽 아래 (0,0)부터 **행 우선**(→, ↑)으로 훑어 `CanPlace`가 참인 첫 위치. 기존 아이템을 옮기거나 교체하지 않고 빈칸에만 놓는다. **유물은 자동 배치하지 않고 무조건 대기 슬롯으로 보낸다**(기획 「인벤토리 설계」 3장, 2026-12-05).
 - **레이아웃 이벤트**: `Acquire` 호출 한 번당 `OnLayoutChanged`는 최대 한 번(큐 전체를 처리한 뒤, 배치가 하나라도 있을 때만). 전부 대기·버림이면 발행하지 않는다.
 - **창고(대기 슬롯)**: `GameBalanceSO.TrayCapacity`(18)칸, 한 칸에 아이템 하나(모양 크기와 무관). 새로 얻은 유물(항상)과 자동 배치에 실패한 무기·지원이 첫 빈 칸에 들어간다. 가득 차 있으면 새 아이템은 **들어오지 않고 사라진다**(자동 판매 없음).
-- **알림(토스트)**: 배치 `+ 활 획득 (자동 배치)`, 창고 `활 → 창고`, 가득 참 `창고가 가득 차 활을 얻지 못했습니다`(받침에 따라 을/를, 한글이 아니면 `을(를)`). 인벤토리 창은 자동으로 열리지 않는다. 최대 4개, 약 2.5초, unscaled time.
-- **창고 배지**: 전투 창 인벤토리 버튼 옆에 `창고 N`(0이면 숨김). `GameBalanceSO.TrayWarningCount`(5) 이상이면 주황색.
-- **창고 패널**: 인벤토리 창의 [창고] 버튼으로 열고 닫는다(부속 패널 규칙은 [03_windows_pause.md](03_windows_pause.md)). `WindowSystem.TrayOpen`(기본 열림)에 상태를 저장하고, 창을 닫았다 열면 복원한다. 내용은 창고 칸(아이템 색·이름)이며, 한 화면 칸 수(`TrayPanelUI.slotsPerPage`, 기본 8 = 2열×4행)만큼 **페이지**로 나눈다(18칸이면 8 / 8 / 2칸의 3페이지). 이전·다음 버튼과 `1 / 3` 표시는 `prevButton`·`nextButton`·`pageText`(인스펙터 연결, 비어 있으면 첫 페이지만 보인다). 슬롯 번호는 페이지와 무관하게 전체 기준이다.
+- **알림(토스트)**: 배치·창고 둘 다 `검 획득!`, 가득 참 `창고가 가득 차 활을 얻지 못했습니다`(받침에 따라 을/를, 한글이 아니면 `을(를)`, 조사는 색 태그 밖). 이름은 `RarityTableSO` 등급 색의 `<color>` 태그로 감싼다(표가 없으면 흰색, 2026-12-06). 인벤토리 창은 자동으로 열리지 않는다. 최대 4개, 약 2.5초, unscaled time.
+- **창고 배지**: 전투 창 인벤토리 버튼 옆에 `창고 N`(0이면 숨김). `GameBalanceSO.TrayWarningCount`(5) 이상이면 경고색(`BattleWindowUI.warningBadgeColor` #C07A22, 평소 #B8B0A2 (2026-12-06 다크 UI 리스킨)).
+- **창고 패널**: 인벤토리 창의 [창고] 버튼으로 열고 닫는다(부속 패널 규칙은 [03_windows_pause.md](03_windows_pause.md)). `WindowSystem.TrayOpen`(기본 열림)에 상태를 저장하고, 창을 닫았다 열면 복원한다. 내용은 창고 칸(아이템 색·이름)이며, 한 화면 칸 수(`TrayPanelUI.slotsPerPage`, 기본 6 = 2열×3행, 칸은 140×140 정사각형, 패널 330×530)만큼 **페이지**로 나눈다(18칸이면 6 / 6 / 6칸의 3페이지, 2026-12-06 사용자 결정). 이전·다음 버튼과 `1 / 3` 표시는 `prevButton`·`nextButton`·`pageText`(인스펙터 연결, 비어 있으면 첫 페이지만 보인다). 슬롯 번호는 페이지와 무관하게 전체 기준이다.
 - 획득은 어떤 경우에도 전투를 멈추지 않는다.
 
 ## 구성
@@ -54,7 +54,7 @@
 - **교체**: 밀려난 아이템은 대기 슬롯으로 간다. 대기 출신 드래그는 슬롯이 하나 비므로 항상 가능. **격자 출신은 창고가 가득 차 있으면 교체 불가**(빨강, "창고가 가득 참"). 가능하면 놓을 칸은 초록, 밀려날 아이템에는 **주황 외곽선**, 정보 문구 `교체: {밀려날 아이템} → 창고`. 인원 변화량에 밀려난 무기의 `→ ×0`도 포함한다.
 - **격자 → 대기 슬롯 칸**: 대기가 가득 차지 않았으면 이동(첫 빈 칸, 유닛은 사라졌다가 새 `InstanceId`로 다시 놓을 때 생긴다). 가득 차면 불가. **대기 → 대기 슬롯 칸**은 아무 일 없이 취소.
 - **확인 팝업**(`ConfirmPopupUI`)은 이제 판매 확인에만 쓴다. 팝업이 열려 있는 동안 드래그 입력을 막고, `Esc`는 팝업만 취소한다. 창을 닫으면 드래그와 팝업이 모두 취소된다.
-- **이벤트**: 한 동작당 `OnLayoutChanged`·`OnTrayChanged` 최대 1회. 교체·대기 이동으로 밀려난 아이템은 `OnItemAcquired(TRAY)`(`활 → 창고`).
+- **이벤트**: 한 동작당 `OnLayoutChanged`·`OnTrayChanged` 최대 1회. 교체·대기 이동으로 밀려난 아이템은 `OnItemAcquired(DISPLACED)`(토스트 `활 → 창고`, 이름은 등급 색). 새로 얻은 아이템(`PLACED`·`TRAY`)만 `활 획득!`.
 - **표시**: 창고 칸 위에서는 격자 오버레이를 숨기고(원래 자리 어둡게 표시도 숨김), 그 칸을 가능=초록 / 불가=빨강으로 강조한다. 집은 창고 칸은 어둡게 표시한다. 교체 외곽선은 스프라이트 없이 `PlacementPreviewUI`가 밀려날 아이템의 바깥 변마다 가는 띠(`outlineThickness`, 색 `replaceColor`)를 그려 만든다.
 
 ### 구성
@@ -109,7 +109,7 @@
 - **제거**: `DropTargetType.TRASH`, `DropTarget.Trash`, `DragDropSystem.MoveToTrash`, `InventorySystem.DiscardFromGrid/DiscardFromTray/OnItemDiscarded`, `ToastMessages.Discarded/DiscardConfirm`, `GameBalanceSO.DiscardConfirmRarity`, `TrayPanelUI`의 휴지통 칸, `OnDropTargetChanged`의 `needsConfirm` 인자. 격자·창고에서 개체를 빼는 경로는 `InventorySystem.Remove`(판매·강화 재료)만 남는다. 열거형 멤버 삭제는 convention §8(확장만)과 어긋나지만 기획에서 기능 자체가 없어져 사용자 결정으로 지웠다.
 - **남긴 것**: `Prefabs/UI/Elements/TrashSlotUI.prefab`도 삭제했다. `AcquireOutcomeType.DISCARDED`는 "창고가 가득 차 사라짐"의 뜻으로 계속 쓴다. `TrayWarningCount`(5)는 기획에 새 값이 없어 그대로 두었다 `(결정 필요: 18칸 기준 경고 개수)`.
 - **격자 표시**(`GridUI`): 인원 0명인 무기는 등급 색에서 색을 뺀 **흑백**으로 그린다. 조건을 어겨 효과가 꺼진 유물(`RelicRules.IsActive` 거짓)은 `blinkInterval`(0.5초, unscaled)마다 밝기를 번갈아 **깜빡인다**(`blinkDim`만큼 빈칸 색 쪽으로).
-- **창고 칸 아이콘(2026-12-05)**: `TrayPanelUI`가 `ItemVisuals.GetIcon` 결과를 `TraySlotUI.SetContent`에 넘긴다. 아이콘이 있으면 비율을 유지한 아이콘만 보이고(`preserveAspect`) 배경은 빈 칸 색, 이름은 숨긴다. 칸 프리팹의 `icon`이 비어 있으면 아이콘이 있어도 색과 이름으로 표시한다. 격자 쪽 규칙은 [02_drag_drop.md](02_drag_drop.md) 표시 규칙 참고.
+- **창고 칸 아이콘(2026-12-05)**: `TrayPanelUI`가 `ItemVisuals.GetSlotIcon`(한 칸용, 2026-12-06 — 이전에는 `GetIcon`) 결과를 `TraySlotUI.SetContent`에 넘긴다. 아이콘이 있으면 비율을 유지한 아이콘만 보이고(`preserveAspect`) 배경은 빈 칸 색, 이름은 숨긴다. 칸 프리팹의 `icon`이 비어 있으면 아이콘이 있어도 색과 이름으로 표시한다. 격자 쪽 규칙은 [02_drag_drop.md](02_drag_drop.md) 표시 규칙 참고.
 - **페이지 버튼**: `TrayPanelUI.prefab`의 제목 줄 오른쪽에 `PrevButton`(<)·`PageText`(`1 / 3`)·`NextButton`(>)을 두고 `TrayPanelUI`에 연결했다(패널 아래 여백이 20px뿐이라 제목 줄에 배치, 임시 모양).
 - 검증: EditMode 724개 통과, Console 에러 0. **Play 모드 확인은 하지 않았다**(페이지 넘김, 외곽선·흑백·깜빡임 모양).
 

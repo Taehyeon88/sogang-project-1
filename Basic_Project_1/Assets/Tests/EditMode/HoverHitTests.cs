@@ -58,14 +58,14 @@ public class HoverHitTests
     public void 대기_슬롯의_화면_사각형을_돌려주고_범위_밖은_빈_사각형이다()
     {
         TrayPanelUI panel = TestPrefabs.Instantiate<TrayPanelUI>(TestPrefabs.TrayPanel, created);
-        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(330f, 400f));
+        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(330f, 530f));
         panel.Render(new ItemInstance[7]);
 
         Rect rect = panel.GetSlotScreenRect(0);
 
         Assert.AreEqual(20f, rect.xMin, delta);
         Assert.AreEqual(160f, rect.xMax, delta);
-        Assert.AreEqual(-140f, rect.yMin, delta);
+        Assert.AreEqual(-210f, rect.yMin, delta);
         Assert.AreEqual(-70f, rect.yMax, delta);
         Assert.AreEqual(0f, panel.GetSlotScreenRect(99).width);
     }
@@ -82,7 +82,7 @@ public class HoverHitTests
         grid.Place(new PlacedItem(1, new ItemShape(bow.ShapeCells), new Vector2Int(3, 3), 0, bow));
         grid.Place(new PlacedItem(2, new ItemShape(sword.ShapeCells), new Vector2Int(0, 0), 0, sword));
         BingoResult bingo = new(new List<BingoLine>(), new List<StatBuff>());
-        snapshot = new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid, 4), bingo);
+        snapshot = new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid), bingo);
         panel.Render(snapshot);
         return panel;
     }

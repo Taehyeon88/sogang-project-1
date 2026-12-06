@@ -14,15 +14,17 @@ public static class PopupContentBuilder
         if (item == null || item.Item == null) return null;
 
         List<PopupLine> lines = new();
+        PopupMiniGrid miniGrid = null;
+        IReadOnlyList<PopupSideNote> sideNotes = null;
         AddHead(lines, item.Item);
         switch (item.Data)
         {
-            case WeaponItemSO weapon: AddPlacedWeapon(lines, snapshot, item, weapon, rarityTable); break;
-            case RelicItemSO relic: AddPlacedRelic(lines, snapshot, item, relic); break;
-            case SupportItemSO support: AddPlacedSupport(lines, snapshot, item, support, rarityTable); break;
+            case WeaponItemSO weapon: sideNotes = AddPlacedWeapon(lines, snapshot, item, weapon, rarityTable); break;
+            case RelicItemSO relic: miniGrid = AddPlacedRelic(lines, snapshot, item, relic); break;
+            case SupportItemSO support: AddPlacedSupport(lines, item, support, rarityTable); break;
         }
         AddDescription(lines, item.Data);
-        return Build(lines, item.Item, rarityTable);
+        return Build(lines, item.Item, rarityTable, miniGrid, sideNotes);
     }
 
     //대기 슬롯 아이템의 팝업(효과는 아직 없음). null이면 null
@@ -31,24 +33,25 @@ public static class PopupContentBuilder
         if (item == null || item.Data == null) return null;
 
         List<PopupLine> lines = new();
+        PopupMiniGrid miniGrid = null;
+        IReadOnlyList<PopupSideNote> sideNotes = null;
         AddHead(lines, item);
         switch (item.Data)
         {
-            case WeaponItemSO weapon: AddTrayWeapon(lines, item, weapon, rarityTable); break;
+            case WeaponItemSO weapon: sideNotes = AddTrayWeapon(lines, item, weapon, rarityTable); break;
             case RelicItemSO relic:
                 AddSpacer(lines);
-                lines.Add(new PopupLine(PopupLineType.INFO, DescribeMarkers(relic)));
+                lines.Add(new PopupLine(PopupLineType.INFO, string.Empty, PopupLineStyle.MINI_GRID));
                 AddRelicConditions(lines, relic);
-                AddTrayNotice(lines);
+                miniGrid = BuildMiniGrid(new ItemShape(relic.ShapeCells), 0, relic, null);
                 break;
             case SupportItemSO support:
                 AddSpacer(lines);
                 AddSupportInfo(lines, item, support, rarityTable);
-                AddTrayNotice(lines);
                 break;
         }
         AddDescription(lines, item.Data);
-        return Build(lines, item, rarityTable);
+        return Build(lines, item, rarityTable, miniGrid, sideNotes);
     }
 
     public static string GetStatName(StatType stat)
@@ -65,9 +68,10 @@ public static class PopupContentBuilder
     }
 
     //Privates
-    private static PopupContent Build(List<PopupLine> lines, ItemInstance item, RarityTableSO rarityTable)
+    private static PopupContent Build(List<PopupLine> lines, ItemInstance item, RarityTableSO rarityTable, PopupMiniGrid miniGrid = null,
+        IReadOnlyList<PopupSideNote> sideNotes = null)
     {
-        return new PopupContent(lines, item.Rarity, RarityLookup.GetColor(rarityTable, item.Rarity, Color.white));
+        return new PopupContent(lines, item.Rarity, RarityLookup.GetColor(rarityTable, item.Rarity, Color.white), miniGrid, sideNotes);
     }
 
     private static PlacedItem FindItem(GridModel grid, int instanceId)
@@ -112,11 +116,6 @@ public static class PopupContentBuilder
         lines.Add(new PopupLine(PopupLineType.INFO, string.Empty, PopupLineStyle.SPACER));
     }
 
-    private static void AddTrayNotice(List<PopupLine> lines)
-    {
-        lines.Add(new PopupLine(PopupLineType.NEUTRAL, "창고 보관 중 — 격자에 놓으면 효과가 계산됩니다"));
-    }
-
     //무기 공통 앞부분: 무기 공격력(세대가 있을 때), 열린 등급 추가 수치
     private static void AddWeaponInfo(List<PopupLine> lines, ItemInstance item, WeaponItemSO weapon, RarityTableSO rarityTable)
     {
@@ -139,12 +138,13 @@ public static class PopupContentBuilder
     }
 
     //격자의 무기
-    private static void AddPlacedWeapon(List<PopupLine> lines, LayoutSnapshot snapshot, PlacedItem item, WeaponItemSO weapon,
-        RarityTableSO rarityTable)
+    //방향 줄을 넣은 경우에만 보조 상자 목록을 돌려준다(시너지가 없으면 null)
+    private static IReadOnlyList<PopupSideNote> AddPlacedWeapon(List<PopupLine> lines, LayoutSnapshot snapshot, PlacedItem item,
+        WeaponItemSO weapon, RarityTableSO rarityTable)
     {
         AddWeaponInfo(lines, item.Item, weapon, rarityTable);
         WeaponSynergy synergy = snapshot.Synergy.Get(item.InstanceId);
-        if (synergy == null) return;
+        if (synergy == null) return null;
 
         AddStats(lines, synergy.FinalStats, synergy.BaseStats);
         AddOrientations(lines, weapon, synergy.IsHorizontal, true);
@@ -152,17 +152,21 @@ public static class PopupContentBuilder
         AddSpacer(lines);
         PopupLineType countType = synergy.Headcount > 0 ? PopupLineType.POSITIVE : PopupLineType.NEGATIVE;
         lines.Add(new PopupLine(PopupLineType.INFO, "부대원 ", PopupLineStyle.BODY,
-            synergy.Headcount.ToString(CultureInfo.InvariantCulture), countType, "명 활성화"));
+            synergy.Headcount.ToString(CultureInfo.InvariantCulture), countType,
+            $"(최대 {synergy.MaxHeadcount.ToString(CultureInfo.InvariantCulture)})"));
+        return BuildSideNotes(weapon, synergy.IsHorizontal, true);
     }
 
     //대기 슬롯의 무기: 기본 스탯만, 방향은 둘 다 비활성, 부대원 줄 없음
-    private static void AddTrayWeapon(List<PopupLine> lines, ItemInstance item, WeaponItemSO weapon, RarityTableSO rarityTable)
+    private static IReadOnlyList<PopupSideNote> AddTrayWeapon(List<PopupLine> lines, ItemInstance item, WeaponItemSO weapon,
+        RarityTableSO rarityTable)
     {
         AddWeaponInfo(lines, item, weapon, rarityTable);
-        if (weapon.UnitClass == null) return;
+        if (weapon.UnitClass == null) return null;
 
         AddStats(lines, ItemStatCalculator.GetWeaponBase(item, rarityTable), null);
         AddOrientations(lines, weapon, false, false);
+        return BuildSideNotes(weapon, false, false);
     }
 
     //스탯 구역. baseline이 있으면 값 = 최종(기본보다 오르면 초록, 내리면 빨강)이고 뒤에 (기본)
@@ -190,76 +194,124 @@ public static class PopupContentBuilder
     private static void AddOrientations(List<PopupLine> lines, WeaponItemSO weapon, bool isHorizontal, bool placed)
     {
         AddSpacer(lines);
+        GetOrientationActive(weapon, isHorizontal, placed, out bool horizontalActive, out bool verticalActive);
         if (!weapon.OrientationLocked)
         {
-            bool horizontalActive = placed && isHorizontal;
             lines.Add(new PopupLine(horizontalActive ? PopupLineType.INFO : PopupLineType.NEUTRAL,
                 $"가로 - {GetModeName(weapon.HorizontalMode, weapon)}"));
         }
 
-        bool verticalActive = placed && (!isHorizontal || weapon.OrientationLocked);
         lines.Add(new PopupLine(verticalActive ? PopupLineType.INFO : PopupLineType.NEUTRAL,
             $"세로 - {GetModeName(weapon.VerticalMode, weapon)}"));
     }
 
-    //무기에 방향별 방식이 없으면 직업 기본 방식
-    private static string GetModeName(AttackModeSO mode, WeaponItemSO weapon)
+    //방향 줄과 보조 상자가 같은 활성 규칙을 쓰도록 한 곳에서 계산한다
+    private static void GetOrientationActive(WeaponItemSO weapon, bool isHorizontal, bool placed, out bool horizontalActive,
+        out bool verticalActive)
+    {
+        horizontalActive = placed && isHorizontal;
+        verticalActive = placed && (!isHorizontal || weapon.OrientationLocked);
+    }
+
+    //방향별 공격 방식 보조 상자(가로 → 세로, 방향 고정이면 세로만). 방식을 못 고르면 그 상자는 만들지 않는다
+    private static IReadOnlyList<PopupSideNote> BuildSideNotes(WeaponItemSO weapon, bool isHorizontal, bool placed)
+    {
+        GetOrientationActive(weapon, isHorizontal, placed, out bool horizontalActive, out bool verticalActive);
+        List<PopupSideNote> notes = new();
+        if (!weapon.OrientationLocked) AddSideNote(notes, "가로", PickMode(weapon.HorizontalMode, weapon), horizontalActive);
+        AddSideNote(notes, "세로", PickMode(weapon.VerticalMode, weapon), verticalActive);
+        return notes;
+    }
+
+    private static void AddSideNote(List<PopupSideNote> notes, string direction, AttackModeSO mode, bool active)
+    {
+        if (mode == null) return;
+
+        notes.Add(new PopupSideNote($"{direction} · {mode.DisplayName}", AttackModeText.Describe(mode), active));
+    }
+
+    //무기에 방향별 방식이 없으면 직업 기본 방식(그래도 없으면 null)
+    private static AttackModeSO PickMode(AttackModeSO mode, WeaponItemSO weapon)
     {
         if (mode == null && weapon.UnitClass != null) mode = weapon.UnitClass.DefaultAttackMode;
+        return mode;
+    }
+
+    private static string GetModeName(AttackModeSO mode, WeaponItemSO weapon)
+    {
+        mode = PickMode(mode, weapon);
         return mode != null ? mode.DisplayName : "-";
     }
 
-    //격자의 유물
-    private static void AddPlacedRelic(List<PopupLine> lines, LayoutSnapshot snapshot, PlacedItem item, RelicItemSO relic)
+    //격자의 유물. 미니 격자(본체·표식)를 줄 자리와 함께 만들고 돌려준다
+    private static PopupMiniGrid AddPlacedRelic(List<PopupLine> lines, LayoutSnapshot snapshot, PlacedItem item, RelicItemSO relic)
     {
         AddSpacer(lines);
-        lines.Add(new PopupLine(PopupLineType.INFO, DescribeMarkers(relic)));
+        lines.Add(new PopupLine(PopupLineType.INFO, string.Empty, PopupLineStyle.MINI_GRID));
         AddRelicConditions(lines, relic);
 
         bool active = RelicRules.IsActive(snapshot.Grid, item);
-        if (!active) lines.Add(new PopupLine(PopupLineType.NEGATIVE, "발동 조건 불충족 → 표식 무효"));
+        if (!active) lines.Add(new PopupLine(PopupLineType.NEGATIVE, "발동 조건 불충족"));
 
-        foreach (RelicMarker marker in relic.Markers)
+        bool[] markerActive = new bool[relic.Markers.Count];
+        for (int i = 0; i < markerActive.Length; i++)
         {
-            Vector2Int cell = item.Position + item.Shape.TransformCell(marker.Offset, item.Rotation);
+            Vector2Int cell = item.Position + item.Shape.TransformCell(relic.Markers[i].Offset, item.Rotation);
             PlacedItem target = snapshot.Grid.GetItemAt(cell);
-            string value = Signed(marker.Value);
-            if (active && target != null && target.Data is WeaponItemSO)
-            {
-                lines.Add(new PopupLine(GetSignType(marker.Value), $"표식 {value} → {GetName(target.Data)} 인원 {value}"));
-            }
-            else
-            {
-                lines.Add(new PopupLine(PopupLineType.NEUTRAL, $"표식 {value} → 효과 없음"));
-            }
+            markerActive[i] = active && target != null && target.Data is WeaponItemSO;
         }
+        return BuildMiniGrid(item.Shape, item.Rotation, relic, markerActive);
+    }
+
+    //본체 칸 + 표식 칸을 (0,0)부터 정규화한 미니 격자. markerActive가 null이면 표식 전부 활성. 겹치면 표식이 나중(위)
+    private static PopupMiniGrid BuildMiniGrid(ItemShape shape, int rotation, RelicItemSO relic, bool[] markerActive)
+    {
+        List<Vector2Int> positions = new();
+        List<PopupMiniCellType> types = new();
+        List<int> values = new();
+        List<bool> actives = new();
+        foreach (Vector2Int cell in shape.GetCells(rotation))
+        {
+            positions.Add(cell);
+            types.Add(PopupMiniCellType.RELIC);
+            values.Add(0);
+            actives.Add(true);
+        }
+        for (int i = 0; i < relic.Markers.Count; i++)
+        {
+            RelicMarker marker = relic.Markers[i];
+            positions.Add(shape.TransformCell(marker.Offset, rotation));
+            types.Add(marker.Value < 0 ? PopupMiniCellType.MINUS : PopupMiniCellType.PLUS);
+            values.Add(marker.Value);
+            actives.Add(markerActive == null || markerActive[i]);
+        }
+
+        int minX = int.MaxValue;
+        int minY = int.MaxValue;
+        int maxX = int.MinValue;
+        int maxY = int.MinValue;
+        foreach (Vector2Int position in positions)
+        {
+            minX = Mathf.Min(minX, position.x);
+            minY = Mathf.Min(minY, position.y);
+            maxX = Mathf.Max(maxX, position.x);
+            maxY = Mathf.Max(maxY, position.y);
+        }
+
+        List<PopupMiniCell> cells = new();
+        for (int i = 0; i < positions.Count; i++)
+        {
+            cells.Add(new PopupMiniCell(new Vector2Int(positions[i].x - minX, positions[i].y - minY), types[i], values[i], actives[i]));
+        }
+        return new PopupMiniGrid(maxX - minX + 1, maxY - minY + 1, cells);
     }
 
     //격자의 지원 아이템
-    private static void AddPlacedSupport(List<PopupLine> lines, LayoutSnapshot snapshot, PlacedItem item, SupportItemSO support,
+    private static void AddPlacedSupport(List<PopupLine> lines, PlacedItem item, SupportItemSO support,
         RarityTableSO rarityTable)
     {
         AddSpacer(lines);
         AddSupportInfo(lines, item.Item, support, rarityTable);
-
-        int receivers = 0;
-        foreach (WeaponSynergy weapon in snapshot.Synergy.Weapons)
-        {
-            if (!ReceivesFrom(weapon, item.InstanceId)) continue;
-
-            lines.Add(new PopupLine(PopupLineType.POSITIVE, $"→ {GetName(weapon.Weapon.Data)} 버프 적용"));
-            receivers++;
-        }
-        if (receivers == 0) lines.Add(new PopupLine(PopupLineType.NEUTRAL, "버프를 받는 무기 없음"));
-    }
-
-    private static bool ReceivesFrom(WeaponSynergy weapon, int sourceInstanceId)
-    {
-        foreach (SynergyEffect effect in weapon.Effects)
-        {
-            if (effect.SourceType == SynergySourceType.SUPPORT && effect.SourceInstanceId == sourceInstanceId) return true;
-        }
-        return false;
     }
 
     //범위와 버프(등급 가산 포함)
@@ -274,7 +326,7 @@ public static class PopupContentBuilder
         lines.Add(new PopupLine(PopupLineType.INFO, $"범위: {area} · {string.Join(", ", buffs)}"));
     }
 
-    //유물 조건 한 줄(없으면 생략)
+    //유물 제약 조건: 조건마다 한 줄(없으면 생략)
     private static void AddRelicConditions(List<PopupLine> lines, RelicItemSO relic)
     {
         List<string> conditions = new();
@@ -287,19 +339,10 @@ public static class PopupContentBuilder
             case RelicConditionType.ISOLATED: conditions.Add("주변 8칸에 다른 유물이 있으면 무효"); break;
         }
         if (relic.ExcludeFromBingo) conditions.Add("빙고에 포함되지 않음");
-        if (conditions.Count > 0) lines.Add(new PopupLine(PopupLineType.INFO, $"조건: {string.Join(", ", conditions)}"));
-    }
-
-    private static string DescribeMarkers(RelicItemSO relic)
-    {
-        int plus = 0;
-        int minus = 0;
-        foreach (RelicMarker marker in relic.Markers)
+        foreach (string condition in conditions)
         {
-            if (marker.Value > 0) plus++;
-            else if (marker.Value < 0) minus++;
+            lines.Add(new PopupLine(PopupLineType.NEGATIVE, condition, PopupLineStyle.CONDITION));
         }
-        return $"표식 {relic.Markers.Count}개 (+{plus} / −{minus})";
     }
 
     private static PopupLineType GetSignType(float value)

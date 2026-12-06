@@ -23,6 +23,7 @@ public class GridUI : MonoBehaviour
     [Header("라벨")]
     [SerializeField] private int labelFontSize = 22;
     [SerializeField] private int labelMinFontSize = 10;
+    [SerializeField, Tooltip("런타임에 만드는 글자에 쓸 폰트. 비우면 내장 폰트")] private Font labelFont;
 
     [Header("효과 꺼진 유물 깜빡임")]
     [SerializeField] private float blinkInterval = 0.5f;
@@ -113,7 +114,7 @@ public class GridUI : MonoBehaviour
         foreach (PlacedItem item in grid.Items)
         {
             bool blinking = !RelicRules.IsActive(grid, item);
-            Sprite sprite = ItemVisuals.GetIcon(item.Data, item.Item?.Generation);
+            Sprite sprite = ItemVisuals.GetIcon(item.Data, item.Item?.Generation, item.Item?.Rarity ?? RarityType.COMMON);
             if (sprite != null)
             {
                 ShowIcon(snapshot, item, sprite, blinking);
@@ -312,7 +313,7 @@ public class GridUI : MonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         Text text = labelObject.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = labelFont != null ? labelFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = labelFontSize;
         text.alignment = TextAnchor.MiddleCenter;
         text.horizontalOverflow = HorizontalWrapMode.Wrap;

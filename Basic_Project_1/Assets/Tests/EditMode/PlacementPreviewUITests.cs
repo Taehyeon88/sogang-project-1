@@ -7,7 +7,6 @@ using UnityEngine.UI;
 //F06 PlacementPreviewUI 검증. 청크·고스트(아이콘 고스트 포함)·원래 자리·표식 개수와 색, 정보 문구(불가 사유·인원·변화량), 숨김 동작을 확인한다.
 public class PlacementPreviewUITests
 {
-    private const int maxUnits = 4;
 
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
     private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
@@ -29,8 +28,13 @@ public class PlacementPreviewUITests
         created.Add(infoObject);
         info = infoObject.GetComponent<Text>();
 
+        //실제 씬처럼 Canvas 아래에 둔다. 루트 Canvas는 overrideSorting을 인정하지 않아 고스트 Canvas가 중첩돼야 한다
+        GameObject canvasObject = new("CanvasForPreview", typeof(RectTransform), typeof(Canvas));
+        created.Add(canvasObject);
+
         GameObject previewObject = new("PreviewUI", typeof(RectTransform));
         created.Add(previewObject);
+        previewObject.transform.SetParent(canvasObject.transform, false);
         previewUI = previewObject.AddComponent<PlacementPreviewUI>();
         SerializedObject so = new(previewUI);
         so.FindProperty("gridUI").objectReferenceValue = gridUI;
@@ -57,7 +61,7 @@ public class PlacementPreviewUITests
 
     private static LayoutSnapshot Snapshot(GridModel grid)
     {
-        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid, maxUnits),
+        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid),
             new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
     }
 
@@ -75,7 +79,7 @@ public class PlacementPreviewUITests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 1), (new Vector2Int(1, 1), 1)), 6, 6);
         DragSession session = new(Snapshot(grid), draggedId, grabbed);
-        return session.Preview(cursor, null, maxUnits, null, trayHasRoom);
+        return session.Preview(cursor, null, null, trayHasRoom);
     }
 
     [Test]
@@ -87,6 +91,17 @@ public class PlacementPreviewUITests
         Assert.AreEqual(4, previewUI.ActiveGhostCount);
         Assert.AreEqual(4, previewUI.ActiveOriginCount);
         Assert.Greater(previewUI.GetChunkColor(0).g, previewUI.GetChunkColor(0).r);
+    }
+
+    [Test]
+    public void 고스트_루트는_정렬_순서를_덮어써_다른_UI_위에_그려진다()
+    {
+        previewUI.Show(PreviewOf(1, new Vector2Int(3, 3), new Vector2Int(0, 0)));
+
+        Canvas canvas = previewUI.transform.Find("Ghost").GetComponent<Canvas>();
+        Assert.IsNotNull(canvas);
+        Assert.IsTrue(canvas.overrideSorting);
+        Assert.AreEqual(new SerializedObject(previewUI).FindProperty("ghostSortingOrder").intValue, canvas.sortingOrder);
     }
 
     [Test]
@@ -132,7 +147,7 @@ public class PlacementPreviewUITests
         Put(grid, 1, Bow(), 3, 3);
         DragSession session = new(Snapshot(grid), new ItemInstance(99, Bow()), 0);
 
-        previewUI.Show(session.Preview(new Vector2Int(0, 0), null, maxUnits, null));
+        previewUI.Show(session.Preview(new Vector2Int(0, 0), null, null));
 
         Assert.AreEqual(0, previewUI.ActiveOriginCount);
         Assert.AreEqual(4, previewUI.ActiveChunkCount);
@@ -223,7 +238,7 @@ public class PlacementPreviewUITests
         RelicItemSO relic = TestSoFactory.WithIcon(TestSoFactory.Relic(cell1), TestSoFactory.TestSprite());
         Put(grid, 1, relic, 6, 6);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(6, 6));
-        return session.Preview(cursor, null, maxUnits, null, false);
+        return session.Preview(cursor, null, null, false);
     }
 
     [Test]
