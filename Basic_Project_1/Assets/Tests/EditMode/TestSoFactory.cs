@@ -39,7 +39,7 @@ public static class TestSoFactory
     }
 
     public static WeaponItemSO Weapon(IList<Vector2Int> shape, UnitClassSO unit, AttackModeSO vertical = null,
-        AttackModeSO horizontal = null, bool orientationLocked = false, string displayName = null)
+        AttackModeSO horizontal = null, bool orientationLocked = false, string displayName = null, int maxUnits = 4)
     {
         WeaponItemSO so = ScriptableObject.CreateInstance<WeaponItemSO>();
         SerializedObject obj = new(so);
@@ -49,6 +49,7 @@ public static class TestSoFactory
         obj.FindProperty("<VerticalMode>k__BackingField").objectReferenceValue = vertical;
         obj.FindProperty("<HorizontalMode>k__BackingField").objectReferenceValue = horizontal;
         obj.FindProperty("<OrientationLocked>k__BackingField").boolValue = orientationLocked;
+        obj.FindProperty("<MaxUnits>k__BackingField").intValue = maxUnits;
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
     }
@@ -79,6 +80,42 @@ public static class TestSoFactory
         obj.FindProperty("<Icon>k__BackingField").objectReferenceValue = icon;
         obj.ApplyModifiedPropertiesWithoutUndo();
         return item;
+    }
+
+    //아이템 등급별 아이콘 한 항목을 추가한다(F 무기 아트). 같은 SO를 돌려준다
+    public static T WithRarityIcon<T>(T item, RarityType rarity, Sprite gridIcon, Sprite slotIcon) where T : ItemDataSO
+    {
+        SerializedObject obj = new(item);
+        FillRarityIcon(obj.FindProperty("<RarityIcons>k__BackingField"), rarity, gridIcon, slotIcon);
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return item;
+    }
+
+    //무기에 세대별 외형 한 항목을 추가한다. rarityIcon이 있으면 그 외형의 등급별 아이콘도 넣는다
+    public static WeaponItemSO WithVariant(WeaponItemSO weapon, GenerationSO generation, Sprite icon,
+        RarityType rarity = RarityType.COMMON, Sprite gridIcon = null, Sprite slotIcon = null)
+    {
+        SerializedObject obj = new(weapon);
+        SerializedProperty list = obj.FindProperty("<Variants>k__BackingField");
+        list.arraySize++;
+        SerializedProperty element = list.GetArrayElementAtIndex(list.arraySize - 1);
+        element.FindPropertyRelative("<Generation>k__BackingField").objectReferenceValue = generation;
+        element.FindPropertyRelative("<Icon>k__BackingField").objectReferenceValue = icon;
+        if (gridIcon != null || slotIcon != null)
+        {
+            FillRarityIcon(element.FindPropertyRelative("<RarityIcons>k__BackingField"), rarity, gridIcon, slotIcon);
+        }
+        obj.ApplyModifiedPropertiesWithoutUndo();
+        return weapon;
+    }
+
+    private static void FillRarityIcon(SerializedProperty list, RarityType rarity, Sprite gridIcon, Sprite slotIcon)
+    {
+        list.arraySize++;
+        SerializedProperty element = list.GetArrayElementAtIndex(list.arraySize - 1);
+        element.FindPropertyRelative("<Rarity>k__BackingField").intValue = (int)rarity;
+        element.FindPropertyRelative("<GridIcon>k__BackingField").objectReferenceValue = gridIcon;
+        element.FindPropertyRelative("<SlotIcon>k__BackingField").objectReferenceValue = slotIcon;
     }
 
     public static Sprite TestSprite(int width = 4, int height = 4)

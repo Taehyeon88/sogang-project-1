@@ -6,7 +6,6 @@ using UnityEngine;
 //F06 DragSession 검증. 잡은 셀 기준 위치·회전, 드래그 아이템 제외 판정, 불가 사유, 인원 변화량, 유물 표식 미리보기를 확인한다.
 public class DragSessionTests
 {
-    private const int maxUnits = 4;
 
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
     private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
@@ -27,7 +26,7 @@ public class DragSessionTests
 
     private static LayoutSnapshot Snapshot(GridModel grid)
     {
-        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid, maxUnits),
+        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid),
             new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
     }
 
@@ -53,7 +52,7 @@ public class DragSessionTests
         Put(grid, 1, Weapon(bar3), 3, 2);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(3, 3));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, null);
 
         Assert.AreEqual(new Vector2Int(5, 4), preview.Candidate.Position);
         Assert.IsTrue(Contains(preview.CandidateCells, new Vector2Int(5, 5)));
@@ -69,7 +68,7 @@ public class DragSessionTests
 
         for (int turns = 0; turns < 4; turns++)
         {
-            PlacementPreview preview = session.Preview(cursor, null, maxUnits, null);
+            PlacementPreview preview = session.Preview(cursor, null, null);
             Assert.IsTrue(Contains(preview.CandidateCells, cursor), $"회전 {preview.Candidate.Rotation}");
             session.Rotate();
         }
@@ -95,7 +94,7 @@ public class DragSessionTests
         Put(grid, 7, data, 3, 2);
         DragSession session = new(Snapshot(grid), 7, new Vector2Int(3, 2));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, null);
 
         Assert.AreEqual(7, preview.Candidate.InstanceId);
         Assert.AreSame(data, preview.Candidate.Data);
@@ -109,7 +108,7 @@ public class DragSessionTests
         Put(grid, 1, Weapon(bar3), 3, 2);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(3, 3));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(3, 4), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(3, 4), null, null);
 
         Assert.AreEqual(PlaceCheckType.VALID, preview.Type);
         Assert.IsTrue(preview.CanDrop);
@@ -122,7 +121,7 @@ public class DragSessionTests
         Put(grid, 1, Weapon(bar3), 3, 2);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(3, 4));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(0, 0), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(0, 0), null, null);
 
         Assert.AreEqual(PlaceCheckType.OUT_OF_BOUNDS, preview.Type);
         Assert.IsFalse(preview.CanDrop);
@@ -138,7 +137,7 @@ public class DragSessionTests
         Put(grid, 2, Weapon(cell1), 5, 5);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(0, 0));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, null);
 
         Assert.AreEqual(PlaceCheckType.REPLACE, preview.Type);
         Assert.IsFalse(preview.CanDrop);
@@ -153,7 +152,7 @@ public class DragSessionTests
         Put(grid, 3, Weapon(cell1), 5, 6);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(0, 0));
 
-        Assert.AreEqual(PlaceCheckType.OVERLAP, session.Preview(new Vector2Int(5, 5), null, maxUnits, null).Type);
+        Assert.AreEqual(PlaceCheckType.OVERLAP, session.Preview(new Vector2Int(5, 5), null, null).Type);
     }
 
     //인원 변화량
@@ -166,7 +165,7 @@ public class DragSessionTests
         Put(grid, 2, relic, 6, 6);
         DragSession session = new(Snapshot(grid), 2, new Vector2Int(6, 6));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(2, 3), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(2, 3), null, null);
 
         Assert.AreEqual(PlaceCheckType.VALID, preview.Type);
         Assert.AreEqual(1, preview.HeadcountChanges.Count);
@@ -189,7 +188,7 @@ public class DragSessionTests
         Put(grid, 2, relic, 2, 3);
         DragSession session = new(Snapshot(grid), 2, new Vector2Int(2, 3));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(6, 6), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(6, 6), null, null);
 
         Assert.AreEqual(1, preview.HeadcountChanges.Count);
         Assert.AreEqual(3, preview.HeadcountChanges[0].Before);
@@ -208,7 +207,7 @@ public class DragSessionTests
         Put(grid, 2, relic, 2, 3);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(6, 6));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(3, 3), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(3, 3), null, null);
 
         Assert.AreEqual(PlaceCheckType.VALID, preview.Type);
         Assert.IsNotNull(preview.CandidateSynergy);
@@ -225,7 +224,7 @@ public class DragSessionTests
         Put(grid, 1, Weapon(square2), 3, 3);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(3, 3));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, null);
 
         Assert.AreEqual(0, preview.HeadcountChanges.Count);
         Assert.AreEqual(1, preview.CandidateSynergy.Headcount);
@@ -251,7 +250,7 @@ public class DragSessionTests
         Put(grid, 1, Weapon(square2), 3, 3);
         DragSession session = new(Snapshot(grid), new ItemInstance(99, Weapon(bar3)), 4);
 
-        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(5, 5), null, null);
 
         Assert.AreEqual(DragSourceType.TRAY, session.Source);
         Assert.AreEqual(4, session.SlotIndex);
@@ -268,7 +267,7 @@ public class DragSessionTests
         Put(grid, 1, Weapon(square2), 3, 3);
         DragSession session = new(Snapshot(grid), new ItemInstance(99, Weapon(cell1)), 0);
 
-        PlacementPreview preview = session.Preview(new Vector2Int(3, 3), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(3, 3), null, null);
 
         Assert.AreEqual(PlaceCheckType.REPLACE, preview.Type);
         Assert.AreEqual(1, preview.Displaced.InstanceId);
@@ -280,7 +279,7 @@ public class DragSessionTests
         GridModel grid = NewGrid();
         DragSession session = new(Snapshot(grid), new ItemInstance(99, Weapon(square2)), 0);
 
-        PlacementPreview preview = session.Preview(new Vector2Int(2, 2), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(2, 2), null, null);
 
         Assert.AreEqual(1, preview.HeadcountChanges.Count);
         Assert.AreEqual(0, preview.HeadcountChanges[0].Before);
@@ -296,8 +295,8 @@ public class DragSessionTests
         Put(grid, 2, Weapon(square2), 0, 0);
         DragSession session = new(Snapshot(grid), 2, new Vector2Int(0, 0));
 
-        PlacementPreview blocked = session.Preview(new Vector2Int(3, 3), null, maxUnits, null, false);
-        PlacementPreview allowed = session.Preview(new Vector2Int(3, 3), null, maxUnits, null, true);
+        PlacementPreview blocked = session.Preview(new Vector2Int(3, 3), null, null, false);
+        PlacementPreview allowed = session.Preview(new Vector2Int(3, 3), null, null, true);
 
         Assert.IsTrue(blocked.IsReplace);
         Assert.IsFalse(blocked.CanDrop);
@@ -322,17 +321,17 @@ public class DragSessionTests
         Put(grid, 1, Weapon(cell1), 3, 3);
         DragSession session = new(Snapshot(grid), 1, new Vector2Int(3, 3));
         session.Rotate();
-        Assert.AreEqual(PlaceCheckType.VALID, session.Preview(new Vector2Int(6, 6), null, maxUnits, null).Type);
+        Assert.AreEqual(PlaceCheckType.VALID, session.Preview(new Vector2Int(6, 6), null, null).Type);
 
         Put(grid, 2, Weapon(cell1), 6, 6);
         DragSession rebased = session.Rebase(Snapshot(grid));
 
         Assert.AreEqual(1, rebased.Rotation);
         Assert.AreEqual(DragSourceType.GRID, rebased.Source);
-        PlacementPreview preview = rebased.Preview(new Vector2Int(6, 6), null, maxUnits, null, true);
+        PlacementPreview preview = rebased.Preview(new Vector2Int(6, 6), null, null, true);
         Assert.AreEqual(PlaceCheckType.REPLACE, preview.Type);
         Assert.AreEqual(new Vector2Int(6, 6), preview.Candidate.Position);
-        Assert.AreEqual(PlaceCheckType.VALID, rebased.Preview(new Vector2Int(3, 3), null, maxUnits, null).Type);
+        Assert.AreEqual(PlaceCheckType.VALID, rebased.Preview(new Vector2Int(3, 3), null, null).Type);
     }
 
     [Test]
@@ -358,6 +357,6 @@ public class DragSessionTests
         Assert.AreEqual(DragSourceType.TRAY, rebased.Source);
         Assert.AreEqual(2, rebased.SlotIndex);
         Assert.AreSame(item, rebased.Original.Item);
-        Assert.AreEqual(PlaceCheckType.REPLACE, rebased.Preview(new Vector2Int(0, 0), null, maxUnits, null).Type);
+        Assert.AreEqual(PlaceCheckType.REPLACE, rebased.Preview(new Vector2Int(0, 0), null, null).Type);
     }
 }

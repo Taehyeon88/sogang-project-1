@@ -11,7 +11,6 @@ public class GameBalanceSO : ScriptableObject
     [Header("인벤토리")]
     [field: SerializeField, Tooltip("창고(대기 슬롯) 칸 수. 유물과 격자에 자동 배치하지 못한 아이템이 여기 들어가고, 가득 차면 새로 얻은 아이템은 들어오지 않고 사라진다")] public int TrayCapacity { get; private set; } = 18;
     [field: SerializeField, Tooltip("창고가 이 개수 이상 차면 전투 창의 창고 배지가 경고색(주황)으로 바뀐다")] public int TrayWarningCount { get; private set; } = 5;
-    [field: SerializeField, Tooltip("무기 하나가 만드는 유닛 수의 상한. 유물 표식으로 늘어나도 이 값을 넘지 않는다")] public int MaxUnitsPerWeapon { get; private set; } = 4;
 
     [Header("전투")]
     [field: SerializeField, Tooltip("한 번 공격의 최소 피해. (공격력 × 배율 × 치명타 − 방어력)이 이보다 작으면 이 값을 준다")] public int MinDamage { get; private set; } = 10;

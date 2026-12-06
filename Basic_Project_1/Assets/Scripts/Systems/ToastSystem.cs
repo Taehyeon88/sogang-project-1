@@ -44,7 +44,8 @@ public class ToastSystem : Singleton<ToastSystem>
     //Privates
     private void OnItemAcquired(AcquireResult result)
     {
-        if (toastUI != null) toastUI.Show(ToastMessages.Acquired(result));
+        RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
+        if (toastUI != null) toastUI.Show(ToastMessages.Acquired(result, rarityTable));
     }
 
     private void OnEnhanced(ItemInstance item, bool success)

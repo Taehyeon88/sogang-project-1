@@ -27,11 +27,11 @@
 |---|---|
 | `UnitClassSO` | 직업 기본 스탯(공격력·체력·방어력·공속·사거리·이속·치명타·세대 공격력 배율), 색·스프라이트 |
 | `AttackModeSO` | 공격 방식: 대상 수·피해 배율·공속 배율(형태 구분 없음, 이름은 연출용) |
-| `ItemDataSO` → `WeaponItemSO` / `RelicItemSO` / `SupportItemSO` | 모양 / 무기: 직업·방향별 공격 방식·방향 고정·등급 추가 줄·세대별 외형 / 유물: 표식 / 지원: 버프·등급 가산 |
+| `ItemDataSO` → `WeaponItemSO` / `RelicItemSO` / `SupportItemSO` | 모양 / 무기: 직업·방향별 공격 방식·방향 고정·인원 상한·등급 추가 줄·세대별 외형 / 유물: 표식 / 지원: 버프·등급 가산 |
 | `GenerationSO`, `RarityTableSO` | 세대(레벨 범위·성장 곡선·경험치 표), 등급(열리는 줄 수·색·강화 재료 보너스·유물/지원 판매가). [12장](feature-spec/12_item_generation_rarity.md) |
 | `StageSO`(+ `WaveSpec`) | 스테이지 한 행: 드랍 세대·드랍 테이블·웨이브 보상(골드·경험치)·웨이브 구성(적·마리 수·체력·방어력). [13장](feature-spec/13_stage.md) |
 | `EnemyDataSO`, `DropTableSO` | 허수아비(등급·이름·스프라이트), 스테이지 구간별 드랍 테이블(기본 확률·미드랍 증가분) |
-| `BingoRuleSO`, `GameBalanceSO` | 빙고 단계 효과, 전역 수치(격자 크기·창고 18칸·인원 상한 4·천장 15·웨이브 대기·제한 시간 30초·최소 피해 10) |
+| `BingoRuleSO`, `GameBalanceSO` | 빙고 단계 효과, 전역 수치(격자 크기·창고 18칸·천장 15·웨이브 대기·제한 시간 30초·최소 피해 10) |
 
 ### 2-2. Logic (순수 클래스, `Logic/`)
 | 클래스 | 역할 |
@@ -62,7 +62,7 @@
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신), 새 유닛에 배치 원 자리 부여 | `SquadReconciler`, `FormationPlanner` |
 | `BattleSystem` | 요청받은 웨이브(`WaveSpec`) 한 개의 전투. `ENGAGE` → 전멸 시 `NEXT`(`OnWaveCleared`) / 제한 시간 초과 시 `FAILED`(`OnWaveFailed`). 다음 웨이브는 스스로 시작하지 않는다(F16) | `TargetSelector`, `CombatActor` |
 | `LootSystem` | `StageSystem` 요청(`DropWave`)으로 웨이브 클리어 드랍을 한 번 굴림(미드랍 횟수·천장·직전 아이템 유지) → 아이콘 회수 연출 후 `Acquire`로 전달, `OnCollectFinished`. `Clear`로 획득 없이 정리 | `DropRoller`, `DropView` |
-| `WindowSystem` | 창 계층, 부속 패널 상태 복원(창을 열어도 전투는 멈추지 않음) | — |
+| `WindowSystem` | 창 계층, 부속 패널 상태 복원(창을 열어도 전투는 멈추지 않음), 강화 창이 열려 있는 동안 부대 패널 숨김 | — |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소. 강화 창 칸에 놓으면 `EnhanceSystem`에 대상·재료 지정만 요청(F17) | — |
 | `ItemMenuSystem` | 격자·대기 아이템 우클릭 메뉴(강화·판매) 열기·닫기, 선택을 `EnhanceSystem`에 요청(F17) | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
@@ -149,7 +149,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `StatsSystem` | `OnRecordsChanged`, `OnVisibilityChanged(bool)` (F13) | `StatsOverlayUI` → 본문 갱신 / 표시·숨김 |
 | `InventorySystem` | `OnLayoutChanged` | `StatsSystem` → 배치 변경 플래그 (F13) |
 | `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 호버 해제 / `PopupSystem` → 호버 팝업 닫기 / `DragDropSystem` → 드래그 취소 / `EnhanceSystem` → 강화 창 닫기 / `ItemMenuSystem` → 메뉴 닫기 |
-| `EnhanceSystem` | `OnStateChanged`, `OnEnhanced(item, success)`, `OnSold(item, price)` (F17) | `EnhanceWindowUI` → 다시 그리기 / `ToastSystem` → 강화 결과·판매 토스트 |
+| `EnhanceSystem` | `OnStateChanged`, `OnEnhanced(item, success)`, `OnSold(item, price)` (F17) | `EnhanceWindowUI` → 다시 그리기 / `WindowSystem` → 부대 패널 표시 갱신 / `ToastSystem` → 강화 결과·판매 토스트 |
 | `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged`, `OnDropTargetChanged(DropTarget, valid)` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 / `TrayPanelUI` → 놓을 창고 칸 강조, 집은 슬롯 어둡게(F10b) |
 | `HighlightSystem` | `OnHoverTargetChanged(HoverTarget)` (F12 구현. 초안의 `instanceId`를 팝업 위치·종류까지 전하려고 `HoverTarget`으로 확장) | `GridHighlightUI`, `SquadSystem`(→ `UnitView`), `SquadPanelUI` → 동시 강조 / `PopupSystem` → 지연 후 팝업 |
 | `HighlightSystem` | `OnBingoCompleted(IReadOnlyList<BingoLine>)` (새로 완성된 줄만, F12) | `GridHighlightUI` → 줄 칸 0.8초 빛남 / `SquadSystem` → 모든 유닛 버프 효과 |
@@ -176,7 +176,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 
 | # | 항목 | 상태 |
 |---|---|---|
-| 1 | 인원 상한 4, 1인당 스탯 분배 없음 (기획서 11.2) | (확정, F03) |
+| 1 | 무기별 인원 상한(창 3·검 4·활 4·갈고리 4·쌍도끼 2, `WeaponItemSO.MaxUnits`), 1인당 스탯 분배 없음 (기획서 11.2) | (확정, F03) |
 | 2 | `SynergyResult`에 `damageMultiplier` 필드 필요 (7.1 인원 계산과 8.4 배율→방어력 순서 연결) | (반영됨, F03: `WeaponSynergy.DamageMultiplier`) |
 | 3 | 교체 판정을 `CanPlace`와 분리한 `CanReplace`로 함수화 (대기 슬롯 가득 찬 경우의 불가 판단은 `InventorySystem` 몫) | (반영됨, F01) |
 | 4 | `GridModel` 복제(스냅샷) 기능 — 기획서에 명시 없음 | (반영됨, F01) |

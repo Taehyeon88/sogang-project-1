@@ -13,7 +13,7 @@ public class SquadReconcilerTests
     {
         PlacedItem weapon = new(weaponId, new ItemShape(cell1), new Vector2Int(weaponId, 0), 0);
         UnitStats final = stats ?? baseStats;
-        return new WeaponSynergy(weapon, headcount, headcount, false, null, 1f, baseStats, final, new List<SynergyEffect>());
+        return new WeaponSynergy(weapon, headcount, headcount, headcount, false, null, 1f, baseStats, final, new List<SynergyEffect>());
     }
 
     private static SynergyResult Target(params WeaponSynergy[] synergies)

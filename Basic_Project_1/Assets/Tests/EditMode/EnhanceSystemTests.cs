@@ -302,7 +302,7 @@ public class EnhanceSystemTests
 
         enhance.RequestSell(item);
         Assert.IsTrue(popup.IsOpen);
-        StringAssert.Contains("15골드", popup.Message);
+        StringAssert.Contains("15G", popup.Message);
         Assert.AreEqual(0, gold.Gold);
 
         popup.Confirm();

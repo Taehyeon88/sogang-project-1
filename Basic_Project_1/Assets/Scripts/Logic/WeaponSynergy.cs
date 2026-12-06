@@ -6,6 +6,7 @@ public class WeaponSynergy
     public PlacedItem Weapon { get; }
     public int RawHeadcount { get; }
     public int Headcount { get; }
+    public int MaxHeadcount { get; }
     public bool IsHorizontal { get; }
     public AttackModeSO AttackMode { get; }
     public float DamageMultiplier { get; }
@@ -14,13 +15,14 @@ public class WeaponSynergy
     public UnitStats FinalStats { get; }
     public IReadOnlyList<SynergyEffect> Effects { get; }
 
-    public WeaponSynergy(PlacedItem weapon, int rawHeadcount, int headcount, bool isHorizontal,
+    public WeaponSynergy(PlacedItem weapon, int rawHeadcount, int headcount, int maxHeadcount, bool isHorizontal,
         AttackModeSO attackMode, float damageMultiplier, UnitStats baseStats, UnitStats finalStats,
         IReadOnlyList<SynergyEffect> effects, int targetCount = 1)
     {
         Weapon = weapon;
         RawHeadcount = rawHeadcount;
         Headcount = headcount;
+        MaxHeadcount = maxHeadcount;
         IsHorizontal = isHorizontal;
         AttackMode = attackMode;
         DamageMultiplier = damageMultiplier;

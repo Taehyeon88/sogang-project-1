@@ -133,7 +133,7 @@ public class LootSystem : Singleton<LootSystem>
     {
         RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
         DropView view = dropCreator.GetDrop();
-        view.Initialize(item.Data, ItemVisuals.GetIcon(item.Data, item.Generation),
+        view.Initialize(item.Data, ItemVisuals.GetSlotIcon(item.Data, item.Generation, item.Rarity),
             RarityLookup.GetColor(rarityTable, item.Rarity, Color.white), position);
         return view;
     }

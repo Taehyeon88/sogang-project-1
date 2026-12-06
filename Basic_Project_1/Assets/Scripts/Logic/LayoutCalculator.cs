@@ -2,10 +2,10 @@
 public static class LayoutCalculator
 {
     //넘겨받은 격자를 그대로 스냅샷에 담으므로, 원본 격자를 계속 바꿀 쪽은 복제본을 넘겨야 한다
-    public static LayoutSnapshot Calculate(GridModel grid, BingoRuleSO bingoRule, int maxUnitsPerWeapon, RarityTableSO rarityTable)
+    public static LayoutSnapshot Calculate(GridModel grid, BingoRuleSO bingoRule, RarityTableSO rarityTable)
     {
         BingoResult bingo = BingoEvaluator.Evaluate(grid, bingoRule);
-        SynergyResult synergy = SynergyResolver.Resolve(grid, maxUnitsPerWeapon, bingo.Buffs, rarityTable);
+        SynergyResult synergy = SynergyResolver.Resolve(grid, bingo.Buffs, rarityTable);
         return new LayoutSnapshot(grid, synergy, bingo);
     }
 }

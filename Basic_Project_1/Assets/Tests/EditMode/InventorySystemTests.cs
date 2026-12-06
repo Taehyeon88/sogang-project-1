@@ -409,7 +409,7 @@ public class InventorySystemTests
         Assert.AreSame(bow, system.TrayItems[0].Data);
         Assert.AreEqual(1, layoutRaised);
         Assert.AreEqual(1, trayRaised);
-        Assert.AreEqual(AcquireOutcomeType.TRAY, results[0].Outcome);
+        Assert.AreEqual(AcquireOutcomeType.DISPLACED, results[0].Outcome);
         Assert.AreSame(bow, results[0].Item.Data);
         Assert.AreSame(single, system.Current.Grid.GetItemAt(new Vector2Int(0, 0)).Data);
     }
@@ -515,7 +515,7 @@ public class InventorySystemTests
         Assert.IsTrue(moved);
         Assert.IsNull(system.Current.Grid.GetItemAt(new Vector2Int(4, 4)));
         Assert.AreSame(single, system.TrayItems[0].Data);
-        Assert.AreEqual(AcquireOutcomeType.TRAY, results[0].Outcome);
+        Assert.AreEqual(AcquireOutcomeType.DISPLACED, results[0].Outcome);
     }
 
     [Test]

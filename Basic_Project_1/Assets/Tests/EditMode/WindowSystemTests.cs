@@ -172,6 +172,52 @@ public class WindowSystemTests
         Assert.IsTrue(squadUI.gameObject.activeSelf);
     }
 
+    //강화 창이 열려 있는 동안 부대 패널 숨김
+    private EnhanceSystem AttachEnhance()
+    {
+        GameObject enhanceObject = new("EnhanceForWindow");
+        created.Add(enhanceObject);
+        EnhanceSystem enhance = enhanceObject.AddComponent<EnhanceSystem>();
+
+        SerializedObject windowSo = new(window);
+        windowSo.FindProperty("enhance").objectReferenceValue = enhance;
+        windowSo.ApplyModifiedPropertiesWithoutUndo();
+        TestLifecycle.Enable(window);
+        return enhance;
+    }
+
+    [Test]
+    public void 강화_창이_열리면_부대_패널이_숨겨지고_닫히면_복원된다()
+    {
+        EnhanceSystem enhance = AttachEnhance();
+        window.OpenInventory();
+        Assert.IsTrue(squadUI.gameObject.activeSelf);
+
+        enhance.Open(null);
+        Assert.IsFalse(squadUI.gameObject.activeSelf);
+        Assert.IsTrue(window.SquadOpen);
+
+        enhance.Close();
+        Assert.IsTrue(squadUI.gameObject.activeSelf);
+    }
+
+    [Test]
+    public void 강화_창이_열린_동안_부대_패널을_토글해도_숨김이_유지된다()
+    {
+        EnhanceSystem enhance = AttachEnhance();
+        window.OpenInventory();
+        enhance.Open(null);
+
+        window.ToggleSquadPanel();
+        Assert.IsFalse(squadUI.gameObject.activeSelf);
+        window.ToggleSquadPanel();
+        Assert.IsFalse(squadUI.gameObject.activeSelf);
+        Assert.IsTrue(window.SquadOpen);
+
+        enhance.Close();
+        Assert.IsTrue(squadUI.gameObject.activeSelf);
+    }
+
     //대기 패널 (F10a)
     private TrayPanelUI AttachTrayPanel()
     {

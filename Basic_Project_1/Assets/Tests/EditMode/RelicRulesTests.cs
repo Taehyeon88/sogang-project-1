@@ -5,7 +5,6 @@ using UnityEngine;
 //F18 유물 조건 검증. 어겨도 배치는 되고 표식만 꺼지는 조건(회전 불가·맨 아래 줄·벽 필수·벽 금지·주변 8칸 고립), 빙고 제외, 고정 등급, ±2·±3 표식을 확인한다.
 public class RelicRulesTests
 {
-    private const int maxUnits = 4;
 
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
     private static readonly Vector2Int[] bar2 = { new Vector2Int(0, 0), new Vector2Int(0, 1) };
@@ -36,7 +35,7 @@ public class RelicRulesTests
 
     private static int Headcount(GridModel grid, int weaponId)
     {
-        return SynergyResolver.Resolve(grid, maxUnits).Get(weaponId).Headcount;
+        return SynergyResolver.Resolve(grid).Get(weaponId).Headcount;
     }
 
     //회전·위치 조건
@@ -78,7 +77,7 @@ public class RelicRulesTests
         GridModel grid = NewGrid();
         RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
         Put(grid, 1, relic, 2, 2);
-        LayoutSnapshot snapshot = new(grid.Clone(), SynergyResolver.Resolve(grid, maxUnits),
+        LayoutSnapshot snapshot = new(grid.Clone(), SynergyResolver.Resolve(grid),
             new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
         DragSession session = new(snapshot, 1, new Vector2Int(2, 2));
 
@@ -147,11 +146,11 @@ public class RelicRulesTests
         GridModel grid = NewGrid();
         Put(grid, 1, Weapon(), 1, 3);
         Put(grid, 2, PlusRight(RelicConditionType.AVOID_WALL), 3, 3);
-        LayoutSnapshot snapshot = new(grid.Clone(), SynergyResolver.Resolve(grid, maxUnits),
+        LayoutSnapshot snapshot = new(grid.Clone(), SynergyResolver.Resolve(grid),
             new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
         DragSession session = new(snapshot, 2, new Vector2Int(3, 3));
 
-        PlacementPreview preview = session.Preview(new Vector2Int(0, 3), null, maxUnits, null);
+        PlacementPreview preview = session.Preview(new Vector2Int(0, 3), null, null);
 
         Assert.AreEqual(1, preview.Markers.Count);
         Assert.IsFalse(preview.Markers[0].HitsWeapon);
@@ -166,7 +165,7 @@ public class RelicRulesTests
         Put(grid, 2, TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), 3)), 3, 4);
         Put(grid, 3, TestSoFactory.Relic(cell1, (new Vector2Int(-1, 0), -2)), 5, 4);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(2, result.RawHeadcount);
         Assert.AreEqual(2, result.Headcount);

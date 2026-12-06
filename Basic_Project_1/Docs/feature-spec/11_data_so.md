@@ -29,11 +29,11 @@
 `DisplayName`, `Type`, `DamageMultiplier`, `AttackSpeedMultiplier`(기본 1), `MaxTargets`(한 번에 맞히는 적 수, 1 = 단일, 0 이하도 1), `UseProjectile`. 전투는 `DamageMultiplier`·`AttackSpeedMultiplier`·`MaxTargets`·`UseProjectile`(켜면 대상마다 화살을 쏘고 닿을 때 피해, [08_battle.md](08_battle.md))을 쓰고 `Type`은 연출용이다. 비행 시간은 `GameBalanceSO.ProjectileFlightTime`(0.35초, 2026-12-05 추가). `Radius`·`Angle`·`HitCount`·`HitInterval`은 2026-12-05에 제거했다(기획 「아이템 설계」 6장: 형태 구분 없음).
 
 ### ItemDataSO (추상, 공통)
-`Id`, `DisplayName`, `Description`, `Icon`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준). `Icon`은 드랍 연출·강화 창·격자·드래그 미리보기·창고 칸이 쓴다. 격자에 그리려면 회전 0 기준 모양의 사각 영역 전체를 덮는 그림이어야 한다(가로×세로 칸 비율, 빈 칸 투명 — [02_drag_drop.md](02_drag_drop.md) 표시 규칙). F15에서 `Rarity`(→ 개체 `ItemInstance.Rarity`)와 `TintColor`(→ 등급 색 `RarityTableSO`)를 제거했다.
+`Id`, `DisplayName`, `Description`, `Icon`, `RarityIcons`, `ShapeCells`(`List<Vector2Int>`, 회전 0 = 세로 기준). `Icon`은 드랍 연출·강화 창·격자·드래그 미리보기·창고 칸이 쓴다. 격자에 그리려면 회전 0 기준 모양의 사각 영역 전체를 덮는 그림이어야 한다(가로×세로 칸 비율, 빈 칸 투명 — [02_drag_drop.md](02_drag_drop.md) 표시 규칙). `RarityIcons`(`List<RarityIcon>`, 2026-12-06)는 등급별 아이콘이다. `RarityIcon` = `Rarity`, `GridIcon`(격자용, 회전 0 블록 사각 영역 비율), `SlotIcon`(창고·강화 칸·필드 드랍용 정사각형 한 칸 아이콘). 조회 순서는 02장 표시 규칙. 무기 아트는 `Tools/무기 아이콘 굽기`(`WeaponIconBaker`)가 `Art/weaponPNG` 원본에서 구워 연결한다. F15에서 `Rarity`(→ 개체 `ItemInstance.Rarity`)와 `TintColor`(→ 등급 색 `RarityTableSO`)를 제거했다.
 - 모양 변환은 호출자가 `new ItemShape(item.ShapeCells)`로 한다.
 
 ### WeaponItemSO
-`UnitClass`, `VerticalMode`, `HorizontalMode`(AttackModeSO), `OrientationLocked`, `RarityLines`(`List<StatBuff>`, 0번 = 희귀·1번 = 에픽에서 열림), `Variants`(`List<GenerationVariant>` = `Generation`, `Icon`). F15에서 `GradeMultiplier`를 제거했다.
+`UnitClass`, `VerticalMode`, `HorizontalMode`(AttackModeSO), `OrientationLocked`, `MaxUnits`(무기가 만드는 유닛 수 상한, 창 3·검 4·활 4·갈고리 4·쌍도끼 2), `RarityLines`(`List<StatBuff>`, 0번 = 희귀·1번 = 에픽에서 열림), `Variants`(`List<GenerationVariant>` = `Generation`, `Icon`, `RarityIcons`(2026-12-06, 세대 외형의 등급별 아이콘, 형식은 `ItemDataSO.RarityIcons`와 같다)). F15에서 `GradeMultiplier`를 제거했다.
 - `OrientationLocked`가 true이면 `VerticalMode` 하나만 사용한다(기획서 3.3, 6.3).
 
 ### RelicItemSO
@@ -66,7 +66,7 @@
 | `Units/Swordsman` | 임시: 공격력 15, 체력 120, 방어력 8, 공속 1.0, 사거리 1.5, 이속 3 |
 | `Units/Spearman` (창병), `Berserker` (광전사), `Sawyer` (톱잡이) | **임시 제안 수치**(이름·수치 모두 자유롭게 조정): 창병 공격 14·체력 100·방어 6·공속 0.77·사거리 3.0·이속 2.8·청록·기본 `SingleStrike` / 광전사 18·110·4·0.88·1.2·3.2·주홍·`SweepSlash` / 톱잡이 8·130·7·2.0·1.0·2.8·보랏빛 회색·`SingleStrike`. 스프라이트는 비움 |
 | `Items/Sword`, `Items/Bow` | 무기. 사용자가 에디터에서 모양을 바꿨다: 검 7칸 十자(가로 3 × 세로 5), 활 7칸 C자(2 × 5) |
-| `Items/Spear` (1×5), `Items/DualAxes` (십자 5칸, 3×3), `Items/Saw` (계단 6칸, 4×3) | 사용자가 추가한 일반 등급 무기(`WeaponItemSO`). 각각 창병·광전사·톱잡이를 직업으로 가진다. 방향별 공격 방식은 위 `AttackModes` 행. 쌍도끼는 `OrientationLocked` |
+| `Items/Spear` (1×5), `Items/DualAxes` (십자 5칸, 3×3), `Items/Saw` (계단 6칸, 4×3) | 사용자가 추가한 일반 등급 무기(`WeaponItemSO`). 각각 창병·광전사·톱잡이를 직업으로 가진다. `Saw`의 표시 이름은 아트에 맞춰 2026-12-06 "갈고리"로 바꿨다(Id·직업·공격 방식 이름은 그대로). 방향별 공격 방식은 위 `AttackModes` 행. 쌍도끼는 `OrientationLocked` |
 | `Items/Relic*` 15종 (F18) | 기획 「유물」 시안. 기존 RelicSpark·Focus·Nurture는 GUID를 유지한 채 Ember·Ice·Gift로 이름과 내용을 바꿨고 Bounty는 내용만 바꿨다. 드랍 풀 `DropGen1/2`에 모두 가중치 1로 들어 있다. 좌표 (x,y), 기준점 (0,0) = 왼쪽 아래 칸. 얼음·선물·무지개·울타리·내기 모양·표식은 2026-12-05 노션 시안 갱신을 따랐다. 석판 스프라이트(`Icon`)는 같은 모양끼리 `Art/Relics/RelicShape_*.png` 하나를 함께 쓴다(`Tools/유물 석판 굽기`).<br>일반: 불씨 Ember `(0,0)(0,1)` / (0,2)+1 (0,−1)−1 · 얼음 Ice L자 `(0,0)(1,0)(0,1)` / (0,2)+1 (−1,1)−1 (2,0)−1 (1,−1)+1 · 선물 Gift ㄱ자 `(1,0)(0,1)(1,1)` / (−1,2)−1 (2,2)+1 (−1,0)+1 (2,−1)−1, 빙고 제외 · 여정 Journey `(0,0)(1,0)` / (1,1)+1 (2,0)+1 (−1,0)−1, 벽 금지 · 수확 Harvest 가로 3칸 / (1,1)+1 (1,−1)+1, 회전 불가 · 시소 Seesaw `(0,0)(1,0)` / (0,1)−2 (1,1)+2, 벽 필수<br>희귀: 시련 Ordeal 세로 2칸 / 오른쪽 −1 두 칸·왼쪽 +1 두 칸, 벽 금지 · 무지개 Rainbow ∩자 5칸 `(0,0)(2,0)(0,1)(1,1)(2,1)` / 위 +−+ · 홈 (1,0)+1 · 아래 양끝 −1 · 울타리 Fence U자 5칸 `(0,0)(1,0)(2,0)(0,1)(2,1)` / (0,2)(2,2)+1 · 아래 −1 세 칸, 벽 금지 · 뿌리 Root 세로 2칸 / (0,2)+1 (±1,1)−1 (±1,0)+1, 회전 불가·맨 아래 줄 · 내기 Wager ㅗ자 4칸 `(0,0)(1,0)(2,0)(1,1)` / (1,2)(1,3)+1 (0,1)(2,1)(1,−1)−1 · 정오 Noon 세로 2칸 / 위아래 거리 1·2에 −1 네 개, 양옆 +1 네 개<br>에픽: 사냥 Hunt 세로 3칸 / (0,3)(0,4)(±1,2)+1 (±1,1)(0,−1)−1, 주변 8칸 고립 · 풍요 Bounty 2×2 / 위·오른쪽 +1 네 개, 아래·왼쪽 −1 네 개, 벽 금지 · 언약 Covenant U자 5칸 / 홈 (1,1)+3, (0,2)(2,2)−1 |
 | `Items/SupportBanner` (6칸, 2×4) | 지원 "기수". `ADJACENT`, 공격력 +15%, 공속 +10% (기획서 7.3). 모양은 사용자가 6칸으로 바꿨다 |
 | `Enemies/Scarecrow` | 허수아비 외형·등급(체력·방어력은 F16부터 `Stages/Stage1~5`의 `WaveSpec`) |

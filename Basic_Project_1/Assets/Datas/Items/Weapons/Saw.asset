@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Saw
   m_EditorClassIdentifier: Game::WeaponItemSO
   <Id>k__BackingField: Saw
-  <DisplayName>k__BackingField: "\uD1B1"
+  <DisplayName>k__BackingField: "\uAC08\uACE0\uB9AC"
   <Description>k__BackingField: "\uD1B1\uC774\uB2E4. \uAC15\uD558\uB2E4."
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
@@ -23,10 +23,21 @@ MonoBehaviour:
   - {x: 2, y: 2}
   - {x: 3, y: 2}
   <Icon>k__BackingField: {fileID: 0}
+  <RarityIcons>k__BackingField:
+  - <Rarity>k__BackingField: 0
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: 9d62aa9574e081d47964649e0410452e, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: 4895134467462dc45b309911730fa40a, type: 3}
+  - <Rarity>k__BackingField: 2
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: 164d1e7120b1a974a98d8b298a25aaac, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: c5f04fa7a7607fa4e85c86f34cdb8d50, type: 3}
+  - <Rarity>k__BackingField: 4
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: 6fc34ae5b9a8a404cbf7b35d0350f0b0, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: d8c9cd1fca943764297cbffc10132a89, type: 3}
   <UnitClass>k__BackingField: {fileID: 11400000, guid: 690c43c5b9987d041a203311509c2a06, type: 2}
   <VerticalMode>k__BackingField: {fileID: 11400000, guid: fd7b8c008be03404d9908440525e9e2c, type: 2}
   <HorizontalMode>k__BackingField: {fileID: 11400000, guid: c4e0be23d5c72f243a9da094e7775e0b, type: 2}
   <OrientationLocked>k__BackingField: 0
+  <MaxUnits>k__BackingField: 4
   <RarityLines>k__BackingField:
   - <Stat>k__BackingField: 3
     <Percent>k__BackingField: 15

@@ -11,7 +11,7 @@ public static class SynergyResolver
     };
 
     //Publics
-    public static SynergyResult Resolve(GridModel grid, int maxUnitsPerWeapon, IReadOnlyList<StatBuff> globalBuffs = null,
+    public static SynergyResult Resolve(GridModel grid, IReadOnlyList<StatBuff> globalBuffs = null,
         RarityTableSO rarityTable = null)
     {
         List<PlacedItem> items = new(grid.Items);
@@ -56,7 +56,7 @@ public static class SynergyResolver
         List<WeaponSynergy> results = new();
         foreach (PlacedItem weapon in weapons)
         {
-            results.Add(BuildWeaponSynergy(weapon, maxUnitsPerWeapon,
+            results.Add(BuildWeaponSynergy(weapon,
                 rawHeadcounts[weapon.InstanceId], effects[weapon.InstanceId], rarityTable));
         }
         return new SynergyResult(results);
@@ -132,7 +132,7 @@ public static class SynergyResolver
         }
     }
 
-    private static WeaponSynergy BuildWeaponSynergy(PlacedItem weaponItem, int maxUnitsPerWeapon,
+    private static WeaponSynergy BuildWeaponSynergy(PlacedItem weaponItem,
         int rawHeadcount, List<SynergyEffect> effects, RarityTableSO rarityTable)
     {
         WeaponItemSO weapon = (WeaponItemSO)weaponItem.Data;
@@ -175,8 +175,8 @@ public static class SynergyResolver
             finalStats.ApplyPercent(pair.Key, pair.Value);
         }
 
-        int headcount = Math.Max(0, Math.Min(maxUnitsPerWeapon, rawHeadcount));
-        return new WeaponSynergy(weaponItem, rawHeadcount, headcount, isHorizontal,
+        int headcount = Math.Max(0, Math.Min(weapon.MaxUnits, rawHeadcount));
+        return new WeaponSynergy(weaponItem, rawHeadcount, headcount, weapon.MaxUnits, isHorizontal,
             mode, damageMultiplier, baseStats, finalStats, effects, targetCount);
     }
 }

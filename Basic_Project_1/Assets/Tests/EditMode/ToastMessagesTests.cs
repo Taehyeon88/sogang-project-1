@@ -16,15 +16,15 @@ public class ToastMessagesTests
     {
         AcquireResult result = AcquireResult.Placed(new ItemInstance(1, Item("활")), 1, Vector2Int.zero, 0);
 
-        Assert.AreEqual("+ 활 획득 (자동 배치)", ToastMessages.Acquired(result));
+        Assert.AreEqual("<color=#FFFFFF>활</color> 획득!", ToastMessages.Acquired(result));
     }
 
     [Test]
-    public void 대기_문구다()
+    public void 대기_문구도_배치와_같다()
     {
         AcquireResult result = AcquireResult.Tray(new ItemInstance(1, Item("활")), 0);
 
-        Assert.AreEqual("활 → 창고", ToastMessages.Acquired(result));
+        Assert.AreEqual("<color=#FFFFFF>활</color> 획득!", ToastMessages.Acquired(result));
     }
 
     [Test]
@@ -32,7 +32,7 @@ public class ToastMessagesTests
     {
         AcquireResult result = AcquireResult.Discarded(new ItemInstance(1, Item("활")));
 
-        Assert.AreEqual("창고가 가득 차 활을 얻지 못했습니다", ToastMessages.Acquired(result));
+        Assert.AreEqual("창고가 가득 차 <color=#FFFFFF>활</color>을 얻지 못했습니다", ToastMessages.Acquired(result));
     }
 
     [Test]
@@ -40,7 +40,25 @@ public class ToastMessagesTests
     {
         AcquireResult result = AcquireResult.Discarded(new ItemInstance(1, Item("지팡이")));
 
-        Assert.AreEqual("창고가 가득 차 지팡이를 얻지 못했습니다", ToastMessages.Acquired(result));
+        Assert.AreEqual("창고가 가득 차 <color=#FFFFFF>지팡이</color>를 얻지 못했습니다", ToastMessages.Acquired(result));
+    }
+
+    [Test]
+    public void 이름은_등급표의_등급_색으로_감싼다()
+    {
+        RarityTableSO table = TestSoFactory.RarityTable();
+        ItemInstance epic = new(1, Item("검"), rarity: RarityType.EPIC);
+
+        Assert.AreEqual("<color=#FF0000>검</color> 획득!", ToastMessages.Acquired(AcquireResult.Tray(epic, 0), table));
+        Assert.AreEqual("창고가 가득 차 <color=#FF0000>검</color>을 얻지 못했습니다", ToastMessages.Acquired(AcquireResult.Discarded(epic), table));
+    }
+
+    [Test]
+    public void 등급표가_없으면_흰색이다()
+    {
+        ItemInstance epic = new(1, Item("검"), rarity: RarityType.EPIC);
+
+        Assert.AreEqual("<color=#FFFFFF>검</color> 획득!", ToastMessages.Acquired(AcquireResult.Tray(epic, 0), null));
     }
 
     [Test]
@@ -58,6 +76,14 @@ public class ToastMessagesTests
         obj.FindProperty("<Id>k__BackingField").stringValue = "bow_01";
         obj.ApplyModifiedPropertiesWithoutUndo();
 
-        Assert.AreEqual("bow_01 → 창고", ToastMessages.Acquired(AcquireResult.Tray(new ItemInstance(1, item), 0)));
+        Assert.AreEqual("<color=#FFFFFF>bow_01</color> 획득!", ToastMessages.Acquired(AcquireResult.Tray(new ItemInstance(1, item), 0)));
+    }
+
+    [Test]
+    public void 교체로_밀려난_아이템은_획득이_아니라_창고_이동_문구다()
+    {
+        WeaponItemSO item = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "활");
+
+        Assert.AreEqual("<color=#FFFFFF>활</color> → 창고", ToastMessages.Acquired(AcquireResult.Displaced(new ItemInstance(1, item), 0)));
     }
 }

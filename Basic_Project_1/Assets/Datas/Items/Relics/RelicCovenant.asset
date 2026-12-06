@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::RelicItemSO
   <Id>k__BackingField: relic_covenant
   <DisplayName>k__BackingField: "\uC5B8\uC57D"
-  <Description>k__BackingField: "\u16A9 \uC624\uC2A4 \xB7 \u16C9 \uC5D0\uC62C\uD06C\uC2A4
-    \xB7 \u16B9 \uC708: \"\uCC38\uB41C \uB9D0\uC774 \uBC29\uD328\uAC00 \uB418\uC5B4
-    \uAE30\uC068\uC744 \uC9C0\uD0A8\uB2E4\""
+  <Description>k__BackingField: "\uCC38\uB41C \uB9D0\uC774 \uBC29\uD328\uAC00 \uB418\uC5B4 \uAE30\uC068\uC744 \uC9C0\uD0A8\uB2E4"
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
   - {x: 1, y: 0}

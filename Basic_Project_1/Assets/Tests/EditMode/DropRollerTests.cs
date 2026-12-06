@@ -201,16 +201,98 @@ public class DropRollerTests
         Assert.AreEqual(16, result.PityCounter);
     }
 
-    [Test]
-    public void 유물은_SO에_고정된_등급으로_나오고_천장은_굴리지_않은_일반으로_센다()
+    private static readonly float[] relicOnly = { 0f, 1f, 0f };
+
+    private static RelicItemSO RelicOf(RarityType rarity)
     {
-        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(cell1), RarityType.EPIC);
-        DropTableSO table = TestSoFactory.DropTable(1f, 1, new float[] { 0f, 1f, 0f }, rarityWeights, relic);
+        return TestSoFactory.WithRules(TestSoFactory.Relic(cell1), rarity);
+    }
 
-        DropRollResult result = DropRoller.Roll(table, Context(pity: 3), rules, true, Seq());
+    [Test]
+    public void 유물은_SO에_고정된_등급으로_나오고_천장도_그_등급으로_센다()
+    {
+        RelicItemSO relic = RelicOf(RarityType.EPIC);
+        DropTableSO table = TestSoFactory.DropTable(1f, 1, relicOnly, rarityWeights, relic);
 
+        //난수 순서: 종류, 등급, 아이템. 일반을 굴렸지만 풀에 일반 유물이 없어 에픽 유물로 대체되고, 천장은 실제로 나온 에픽으로 센다
+        DropRollResult result = DropRoller.Roll(table, Context(pity: 3), rules, true, Seq(0f, 0f, 0f));
+
+        Assert.AreSame(relic, result.Items[0].Data);
         Assert.AreEqual(RarityType.EPIC, result.Items[0].Rarity);
-        Assert.AreEqual(4, result.PityCounter);
+        Assert.AreEqual(0, result.PityCounter);
+    }
+
+    [Test]
+    public void 유물은_굴린_등급과_같은_등급의_유물만_나온다()
+    {
+        RelicItemSO common = RelicOf(RarityType.COMMON);
+        RelicItemSO rare = RelicOf(RarityType.RARE);
+        RelicItemSO epic = RelicOf(RarityType.EPIC);
+        DropTableSO table = TestSoFactory.DropTable(1f, 1, relicOnly, rarityWeights, common, rare, epic);
+
+        DropRollResult commonResult = DropRoller.Roll(table, Context(), rules, true, Seq(0f, 0f, 0.99f));
+        DropRollResult rareResult = DropRoller.Roll(table, Context(), rules, true, Seq(0f, 0.8f, 0f));
+        DropRollResult epicResult = DropRoller.Roll(table, Context(), rules, true, Seq(0f, 0.96f, 0f));
+
+        Assert.AreSame(common, commonResult.Items[0].Data);
+        Assert.AreSame(rare, rareResult.Items[0].Data);
+        Assert.AreSame(epic, epicResult.Items[0].Data);
+    }
+
+    [Test]
+    public void 굴린_등급의_유물이_풀에_없으면_다른_등급_유물로_대체된다()
+    {
+        RelicItemSO common = RelicOf(RarityType.COMMON);
+        RelicItemSO rare = RelicOf(RarityType.RARE);
+        DropTableSO table = TestSoFactory.DropTable(1f, 1, relicOnly, rarityWeights, common, rare);
+
+        //에픽을 굴렸지만 에픽 유물이 없다. 유물 전체에서 고르며 난수 0.99는 마지막 항목(희귀)
+        DropRollResult result = DropRoller.Roll(table, Context(), rules, true, Seq(0f, 0.96f, 0.99f));
+
+        Assert.AreSame(rare, result.Items[0].Data);
+        Assert.AreEqual(RarityType.RARE, result.Items[0].Rarity);
+    }
+
+    [Test]
+    public void 천장이_켜져_있으면_유물도_희귀_이상이고_카운터가_초기화된다()
+    {
+        RelicItemSO common = RelicOf(RarityType.COMMON);
+        RelicItemSO rare = RelicOf(RarityType.RARE);
+        DropTableSO table = TestSoFactory.DropTable(1f, 1, relicOnly, rarityWeights, common, rare);
+
+        DropRollResult result = DropRoller.Roll(table, Context(pity: 15), rules, true, Seq(0f, 0f, 0f));
+
+        Assert.AreSame(rare, result.Items[0].Data);
+        Assert.GreaterOrEqual(result.Items[0].Rarity, RarityType.RARE);
+        Assert.AreEqual(0, result.PityCounter);
+    }
+
+    [Test]
+    public void 천장이_켜져_있어도_희귀_이상_유물이_없어_일반_유물이_나오면_카운터는_계속_오른다()
+    {
+        RelicItemSO common = RelicOf(RarityType.COMMON);
+        DropTableSO table = TestSoFactory.DropTable(1f, 1, relicOnly, rarityWeights, common);
+
+        DropRollResult result = DropRoller.Roll(table, Context(pity: 15), rules, true, Seq(0f, 0f, 0f));
+
+        Assert.AreSame(common, result.Items[0].Data);
+        Assert.AreEqual(16, result.PityCounter);
+    }
+
+    [Test]
+    public void 희귀_유물이_나오면_천장_카운터가_0이_되고_일반_유물이면_1_늘어난다()
+    {
+        RelicItemSO common = RelicOf(RarityType.COMMON);
+        RelicItemSO rare = RelicOf(RarityType.RARE);
+        DropTableSO table = TestSoFactory.DropTable(1f, 1, relicOnly, rarityWeights, common, rare);
+
+        DropRollResult rareResult = DropRoller.Roll(table, Context(pity: 7), rules, true, Seq(0f, 0.8f, 0f));
+        DropRollResult commonResult = DropRoller.Roll(table, Context(pity: 7), rules, true, Seq(0f, 0f, 0f));
+
+        Assert.AreSame(rare, rareResult.Items[0].Data);
+        Assert.AreEqual(0, rareResult.PityCounter);
+        Assert.AreSame(common, commonResult.Items[0].Data);
+        Assert.AreEqual(8, commonResult.PityCounter);
     }
 
     //드랍 세대

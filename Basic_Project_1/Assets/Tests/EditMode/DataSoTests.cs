@@ -73,6 +73,16 @@ public class DataSoTests
     }
 
     [Test]
+    public void 무기별_최대_인원이_노션_설계와_같다()
+    {
+        Assert.AreEqual(3, Load<WeaponItemSO>("Items/Weapons/Spear.asset").MaxUnits);
+        Assert.AreEqual(4, Load<WeaponItemSO>("Items/Weapons/Sword.asset").MaxUnits);
+        Assert.AreEqual(4, Load<WeaponItemSO>("Items/Weapons/Bow.asset").MaxUnits);
+        Assert.AreEqual(4, Load<WeaponItemSO>("Items/Weapons/Saw.asset").MaxUnits);
+        Assert.AreEqual(2, Load<WeaponItemSO>("Items/Weapons/DualAxes.asset").MaxUnits);
+    }
+
+    [Test]
     public void 아이템_모양_크기가_기획서_계획과_같다()
     {
         //아이템 모양은 사용자가 에디터에서 바꿨다: 검 7칸 十자, 활 7칸 C자, 기수 6칸, 창 1×5, 쌍도끼 십자 5칸, 톱 계단 6칸

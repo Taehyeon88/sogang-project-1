@@ -25,13 +25,36 @@ MonoBehaviour:
   - {x: 1, y: 1}
   - {x: -1, y: 1}
   <Icon>k__BackingField: {fileID: 0}
+  <RarityIcons>k__BackingField:
+  - <Rarity>k__BackingField: 0
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: 6027295c9bdbf0c4c9bf08d0bd397eb2, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: d2b05c34fd6934549900c498e88e5eaf, type: 3}
+  - <Rarity>k__BackingField: 2
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: 4b9322c7eca8c5e4481ba71f04ef433e, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: 3deda953b70b29f4e95674a093897ce0, type: 3}
+  - <Rarity>k__BackingField: 4
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: 3b85d8633c6eb114cae24fc7f785fa22, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: d252e937061787a43bcb04c24ec2dcfc, type: 3}
   <UnitClass>k__BackingField: {fileID: 11400000, guid: 30bb54dc1ccb98945bfdac7afb69169e, type: 2}
   <VerticalMode>k__BackingField: {fileID: 11400000, guid: 7ba3c23eb7c02734484cdad0534886a3, type: 2}
   <HorizontalMode>k__BackingField: {fileID: 11400000, guid: 319b2e342cd9b074086c7419b4fc8c2c, type: 2}
   <OrientationLocked>k__BackingField: 0
+  <MaxUnits>k__BackingField: 4
   <RarityLines>k__BackingField:
   - <Stat>k__BackingField: 0
     <Percent>k__BackingField: 15
   - <Stat>k__BackingField: 4
     <Percent>k__BackingField: 15
-  <Variants>k__BackingField: []
+  <Variants>k__BackingField:
+  - <Generation>k__BackingField: {fileID: 11400000, guid: a6d8c624f1eda664db1726accaed6d34, type: 2}
+    <Icon>k__BackingField: {fileID: 0}
+    <RarityIcons>k__BackingField:
+    - <Rarity>k__BackingField: 0
+      <GridIcon>k__BackingField: {fileID: 21300000, guid: d58e2a92e68ea4e47b47610721d28194, type: 3}
+      <SlotIcon>k__BackingField: {fileID: 21300000, guid: 82975dbb0a4dc3845916e3b1e72e6684, type: 3}
+    - <Rarity>k__BackingField: 2
+      <GridIcon>k__BackingField: {fileID: 21300000, guid: 35bc52e13be11df47908e38d1e850dce, type: 3}
+      <SlotIcon>k__BackingField: {fileID: 21300000, guid: 1c8d1e931e095c04dbd7af77ca9383a0, type: 3}
+    - <Rarity>k__BackingField: 4
+      <GridIcon>k__BackingField: {fileID: 21300000, guid: 75c530093ed36f3489c73dc525ee0a67, type: 3}
+      <SlotIcon>k__BackingField: {fileID: 21300000, guid: 6015eed0b47f6104bb3601ea4d4cfec4, type: 3}

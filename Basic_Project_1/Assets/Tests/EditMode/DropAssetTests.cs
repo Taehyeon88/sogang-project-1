@@ -61,7 +61,7 @@ public class DropAssetTests
             foreach (DropPoolEntry entry in table.Pool)
             {
                 Assert.IsNotNull(entry.Item, path);
-                Assert.Greater(entry.Weight, 0f, path);
+                Assert.GreaterOrEqual(entry.Weight, 0f, path);
                 Assert.Greater(entry.Item.ShapeCells.Count, 0, entry.Item.name);
                 categories.Add(DropRoller.GetCategory(entry.Item));
             }
@@ -95,6 +95,32 @@ public class DropAssetTests
         }
         Assert.AreEqual(3, gen1Weapons);
         Assert.AreEqual(gen1.Pool.Count + 2, gen2.Pool.Count);
+    }
+
+    [Test]
+    public void 이세대_풀의_활과_창은_아트가_없어_가중치가_0이고_나머지는_양수다()
+    {
+        DropTableSO gen2 = Load<DropTableSO>("Drops/DropGen2.asset");
+        ItemDataSO bow = Load<ItemDataSO>("Items/Weapons/Bow.asset");
+        ItemDataSO spear = Load<ItemDataSO>("Items/Weapons/Spear.asset");
+
+        int zeroCount = 0;
+        foreach (DropPoolEntry entry in gen2.Pool)
+        {
+            if (entry.Item == bow || entry.Item == spear)
+            {
+                Assert.AreEqual(0f, entry.Weight, entry.Item.name);
+                zeroCount++;
+            }
+            else
+            {
+                Assert.Greater(entry.Weight, 0f, entry.Item.name);
+            }
+        }
+        Assert.AreEqual(2, zeroCount);
+
+        DropTableSO gen1 = Load<DropTableSO>("Drops/DropGen1.asset");
+        foreach (DropPoolEntry entry in gen1.Pool) Assert.Greater(entry.Weight, 0f, entry.Item.name);
     }
 
     [Test]

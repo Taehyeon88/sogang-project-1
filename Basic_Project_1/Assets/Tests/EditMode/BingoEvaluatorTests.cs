@@ -259,7 +259,7 @@ public class BingoEvaluatorTests
         Fill(grid, Row(1));
 
         BingoResult bingo = BingoEvaluator.Evaluate(grid, StandardRule());
-        WeaponSynergy result = SynergyResolver.Resolve(grid, 4, bingo.Buffs).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid, bingo.Buffs).Get(1);
 
         Assert.AreEqual(2, bingo.Count);
         Assert.AreEqual(15f, result.FinalStats.Attack, delta);

@@ -31,6 +31,12 @@ public readonly struct AcquireResult
         return new AcquireResult(item, AcquireOutcomeType.TRAY, -1, default, 0, slotIndex);
     }
 
+    //교체·이동으로 격자에서 밀려나 창고 slotIndex번으로 간 아이템(새로 얻은 것이 아님)
+    public static AcquireResult Displaced(ItemInstance item, int slotIndex)
+    {
+        return new AcquireResult(item, AcquireOutcomeType.DISPLACED, -1, default, 0, slotIndex);
+    }
+
     public static AcquireResult Discarded(ItemInstance item)
     {
         return new AcquireResult(item, AcquireOutcomeType.DISCARDED, -1, default, 0, -1);

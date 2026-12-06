@@ -5,7 +5,6 @@ using UnityEngine;
 //F09 SquadPanelUI 검증. 무기별 줄(직업명·인원·색), 지원 아이템 목록, 빙고 줄 수, 드래그 중 변화량 표시를 확인한다.
 public class SquadPanelUITests
 {
-    private const int maxUnits = 4;
 
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
     private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
@@ -51,7 +50,7 @@ public class SquadPanelUITests
     private static LayoutSnapshot Snapshot(GridModel grid)
     {
         BingoResult bingo = new(new List<BingoLine>(), new List<StatBuff>());
-        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid, maxUnits), bingo);
+        return new LayoutSnapshot(grid.Clone(), SynergyResolver.Resolve(grid), bingo);
     }
 
     private static RelicItemSO PlusTwoRelic()
@@ -159,7 +158,7 @@ public class SquadPanelUITests
         GridModel grid = new(8, 8);
         Put(grid, 1, Bow(), 3, 3);
         BingoLine line = new(BingoLineType.ROW, 0, new List<Vector2Int>());
-        LayoutSnapshot snapshot = new(grid.Clone(), SynergyResolver.Resolve(grid, maxUnits),
+        LayoutSnapshot snapshot = new(grid.Clone(), SynergyResolver.Resolve(grid),
             new BingoResult(new List<BingoLine> { line, line }, new List<StatBuff>()));
 
         panel.Render(snapshot);
@@ -171,7 +170,7 @@ public class SquadPanelUITests
     private PlacementPreview PreviewOf(GridModel grid, int draggedId, Vector2Int grabbed, Vector2Int cursor)
     {
         DragSession session = new(Snapshot(grid), draggedId, grabbed);
-        return session.Preview(cursor, null, maxUnits, null);
+        return session.Preview(cursor, null, null);
     }
 
     [Test]

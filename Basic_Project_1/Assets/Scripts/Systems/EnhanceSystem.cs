@@ -10,6 +10,7 @@ public class EnhanceSystem : Singleton<EnhanceSystem>
     public event Action<ItemInstance, bool> OnEnhanced;
     public event Action<ItemInstance, int> OnSold;
     public bool IsOpen { get; private set; }
+    public bool IsConfirmOpen => popup != null && popup.IsOpen;
     public ItemInstance Target { get; private set; }
     public ItemInstance Material { get; private set; }
     public EnhanceChance Chance => EnhanceCalculator.GetChance(Rule, Target, Material, RarityTable);

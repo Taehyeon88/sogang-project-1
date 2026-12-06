@@ -305,7 +305,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
     private PlacementPreview PreviewAt(DragSession dragSession, Vector2Int cell)
     {
         DataSystem data = DataSystem.Instance;
-        return dragSession.Preview(cell, data.BingoRule, data.Balance.MaxUnitsPerWeapon, data.RarityTable, inventory.TrayHasRoom);
+        return dragSession.Preview(cell, data.BingoRule, data.RarityTable, inventory.TrayHasRoom);
     }
 
     private void EndDrag()

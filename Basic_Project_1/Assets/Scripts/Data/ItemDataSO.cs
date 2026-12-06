@@ -14,4 +14,5 @@ public abstract class ItemDataSO : ScriptableObject
 
     [Header("표시")]
     [field: SerializeField, Tooltip("아이템 아이콘. 무기는 세대별 외형(Variants)에 맞는 아이콘이 있으면 그것을 먼저 쓴다")] public Sprite Icon { get; private set; }
+    [field: SerializeField, Tooltip("등급별 아이콘 목록(격자용·한 칸용). 개체 등급과 같은 항목이 있으면 Icon 대신 그것을 쓴다")] public List<RarityIcon> RarityIcons { get; private set; } = new();
 }

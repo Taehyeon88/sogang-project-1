@@ -28,3 +28,8 @@ MonoBehaviour:
     <Rotation>k__BackingField: 0
     <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
     <Rarity>k__BackingField: 0
+  - <Item>k__BackingField: {fileID: 11400000, guid: 5753556e7427b3a41946a6bbf0aba0bd, type: 2}
+    <Position>k__BackingField: {x: 7, y: 0}
+    <Rotation>k__BackingField: 0
+    <Generation>k__BackingField: {fileID: 0}
+    <Rarity>k__BackingField: 0

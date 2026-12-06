@@ -60,7 +60,7 @@ public class ToastSystemTests
         inventory.Acquire(TestSoFactory.Specs(Bow()));
 
         Assert.AreEqual(1, toast.Count);
-        Assert.AreEqual("+ 활 획득 (자동 배치)", toast.GetMessage(0));
+        Assert.AreEqual("<color=#FFFFFF>활</color> 획득!", toast.GetMessage(0));
     }
 
     [Test]

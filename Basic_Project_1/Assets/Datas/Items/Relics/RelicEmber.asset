@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::RelicItemSO
   <Id>k__BackingField: relic_ember
   <DisplayName>k__BackingField: "\uBD88\uC528"
-  <Description>k__BackingField: "\u16B3 \uCF04: \"\uC791\uC740 \uBD88\uC774\uB77C\uB3C4
-    \uD55C \uAC78\uC74C \uC55E\uC740 \uBE44\uCD98\uB2E4\""
+  <Description>k__BackingField: "\uC791\uC740 \uBD88\uC774\uB77C\uB3C4 \uD55C \uAC78\uC74C \uC55E\uC740 \uBE44\uCD98\uB2E4"
   <ShapeCells>k__BackingField:
   - {x: 0, y: 0}
   - {x: 0, y: 1}

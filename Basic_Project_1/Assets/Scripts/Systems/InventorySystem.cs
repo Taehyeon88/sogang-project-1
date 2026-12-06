@@ -218,7 +218,7 @@ public class InventorySystem : Singleton<InventorySystem>
         if (grid == null) return;
 
         DataSystem data = DataSystem.Instance;
-        Current = LayoutCalculator.Calculate(grid.Clone(), data.BingoRule, data.Balance.MaxUnitsPerWeapon, data.RarityTable);
+        Current = LayoutCalculator.Calculate(grid.Clone(), data.BingoRule, data.RarityTable);
         OnLayoutChanged?.Invoke(Current);
     }
 
@@ -250,7 +250,7 @@ public class InventorySystem : Singleton<InventorySystem>
     {
         tray.TryAdd(displaced.Item, out int slotIndex);
         Recalculate();
-        OnItemAcquired?.Invoke(AcquireResult.Tray(displaced.Item, slotIndex));
+        OnItemAcquired?.Invoke(AcquireResult.Displaced(displaced.Item, slotIndex));
         OnTrayChanged?.Invoke(tray.Slots);
     }
 }

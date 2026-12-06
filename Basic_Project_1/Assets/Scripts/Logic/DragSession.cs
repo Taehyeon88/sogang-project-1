@@ -92,7 +92,7 @@ public class DragSession
 
     //격자 대상 미리보기. 아이템 1개와 겹치면 교체이며, 밀려날 아이템이 들어갈 대기 슬롯이 있을 때(대기 슬롯 출신 드래그는 항상)만 허용한다.
     //시너지는 실제 격자와 같은 LayoutCalculator(빙고 버프·희귀도 포함)로 계산한다
-    public PlacementPreview Preview(Vector2Int cursorCell, BingoRuleSO bingoRule, int maxUnitsPerWeapon, RarityTableSO rarityTable,
+    public PlacementPreview Preview(Vector2Int cursorCell, BingoRuleSO bingoRule, RarityTableSO rarityTable,
         bool trayHasRoom = false)
     {
         Vector2Int position = GetPosition(cursorCell);
@@ -113,7 +113,7 @@ public class DragSession
 
             GridModel replaced = gridWithoutItem.Clone();
             replaced.Replace(candidate);
-            SynergyResult replacedSynergy = LayoutCalculator.Calculate(replaced, bingoRule, maxUnitsPerWeapon, rarityTable).Synergy;
+            SynergyResult replacedSynergy = LayoutCalculator.Calculate(replaced, bingoRule, rarityTable).Synergy;
             List<HeadcountChange> changes = BuildChanges(replacedSynergy);
             AddDisplacedChange(changes, displaced);
 
@@ -129,7 +129,7 @@ public class DragSession
 
         GridModel after = gridWithoutItem.Clone();
         after.Place(candidate);
-        SynergyResult afterSynergy = LayoutCalculator.Calculate(after, bingoRule, maxUnitsPerWeapon, rarityTable).Synergy;
+        SynergyResult afterSynergy = LayoutCalculator.Calculate(after, bingoRule, rarityTable).Synergy;
 
         return new PlacementPreview(check.Type, Original, candidate, candidate.GetOccupiedCells(),
             afterSynergy.Get(Original.InstanceId), BuildChanges(afterSynergy), markers, null, false, fromTray);

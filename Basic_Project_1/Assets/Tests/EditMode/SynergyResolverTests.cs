@@ -5,7 +5,6 @@ using UnityEngine;
 //F03 시너지 계산 검증. 인원 공식, 표식 회전, 방향별 공격 방식, 지원·전역 버프, 효과 목록, 결정성을 확인한다.
 public class SynergyResolverTests
 {
-    private const int maxUnits = 4;
     private const float delta = 0.0001f;
 
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -46,14 +45,66 @@ public class SynergyResolverTests
         return new Vector2Int(x, y);
     }
 
+    private static WeaponItemSO Weapon(int maxUnits)
+    {
+        return TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(), maxUnits: maxUnits);
+    }
+
+    private static GridModel GridWithPlusMarkers(WeaponItemSO weapon)
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, weapon, 3, 3);
+        Put(grid, 2, Relic((V(1, 0), 1), (V(1, 1), 1), (V(2, 0), 1), (V(2, 1), 1)), 2, 3);
+        Put(grid, 3, Relic((V(-1, 0), 1), (V(-1, 1), 1)), 5, 3);
+        return grid;
+    }
+
     //인원
+    [Test]
+    public void 무기_상한이_2면_표식이_3개_더해져도_2명이다()
+    {
+        WeaponSynergy result = SynergyResolver.Resolve(GridWithPlusMarkers(Weapon(2))).Get(1);
+
+        Assert.AreEqual(2, result.Headcount);
+        Assert.AreEqual(2, result.MaxHeadcount);
+        Assert.AreEqual(7, result.RawHeadcount);
+    }
+
+    [Test]
+    public void 무기_상한이_4면_4명까지_늘어난다()
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(4), 3, 3);
+        Put(grid, 2, Relic((V(1, 0), 1), (V(1, 1), 1)), 2, 3);
+
+        WeaponSynergy twoMarkers = SynergyResolver.Resolve(grid).Get(1);
+        Assert.AreEqual(3, twoMarkers.Headcount);
+
+        WeaponSynergy many = SynergyResolver.Resolve(GridWithPlusMarkers(Weapon(4))).Get(1);
+        Assert.AreEqual(4, many.Headcount);
+        Assert.AreEqual(4, many.MaxHeadcount);
+    }
+
+    [Test]
+    public void 무기_상한이_0이면_0명이다()
+    {
+        GridModel grid = NewGrid();
+        Put(grid, 1, Weapon(0), 3, 3);
+
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
+
+        Assert.AreEqual(0, result.Headcount);
+        Assert.AreEqual(0, result.MaxHeadcount);
+        Assert.AreEqual(1, result.RawHeadcount);
+    }
+
     [Test]
     public void 표식이_없으면_1명이다()
     {
         GridModel grid = NewGrid();
         Put(grid, 1, Bow(), 3, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(1, result.Headcount);
         Assert.AreEqual(1, result.RawHeadcount);
@@ -66,7 +117,7 @@ public class SynergyResolverTests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, Relic((V(1, 0), 1), (V(1, 1), 1)), 2, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(3, result.Headcount);
         Assert.AreEqual(1, result.Effects.Count);
@@ -84,7 +135,7 @@ public class SynergyResolverTests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, Relic((V(1, 0), 1), (V(1, 1), 1), (V(2, 0), -1), (V(2, 1), -1)), 2, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(1, result.Headcount);
         Assert.AreEqual(1, result.RawHeadcount);
@@ -97,7 +148,7 @@ public class SynergyResolverTests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, Relic((V(1, 0), -1)), 2, 3);
 
-        SynergyResult result = SynergyResolver.Resolve(grid, maxUnits);
+        SynergyResult result = SynergyResolver.Resolve(grid);
         WeaponSynergy weapon = result.Get(1);
 
         Assert.IsNotNull(weapon);
@@ -114,9 +165,9 @@ public class SynergyResolverTests
         Put(grid, 2, Relic((V(1, 0), 1), (V(1, 1), 1), (V(2, 0), 1), (V(2, 1), 1)), 2, 3);
         Put(grid, 3, Relic((V(-1, 0), 1), (V(-1, 1), 1)), 5, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
-        Assert.AreEqual(maxUnits, result.Headcount);
+        Assert.AreEqual(4, result.Headcount);
         Assert.AreEqual(7, result.RawHeadcount);
     }
 
@@ -129,7 +180,7 @@ public class SynergyResolverTests
         Put(grid, 3, Relic(), 0, 6);
         Put(grid, 4, Relic((V(-1, 0), 1), (V(0, 2), 1), (V(0, 4), 1), (V(0, 6), 1)), 0, 0);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(1, result.Headcount);
         Assert.AreEqual(0, result.Effects.Count);
@@ -143,7 +194,7 @@ public class SynergyResolverTests
         Put(grid, 2, Relic((V(1, 0), 1)), 2, 3);
         Put(grid, 3, Relic((V(-1, 0), 1)), 5, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(3, result.Headcount);
         Assert.AreEqual(2, result.Effects.Count);
@@ -163,8 +214,8 @@ public class SynergyResolverTests
         Put(rotation1, 1, Bow(), 1, 1);
         Put(rotation1, 2, relic, 2, 3, 1);
 
-        Assert.AreEqual(1, SynergyResolver.Resolve(rotation0, maxUnits).Get(1).Headcount);
-        Assert.AreEqual(2, SynergyResolver.Resolve(rotation1, maxUnits).Get(1).Headcount);
+        Assert.AreEqual(1, SynergyResolver.Resolve(rotation0).Get(1).Headcount);
+        Assert.AreEqual(2, SynergyResolver.Resolve(rotation1).Get(1).Headcount);
     }
 
     //방향
@@ -179,7 +230,7 @@ public class SynergyResolverTests
         {
             GridModel grid = NewGrid();
             Put(grid, 1, weapon, 3, 3, rotation);
-            WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+            WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
             bool expectedHorizontal = rotation % 2 == 1;
             Assert.AreEqual(expectedHorizontal, result.IsHorizontal, $"회전 {rotation}");
@@ -197,7 +248,7 @@ public class SynergyResolverTests
         GridModel grid = NewGrid();
         Put(grid, 1, weapon, 3, 3, 1);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.IsFalse(result.IsHorizontal);
         Assert.AreSame(vertical, result.AttackMode);
@@ -211,7 +262,7 @@ public class SynergyResolverTests
         GridModel grid = NewGrid();
         Put(grid, 1, weapon, 3, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreSame(fallback, result.AttackMode);
         Assert.AreEqual(1.5f, result.DamageMultiplier, delta);
@@ -228,7 +279,7 @@ public class SynergyResolverTests
         PutInstance(grid, new ItemInstance(2, weapon, null, RarityType.RARE), 3, 0);
         PutInstance(grid, new ItemInstance(3, weapon, null, RarityType.EPIC), 6, 0);
 
-        SynergyResult snapshot = SynergyResolver.Resolve(grid, maxUnits, null, table);
+        SynergyResult snapshot = SynergyResolver.Resolve(grid, null, table);
 
         Assert.AreEqual(12f, snapshot.Get(1).BaseStats.Attack, delta);
         Assert.AreEqual(1.2f, snapshot.Get(1).BaseStats.AttackSpeed, delta);
@@ -248,7 +299,7 @@ public class SynergyResolverTests
         GridModel grid = NewGrid();
         PutInstance(grid, new ItemInstance(1, weapon, null, RarityType.EPIC), 3, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, null, table).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid, null, table).Get(1);
 
         Assert.AreEqual(15f, result.BaseStats.CritChance, delta);
         Assert.AreEqual(150f, result.BaseStats.CritDamage, delta);
@@ -261,7 +312,7 @@ public class SynergyResolverTests
         GridModel grid = NewGrid();
         PutInstance(grid, new ItemInstance(1, Bow(), gen2, RarityType.COMMON, 20), 3, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(265f, result.BaseStats.Attack, delta);
         Assert.AreEqual(80f, result.BaseStats.MaxHP, delta);
@@ -278,7 +329,7 @@ public class SynergyResolverTests
         Put(grid, 1, Bow(), 3, 3);
         PutInstance(grid, new ItemInstance(2, banner, null, RarityType.EPIC), 2, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, null, table).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid, null, table).Get(1);
 
         Assert.AreEqual(14.4f, result.FinalStats.Attack, delta);
         Assert.AreEqual(1.26f, result.FinalStats.AttackSpeed, delta);
@@ -291,7 +342,7 @@ public class SynergyResolverTests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, TestSoFactory.Support(cell1, SupportAreaType.ADJACENT, (StatType.ATTACK, 15f)), 2, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(13.8f, result.FinalStats.Attack, delta);
         Assert.AreEqual(12f, result.BaseStats.Attack, delta);
@@ -305,7 +356,7 @@ public class SynergyResolverTests
         Put(grid, 2, TestSoFactory.Support(cell1, SupportAreaType.ADJACENT, (StatType.ATTACK, 15f)), 2, 3);
         StatBuff[] global = { new StatBuff(StatType.ATTACK, 10f) };
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, global).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid, global).Get(1);
 
         Assert.AreEqual(15f, result.FinalStats.Attack, delta);
     }
@@ -317,7 +368,7 @@ public class SynergyResolverTests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, TestSoFactory.Support(bar2, SupportAreaType.ADJACENT, (StatType.ATTACK, 15f)), 2, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(13.8f, result.FinalStats.Attack, delta);
     }
@@ -329,7 +380,7 @@ public class SynergyResolverTests
         Put(grid, 1, Bow(), 3, 3);
         Put(grid, 2, TestSoFactory.Support(cell1, SupportAreaType.ADJACENT, (StatType.ATTACK, 15f)), 2, 2);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(12f, result.FinalStats.Attack, delta);
     }
@@ -343,7 +394,7 @@ public class SynergyResolverTests
         Put(grid, 2, banner, 2, 3);
         Put(grid, 3, banner, 5, 3);
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid).Get(1);
 
         Assert.AreEqual(15.6f, result.FinalStats.Attack, delta);
     }
@@ -356,7 +407,7 @@ public class SynergyResolverTests
         Put(grid, 2, Bow(), 5, 5);
         Put(grid, 3, TestSoFactory.Support(cell1, SupportAreaType.GLOBAL, (StatType.ATTACK, 20f)), 7, 0);
 
-        SynergyResult result = SynergyResolver.Resolve(grid, maxUnits);
+        SynergyResult result = SynergyResolver.Resolve(grid);
 
         Assert.AreEqual(14.4f, result.Get(1).FinalStats.Attack, delta);
         Assert.AreEqual(14.4f, result.Get(2).FinalStats.Attack, delta);
@@ -371,7 +422,7 @@ public class SynergyResolverTests
         Put(grid, 3, TestSoFactory.Support(cell1, SupportAreaType.ADJACENT, (StatType.ATTACK, 15f)), 5, 3);
         StatBuff[] global = { new StatBuff(StatType.ATTACK, 10f) };
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, global).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid, global).Get(1);
 
         float headcountSum = 0f;
         float attackPercent = 0f;
@@ -395,10 +446,10 @@ public class SynergyResolverTests
         GridModel grid = NewGrid();
         grid.Place(new PlacedItem(1, new ItemShape(cell1), new Vector2Int(0, 0), 0));
 
-        SynergyResult result = SynergyResolver.Resolve(grid, maxUnits);
+        SynergyResult result = SynergyResolver.Resolve(grid);
 
         Assert.AreEqual(0, result.Weapons.Count);
-        Assert.AreEqual(0, SynergyResolver.Resolve(NewGrid(), maxUnits).Weapons.Count);
+        Assert.AreEqual(0, SynergyResolver.Resolve(NewGrid()).Weapons.Count);
     }
 
     [Test]
@@ -408,8 +459,8 @@ public class SynergyResolverTests
         Put(grid, 5, Bow(), 0, 0);
         Put(grid, 2, Bow(), 4, 4);
 
-        SynergyResult first = SynergyResolver.Resolve(grid, maxUnits);
-        SynergyResult second = SynergyResolver.Resolve(grid, maxUnits);
+        SynergyResult first = SynergyResolver.Resolve(grid);
+        SynergyResult second = SynergyResolver.Resolve(grid);
 
         Assert.AreEqual(2, first.Weapons[0].Weapon.InstanceId);
         Assert.AreEqual(5, first.Weapons[1].Weapon.InstanceId);
@@ -431,7 +482,7 @@ public class SynergyResolverTests
         Put(grid, 1, saw, 0, 0);
         Put(grid, 2, saw, 3, 3, 1);
 
-        SynergyResult result = SynergyResolver.Resolve(grid, maxUnits);
+        SynergyResult result = SynergyResolver.Resolve(grid);
 
         Assert.AreEqual(3, result.Get(1).TargetCount);
         Assert.AreEqual(0.6f, result.Get(1).DamageMultiplier, delta);
@@ -452,7 +503,7 @@ public class SynergyResolverTests
         Put(grid, 1, noMode, 0, 0);
         Put(grid, 2, zero, 3, 3);
 
-        SynergyResult result = SynergyResolver.Resolve(grid, maxUnits);
+        SynergyResult result = SynergyResolver.Resolve(grid);
 
         Assert.AreEqual(1, result.Get(1).TargetCount);
         Assert.AreEqual(1, result.Get(2).TargetCount);
@@ -467,7 +518,7 @@ public class SynergyResolverTests
         PutInstance(grid, new ItemInstance(1, weapon, null, RarityType.RARE), 0, 0);
         List<StatBuff> global = new() { new StatBuff(StatType.ATTACK, 15f) };
 
-        WeaponSynergy result = SynergyResolver.Resolve(grid, maxUnits, global, table).Get(1);
+        WeaponSynergy result = SynergyResolver.Resolve(grid, global, table).Get(1);
 
         Assert.AreEqual(115f, result.BaseStats.Attack, delta);
         Assert.AreEqual(130f, result.FinalStats.Attack, delta);

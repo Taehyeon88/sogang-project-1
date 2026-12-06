@@ -24,6 +24,16 @@ MonoBehaviour:
   - {x: 0, y: 3}
   - {x: 1, y: 3}
   <Icon>k__BackingField: {fileID: 0}
+  <RarityIcons>k__BackingField:
+  - <Rarity>k__BackingField: 0
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: 13d809262f5dc9c478ef81a147c30243, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: 260613bd472b9f946840612aed23812c, type: 3}
+  - <Rarity>k__BackingField: 2
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: c5c1e876a7a3c5145961bf72cbc601c4, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: dc6e29d5646b24f45b0ae5e69620f1c4, type: 3}
+  - <Rarity>k__BackingField: 4
+    <GridIcon>k__BackingField: {fileID: 21300000, guid: f4a47933897a87f40811ee470b64e311, type: 3}
+    <SlotIcon>k__BackingField: {fileID: 21300000, guid: 6c3d9eb3658da1041966a95bc0c63f2b, type: 3}
   <Area>k__BackingField: 0
   <Buffs>k__BackingField:
   - <Stat>k__BackingField: 0
