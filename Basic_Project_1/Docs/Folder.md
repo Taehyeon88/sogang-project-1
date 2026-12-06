@@ -19,7 +19,8 @@ Assets/
 ├─ Scenes/
 ├─ Prefabs/
 │  ├─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView, ProjectileView
-│  └─ UI/            # Canvas 아래 창 프리팹(이름 = 컴포넌트명 ~UI) — BattleWindowUI, InventoryWindowUI, SquadPanelUI, TrayPanelUI, ItemPopupUI, ItemMenuUI, EnhanceWindowUI, ConfirmPopupUI, ToastUI, StageHudUI, StatsOverlayUI
+│  ├─ Environment/  # 씬에 직접 두는 배경 프리팹 — BattleGround(임시 탑다운 땅: Fill·Edge 타일 SpriteRenderer, Order −3000)
+│  └─ UI/            # Canvas 아래 창 프리팹(이름 = 컴포넌트명 ~UI) — BattleWindowUI, InventoryWindowUI, SquadPanelUI, TrayPanelUI, ItemPopupUI, ItemMenuUI, EnhanceWindowUI, ConfirmPopupUI, SettingsWindowUI, ToastUI, StageHudUI, StatsOverlayUI. (2026-12-06: `BattleWindowUI` 프리팹은 더 이상 씬에 따로 두지 않는다 — 인벤토리 버튼·창고 배지는 `StageHudUI`로 옮겼고, 컴포넌트는 `StageHudUI` 프리팹 루트에 있다)
 │     └─ Elements/   # 창이 여러 개 만들어 쓰는 반복 요소 — TraySlotUI, SquadRowUI, ToastMessageUI(ToastCreator가 풀링)
 ├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체 (PPU 100, 피벗 하단 중앙)
 │  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조
@@ -31,16 +32,19 @@ Assets/
 │  │  └─ Baked/      # Tools/무기 아이콘 굽기로 생성·덮어쓰기. Grid/ = 격자용(칸당 96px), Slot/ = 한 칸용(256×256). RarityIcons가 참조
 │  ├─ Projectiles/   # 투사체 스프라이트(Arrow.png = 임시 화살, 오른쪽이 앞·피벗 중앙) — ProjectileView 프리팹이 참조
 │  ├─ UI/            # UI 프레임 9-slice 스프라이트 UiPanel·UiSlot·UiButton(·Pressed·Blood)·UiTooltip·UiDivider·UiVignette (Tools/UI 프레임 굽기로 생성·덮어쓰기, 색을 직접 구움 → Image.color 흰색)
-│  ├─ Fonts/         # UI 글꼴 — 나눔명조 Regular·Bold(SIL OFL 1.1, OFL.txt 동봉). 모든 UI 프리팹 Text의 Font, GridUI·PlacementPreviewUI의 labelFont가 Regular를 참조
-│  └─ Placeholder/   # 프리팹 공용 흰 사각형(체력 바·강조·발광·피격 깜빡임)
+│  ├─ Fonts/         # UI 글꼴 — 나눔명조 Regular·Bold(SIL OFL 1.1, OFL.txt 동봉). 모든 UI 프리팹 Text의 Font, GridUI·PlacementPreviewUI의 labelFont가 Regular를 참조(StageHudUI 글자는 작은 화면에서 흐려 보여 2026-12-06 Bold로 변경, Canvas Pixel Perfect 켬)
+│  ├─ Ground/        # 임시 탑다운 땅 타일 GroundTile(32px 반복)·GroundEdge(윗단 풀) — PPU 33.33(유닛과 같은 1px = 0.03단위), 피벗 중앙, Full Rect·Repeat
+│  ├─ Shaders/       # 커스텀 셰이더·머티리얼 — SpriteOutline.shader(스프라이트 외곽선만 그림) + UnitOutline.mat(UnitView 프리팹 Highlight가 참조) · SpriteFlash.shader(스프라이트 실루엣 단색) + HitFlash.mat(Unit·EnemyView 프리팹 HitFlash가 참조)
+│  └─ Placeholder/   # 프리팹 공용 흰 사각형(체력 바·발광)
 ├─ Audio/
+│  └─ SFX/           # 효과음 wav(Inventory_*·Gold_Sell·Enhance_*·UI_Click, Variations/ = 재질별 변형) + SFX_목록.txt(용도)·CREDITS.txt(출처). `SfxLibrarySO`(Datas)가 참조, `SfxSystem`이 재생(F22)
 └─ Tests/            # Logic 단위 테스트 (EditMode)
 ```
 
 - 씬 계층 관례 (루트 6개):
   - `--- SETUP ---`: Main Camera, Directional Light, Global Volume, EventSystem
-  - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot·Growth·Gold·Stage·Topmost), `Feedback`(Popup·Toast·Stats), `Debug`(Cheat) 하위 그룹
-  - `--- INTERACTIONS ---`: 입력 담당 System(DragDrop·Highlight·Window)
+  - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot·Growth·Gold·Stage·Topmost·Resolution), `Feedback`(Popup·Toast·Stats·Sfx), `Debug`(Cheat) 하위 그룹
+  - `--- INTERACTIONS ---`: 입력 담당 System(DragDrop·Highlight·Window·HudReveal·WindowDrag)
   - `--- CREATORS ---`: UnitCreator, DropCreator, DamageTextCreator, ProjectileCreator, ToastCreator
   - `--- VIEWS ---`: 런타임 스폰 부모 `Units`·`Enemies`·`Drops`·`DamageTexts`, 반납된(비활성) View 보관 `Pool`. 편집 시엔 비어 있음
   - `--- UI ---`: Canvas. 자식 창은 모두 `Prefabs/UI`의 프리팹 인스턴스이고, 시스템 참조만 씬 오버라이드로 연결한다. 반납된(비활성) 토스트 보관 `ToastPool`도 Canvas 아래에 둔다
