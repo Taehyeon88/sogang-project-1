@@ -63,7 +63,7 @@ public class WindowSystem : Singleton<WindowSystem>
 
         if (dragDrop != null)
         {
-            dragDrop.Cancel();
+            dragDrop.Cancel(false);
             dragDrop.SetInputEnabled(false);
         }
         IsInventoryOpen = false;

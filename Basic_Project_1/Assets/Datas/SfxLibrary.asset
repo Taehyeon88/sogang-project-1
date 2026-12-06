@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe6ed5f1fc3d87643b9d68b935ca5b86, type: 3}
+  m_Name: SfxLibrary
+  m_EditorClassIdentifier: Game::SfxLibrarySO
+  <MetalPickUp>k__BackingField:
+  - {fileID: 8300000, guid: fb7538ae58d082e40baaf0d311901c86, type: 3}
+  - {fileID: 8300000, guid: 32da5d5f921536f47a0ca361d05d080b, type: 3}
+  - {fileID: 8300000, guid: a122cb5b4d76bcc4692960f8e8bdf4e1, type: 3}
+  <StonePickUp>k__BackingField:
+  - {fileID: 8300000, guid: 2d5eb8836cce0a948ab96f7cf70a8c7f, type: 3}
+  - {fileID: 8300000, guid: a7a588b25f7ec254887d1abf1b55a1f6, type: 3}
+  - {fileID: 8300000, guid: e6089446d37164b46ac41ebb2b0ac98c, type: 3}
+  <WoodPickUp>k__BackingField:
+  - {fileID: 8300000, guid: 78a41f0a849268a43ab92cad40549ab8, type: 3}
+  - {fileID: 8300000, guid: fd621175a031c274ca298b6f23d6f0e7, type: 3}
+  - {fileID: 8300000, guid: 72259846d200e0947ac031f97346241d, type: 3}
+  <MetalDrop>k__BackingField:
+  - {fileID: 8300000, guid: 8db499394d85f4f4aaa32d6436f5b663, type: 3}
+  - {fileID: 8300000, guid: 96615563e7e6a624fbd3a83f44a632d5, type: 3}
+  - {fileID: 8300000, guid: b6bbda08029604e4497c1e8212b11c2c, type: 3}
+  <StoneDrop>k__BackingField:
+  - {fileID: 8300000, guid: 434110b91bcc33f4e89cd8416f85a1c4, type: 3}
+  - {fileID: 8300000, guid: 8b548b074657b434ba5b60aaf3498314, type: 3}
+  - {fileID: 8300000, guid: 31074e35a59c8b046a2ba36705c19203, type: 3}
+  <WoodDrop>k__BackingField:
+  - {fileID: 8300000, guid: 7829d05cb0f5d46489743fe84570ee72, type: 3}
+  - {fileID: 8300000, guid: 5a5b3b2c240de864babf43b5f2084a41, type: 3}
+  - {fileID: 8300000, guid: c7d826846ec194144be539eea0267c00, type: 3}
+  <InventoryToggle>k__BackingField: {fileID: 8300000, guid: aa3db53dba13c044cb85aceca6c1ab3c, type: 3}
+  <Rotate>k__BackingField: {fileID: 8300000, guid: a3d0b2286ecee9b42895b16f38f23e44, type: 3}
+  <Invalid>k__BackingField: {fileID: 8300000, guid: c9e220a59a15064468ce7c56ce8ef871, type: 3}
+  <Store>k__BackingField: {fileID: 8300000, guid: 4f3131079e558e04e8153ede757b8ad4, type: 3}
+  <Bingo>k__BackingField: {fileID: 8300000, guid: 51603d1a59a24e741bfd7500d11588b8, type: 3}
+  <Sell>k__BackingField: {fileID: 8300000, guid: 5c155d61c9cbca34b80fcbcd1be65e54, type: 3}
+  <EnhanceSuccess>k__BackingField: {fileID: 8300000, guid: 9a16e6e728dcb5649b12eacf373877d9, type: 3}
+  <EnhanceFail>k__BackingField: {fileID: 8300000, guid: fbd9d745897949748b175aab572e0b8c, type: 3}
+  <Click>k__BackingField: {fileID: 8300000, guid: 482e310fc3aef1d47addc454056f6412, type: 3}
+  <DefaultVolume>k__BackingField: 1
+  <RepeatCooldown>k__BackingField: 0.05
+  <StoreDelay>k__BackingField: 0.08
+  <BingoPitchStep>k__BackingField: 0.08

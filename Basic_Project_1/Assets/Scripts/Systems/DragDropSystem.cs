@@ -10,6 +10,9 @@ public class DragDropSystem : Singleton<DragDropSystem>
     public event Action<bool> OnDragStateChanged;
     public event Action<PlacementPreview> OnPreviewChanged;
     public event Action<DropTarget, bool> OnDropTargetChanged;
+    public event Action<ItemInstance> OnPickedUp;
+    public event Action OnRotated;
+    public event Action<ItemInstance, DropOutcomeType> OnDropped;
     public bool IsDragging => session != null;
     public bool InputEnabled { get; private set; } = true;
     public bool IsConfirmOpen => popup != null && popup.IsOpen;
@@ -61,6 +64,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
         target = DropTarget.Grid(cell);
         OnDragStateChanged?.Invoke(true);
         RaiseTarget();
+        OnPickedUp?.Invoke(item.Item);
         return true;
     }
 
@@ -80,6 +84,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
         target = DropTarget.TraySlot(slotIndex);
         OnDragStateChanged?.Invoke(true);
         RaiseTarget();
+        OnPickedUp?.Invoke(item);
         return true;
     }
 
@@ -114,6 +119,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
 
         session.Rotate();
         RaiseTarget();
+        OnRotated?.Invoke();
     }
 
     //놓기. 놓은 곳에 맞춰 이동·교체·대기 이동을 요청한다. 실제로 상태가 바뀌었으면 true
@@ -125,23 +131,45 @@ public class DragDropSystem : Singleton<DragDropSystem>
         DropTarget dropped = target;
         EndDrag();
 
+        bool success;
+        DropOutcomeType outcome;
         switch (dropped.Type)
         {
-            case DropTargetType.GRID: return ConfirmGrid(finished, dropped.Cell);
-            case DropTargetType.TRAY_SLOT: return ConfirmTray(finished);
-            case DropTargetType.ENHANCE_TARGET: return ConfirmEnhanceSlot(finished, true);
-            case DropTargetType.ENHANCE_MATERIAL: return ConfirmEnhanceSlot(finished, false);
-            default: return false;
+            case DropTargetType.GRID:
+                success = ConfirmGrid(finished, dropped.Cell, out bool replaced);
+                outcome = replaced ? DropOutcomeType.REPLACED : DropOutcomeType.PLACED;
+                break;
+            case DropTargetType.TRAY_SLOT:
+                success = ConfirmTray(finished);
+                outcome = DropOutcomeType.STORED;
+                break;
+            case DropTargetType.ENHANCE_TARGET:
+                success = ConfirmEnhanceSlot(finished, true);
+                outcome = DropOutcomeType.ENHANCE_SLOT;
+                break;
+            case DropTargetType.ENHANCE_MATERIAL:
+                success = ConfirmEnhanceSlot(finished, false);
+                outcome = DropOutcomeType.ENHANCE_SLOT;
+                break;
+            default:
+                success = false;
+                outcome = DropOutcomeType.FAILED;
+                break;
         }
+
+        OnDropped?.Invoke(finished.Original.Item, success ? outcome : DropOutcomeType.FAILED);
+        return success;
     }
 
-    //드래그와 열려 있는 확인 팝업을 모두 취소한다
-    public void Cancel()
+    //드래그와 열려 있는 확인 팝업을 모두 취소한다. notify가 false면(창 닫기·격자 자동 변경처럼 사용자가 직접 취소하지 않은 경우) OnDropped를 알리지 않는다
+    public void Cancel(bool notify = true)
     {
         CancelConfirm();
         if (!IsDragging) return;
 
+        ItemInstance item = session.Original.Item;
         EndDrag();
+        if (notify) OnDropped?.Invoke(item, DropOutcomeType.CANCELLED);
     }
 
     public void CancelConfirm()
@@ -165,7 +193,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
         DragSession rebased = session.Rebase(snapshot);
         if (rebased == null || !IsSameTrayItem(rebased))
         {
-            Cancel();
+            Cancel(false);
             return;
         }
 
@@ -267,9 +295,10 @@ public class DragDropSystem : Singleton<DragDropSystem>
         }
     }
 
-    private bool ConfirmGrid(DragSession finished, Vector2Int cell)
+    private bool ConfirmGrid(DragSession finished, Vector2Int cell, out bool replaced)
     {
         PlacementPreview preview = PreviewAt(finished, cell);
+        replaced = preview.IsReplace;
         if (!preview.CanDrop) return false;
 
         PlacedItem candidate = preview.Candidate;

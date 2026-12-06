@@ -20,6 +20,7 @@
 | 12 | [12_item_generation_rarity.md](feature-spec/12_item_generation_rarity.md) | 아이템 개체(`ItemInstance`), 세대·성장 곡선, 등급·추가 수치 줄, 치명타, 레벨·경험치 | `InventorySystem`, `GrowthSystem`, `ItemStatCalculator` | 별도 기획 「아이템 세대·등급 설계」 | F15 | (구현됨: 에셋·씬 연결은 사용자) |
 | 13 | [13_stage.md](feature-spec/13_stage.md) | 스테이지·판(3웨이브)·30초 제한·실패 시 즉시 재시작·스테이지 이동, 웨이브 보상(골드·경험치·드랍), 오르는 드랍 확률, 스테이지 HUD | `StageSystem`, `GoldSystem`, `StageHudUI`, `GoldUI` | 별도 기획 「스테이지 설계」 | F16 | (구현됨: 밸런스는 F14 필요) |
 | 14 | [14_enhance_gold.md](feature-spec/14_enhance_gold.md) | 강화(성공률·재료 등급 보너스·비용·단계당 공격력)·판매가, 우클릭 아이템 메뉴, 강화 창, 드래그로 강화 칸 지정 | `EnhanceSystem`, `ItemMenuSystem`, `EnhanceCalculator`, `EnhanceWindowUI`, `ItemMenuUI` | 별도 기획 「강화·골드 경제」 | F17 | (구현됨) |
+| 15 | [15_sfx.md](feature-spec/15_sfx.md) | 효과음: 집기·놓기(재질별)·회전·무효·창고·빙고(피치)·판매·강화·창 토글·버튼 클릭, 볼륨·백그라운드 설정 | `SfxSystem`, `SfxRules`, `SfxLibrarySO` | 별도 요청(F22) | F22 | (구현됨: Play 확인 전) |
 
 > 챕터 파일은 해당 기능을 구현하기 직전에 만든다. 계산 순서 고정: 기본 스탯 → 방향 → 인원 → 지원 버프 → 빙고 버프 → 최종 스탯.
 > 미결 사항 목록은 [system-architecture.md](system-architecture.md) 6절.
