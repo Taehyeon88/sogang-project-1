@@ -111,7 +111,7 @@ public class StatsOverlayUITests
 
         ui.Refresh();
 
-        StringAssert.Contains("진행 중 #1", ui.BodyText);
+        StringAssert.Contains("진행 #1", ui.BodyText);
         StringAssert.Contains("초 · 피해", ui.BodyText);
     }
 

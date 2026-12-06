@@ -163,9 +163,9 @@ public class DataSoTests
     [Test]
     public void 신규_직업은_제안한_임시_스탯을_가진다()
     {
-        AssertClass(Load<UnitClassSO>("Units/Spearman.asset"), "창병", 14f, 100f, 6f, 0.77f, 3.0f, 2.8f);
-        AssertClass(Load<UnitClassSO>("Units/Berserker.asset"), "광전사", 18f, 110f, 4f, 0.88f, 1.2f, 3.2f);
-        AssertClass(Load<UnitClassSO>("Units/Sawyer.asset"), "톱잡이", 8f, 130f, 7f, 2.0f, 1.0f, 2.8f);
+        AssertClass(Load<UnitClassSO>("Units/Spearman.asset"), "창병", 14f, 100f, 6f, 0.77f, 1.4f, 2.8f);
+        AssertClass(Load<UnitClassSO>("Units/Berserker.asset"), "광전사", 18f, 110f, 4f, 0.88f, 0.9f, 3.2f);
+        AssertClass(Load<UnitClassSO>("Units/Sawyer.asset"), "톱잡이", 8f, 130f, 7f, 2.0f, 0.9f, 2.8f);
     }
 
     private static void AssertClass(UnitClassSO unit, string name, float attack, float hp, float defense,

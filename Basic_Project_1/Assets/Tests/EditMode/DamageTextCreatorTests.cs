@@ -40,6 +40,22 @@ public class DamageTextCreatorTests
     }
 
     [Test]
+    public void 치명타는_굵은_글씨에_외곽선을_두르고_일반은_외곽선이_없다()
+    {
+        DamageTextView crit = creator.Show(Vector3.zero, 88, Color.red, true);
+        Assert.IsTrue(crit.IsOutlined);
+        TextMesh outline = crit.transform.Find("Outline0").GetComponent<TextMesh>();
+        Assert.AreEqual("88", outline.text);
+        Assert.AreEqual(FontStyle.Bold, outline.fontStyle);
+
+        crit.Tick(10f);
+        DamageTextView normal = creator.Show(Vector3.zero, 5, Color.white);
+
+        Assert.AreSame(crit, normal);
+        Assert.IsFalse(normal.IsOutlined);
+    }
+
+    [Test]
     public void 시간이_지나면_위로_떠오르며_옅어진다()
     {
         DamageTextView view = creator.Show(Vector3.zero, 5, Color.white);

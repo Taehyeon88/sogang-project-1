@@ -36,6 +36,20 @@ public class UnitHighlightTests
         return view;
     }
 
+    private static SpriteRenderer BodyRenderer(UnitView view)
+    {
+        return FindChild(view, "Body").GetComponent<SpriteRenderer>();
+    }
+
+    private static Transform FindChild(UnitView view, string childName)
+    {
+        foreach (Transform child in view.GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name == childName) return child;
+        }
+        throw new System.InvalidOperationException("자식 없음: " + childName);
+    }
+
     [Test]
     public void SetHighlighted는_강조를_켜고_끈다()
     {
@@ -81,13 +95,49 @@ public class UnitHighlightTests
     }
 
     [Test]
-    public void 월드_좌표가_보이는_몸체_안일_때만_포함된다()
+    public void 월드_좌표가_보이는_몸_판정_영역_안일_때만_포함된다()
     {
         UnitView view = MakeView();
+        Bounds canvas = BodyRenderer(view).bounds;
 
         Assert.IsTrue(view.ContainsWorldPoint(new Vector3(0f, 0.3f, 0f)));
-        Assert.IsFalse(view.ContainsWorldPoint(new Vector3(1f, 0.3f, 0f)));
-        Assert.IsFalse(view.ContainsWorldPoint(new Vector3(0f, 2f, 0f)));
+        Assert.IsFalse(view.ContainsWorldPoint(new Vector3(canvas.max.x + 1f, 0.3f, 0f)));
+        Assert.IsFalse(view.ContainsWorldPoint(new Vector3(0f, canvas.max.y + 1f, 0f)));
+    }
+
+    [Test]
+    public void 캔버스_안이어도_판정_폭_밖이면_포함되지_않는다()
+    {
+        UnitView view = MakeView();
+        Bounds canvas = BodyRenderer(view).bounds;
+        float y = canvas.min.y + canvas.size.y * 0.1f;
+
+        Assert.IsFalse(view.ContainsWorldPoint(new Vector3(canvas.center.x + canvas.size.x * 0.45f, y, 0f)));
+        Assert.IsFalse(view.ContainsWorldPoint(new Vector3(canvas.center.x - canvas.size.x * 0.45f, y, 0f)));
+    }
+
+    [Test]
+    public void 가운데_발밑은_포함되고_판정_높이_위는_포함되지_않는다()
+    {
+        UnitView view = MakeView();
+        Bounds canvas = BodyRenderer(view).bounds;
+
+        Assert.IsTrue(view.ContainsWorldPoint(new Vector3(canvas.center.x, canvas.min.y + canvas.size.y * 0.05f, 0f)));
+        Assert.IsTrue(view.ContainsWorldPoint(new Vector3(canvas.center.x, canvas.min.y + canvas.size.y * 0.75f, 0f)));
+        Assert.IsFalse(view.ContainsWorldPoint(new Vector3(canvas.center.x, canvas.min.y + canvas.size.y * 0.9f, 0f)));
+    }
+
+    [Test]
+    public void 강조_외곽선은_몸체와_같은_스프라이트_스케일_위치로_그린다()
+    {
+        UnitView view = MakeView();
+        SpriteRenderer body = BodyRenderer(view);
+
+        SpriteRenderer highlight = FindChild(view, "Highlight").GetComponent<SpriteRenderer>();
+
+        Assert.AreSame(body.sprite, highlight.sprite);
+        Assert.AreEqual(body.transform.localScale, highlight.transform.localScale);
+        Assert.AreEqual(body.transform.localPosition, highlight.transform.localPosition);
     }
 
     [Test]
@@ -108,6 +158,18 @@ public class UnitHighlightTests
 
         Assert.AreNotEqual(normal, buffed);
         Assert.Less(buffed.g, normal.g);
+    }
+
+    [Test]
+    public void 치명타_피해_숫자는_기본_버프와_다른_색이고_버프보다_우선한다()
+    {
+        Color normal = CombatantView.GetDamageColor(false);
+        Color buffed = CombatantView.GetDamageColor(true);
+        Color crit = CombatantView.GetDamageColor(false, true);
+
+        Assert.AreNotEqual(normal, crit);
+        Assert.AreNotEqual(buffed, crit);
+        Assert.AreEqual(crit, CombatantView.GetDamageColor(true, true));
     }
 
     //SquadSystem

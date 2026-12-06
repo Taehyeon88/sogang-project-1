@@ -22,10 +22,13 @@ public static class TestSoFactory
 
     public static UnitClassSO UnitClass(float attack = 12f, float maxHP = 80f, float defense = 5f,
         float attackSpeed = 1.2f, float attackRange = 6f, float moveSpeed = 2.5f, AttackModeSO defaultMode = null,
-        string className = null)
+        string className = null, Sprite idleSprite = null, Sprite[] walkFrames = null, Sprite[] attackFrames = null)
     {
         UnitClassSO so = ScriptableObject.CreateInstance<UnitClassSO>();
         SerializedObject obj = new(so);
+        obj.FindProperty("<Sprite>k__BackingField").objectReferenceValue = idleSprite;
+        SetSprites(obj.FindProperty("<WalkFrames>k__BackingField"), walkFrames);
+        SetSprites(obj.FindProperty("<AttackFrames>k__BackingField"), attackFrames);
         if (className != null) obj.FindProperty("<ClassName>k__BackingField").stringValue = className;
         obj.FindProperty("<Attack>k__BackingField").floatValue = attack;
         obj.FindProperty("<MaxHP>k__BackingField").floatValue = maxHP;
@@ -403,6 +406,14 @@ public static class TestSoFactory
             element.FindPropertyRelative("<Stat>k__BackingField").enumValueIndex = (int)buffs[i].stat;
             element.FindPropertyRelative("<Percent>k__BackingField").floatValue = buffs[i].percent;
         }
+    }
+
+    private static void SetSprites(SerializedProperty list, Sprite[] sprites)
+    {
+        if (sprites == null) return;
+
+        list.arraySize = sprites.Length;
+        for (int i = 0; i < sprites.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
     }
 
     private static void SetShape(SerializedObject obj, IList<Vector2Int> shape)

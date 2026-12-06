@@ -261,16 +261,19 @@ public class BattleSystemTests
     {
         Setup((Bow(), new Vector2Int(3, 3), 0));
         battle.StartWave(new WaveSpec(TestSoFactory.EnemyData(), 1, 100000f, 8f));
-        int? failed = null;
+        WaveResult? failed = null;
         bool cleared = false;
-        battle.OnWaveFailed += index => failed = index;
+        battle.OnWaveFailed += r => failed = r;
         battle.OnWaveCleared += _ => cleared = true;
 
         TickUntil(() => failed.HasValue, dt: 0.5f);
         float hp = battle.Enemies[0].Actor.HP;
         battle.Tick(1f);
 
-        Assert.AreEqual(1, failed);
+        Assert.AreEqual(1, failed.Value.WaveIndex);
+        Assert.Greater(failed.Value.TotalDamage, 0f);
+        Assert.GreaterOrEqual(failed.Value.ClearTime, battle.TimeLimit);
+        Assert.Greater(failed.Value.UnitCount, 0);
         Assert.IsFalse(cleared);
         Assert.AreEqual(WaveStateType.FAILED, battle.State);
         Assert.GreaterOrEqual(battle.WaveElapsed, battle.TimeLimit);

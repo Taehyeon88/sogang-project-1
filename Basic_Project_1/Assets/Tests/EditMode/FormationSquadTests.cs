@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-//배치 원 연동 검증. SquadSystem이 새 유닛마다 원 안의 자리를 주고 같은 직업끼리 최소 거리를 띄우는지, 유닛이 자리의 dy만큼 위아래에 서는지, 겹친 곳을 가리키면 가장 아래(앞)에 선 유닛이 호버되는지, 아래에 선 개체가 통째로 앞에 그려지고(부품 순서 유지) 드랍·피해 숫자보다는 아래에 남는지 확인한다.
+//배치 타원 연동 검증. SquadSystem이 새 유닛마다 타원 안의 자리를 주고 모든 유닛끼리 최소 거리를 띄우는지, 유닛이 자리의 dy만큼 위아래에 서는지, 겹친 곳을 가리키면 가장 아래(앞)에 선 유닛이 호버되는지, 아래에 선 개체가 통째로 앞에 그려지고(부품 순서 유지) 드랍·피해 숫자보다는 아래에 남는지 확인한다.
 public class FormationSquadTests
 {
     private const float delta = 0.001f;
@@ -14,6 +14,7 @@ public class FormationSquadTests
     private readonly List<GameObject> created = new();
     private SquadSystem squad;
     private GameBalanceSO balance;
+    private GameBalanceSO balanceOverride;
 
     [TearDown]
     public void TearDown()
@@ -23,6 +24,8 @@ public class FormationSquadTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        if (balanceOverride != null) Object.DestroyImmediate(balanceOverride);
+        balanceOverride = null;
         TestDataSystem.Clear();
     }
 
@@ -31,7 +34,7 @@ public class FormationSquadTests
         GameObject inventoryObject = new("InventoryForFormation");
         created.Add(inventoryObject);
         InventorySystem inventory = inventoryObject.AddComponent<InventorySystem>();
-        TestDataSystem.Make(created, startingLayout: TestSoFactory.StartingLayout(placements));
+        TestDataSystem.Make(created, balance: balanceOverride, startingLayout: TestSoFactory.StartingLayout(placements));
         TestDataSystem.Start(inventory);
         balance = DataSystem.Instance.Balance;
 
@@ -59,19 +62,43 @@ public class FormationSquadTests
     }
 
     [Test]
-    public void 같은_직업_세_명은_원_안의_서로_다른_자리를_최소_거리_이상_띄워_받는다()
+    public void 같은_직업_세_명은_원_안의_서로_다른_자리를_최소_간격_이상_위아래로_띄워_받는다()
     {
+        //세 명을 높이 차 0.3 이상으로 띄우려면 세로 지름이 기본값(0.6)보다 넉넉해야 한다
+        balanceOverride = ScriptableObject.CreateInstance<GameBalanceSO>();
+        SerializedObject balanceSo = new(balanceOverride);
+        balanceSo.FindProperty("<FormationHeight>k__BackingField").floatValue = 1.6f;
+        balanceSo.ApplyModifiedPropertiesWithoutUndo();
+
         Setup((Bow(TestSoFactory.UnitClass(className: "궁수")), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
         Assert.AreEqual(3, squad.Units.Count);
 
-        float radius = balance.FormationDiameter * 0.5f;
+        float radiusX = balance.FormationDiameter * 0.5f;
+        float radiusY = balance.FormationHeight * 0.5f;
         for (int i = 0; i < squad.Units.Count; i++)
         {
             Vector2 a = squad.Units[i].Actor.Offset;
-            Assert.LessOrEqual(a.magnitude, radius + delta);
+            Assert.LessOrEqual(Mathf.Abs(a.x), radiusX + delta);
+            Assert.LessOrEqual(Mathf.Abs(a.y), radiusY + delta);
             for (int j = i + 1; j < squad.Units.Count; j++)
             {
-                Assert.GreaterOrEqual(Vector2.Distance(a, squad.Units[j].Actor.Offset), balance.FormationMinDistance - delta);
+                Assert.GreaterOrEqual(Mathf.Abs(a.y - squad.Units[j].Actor.Offset.y), balance.FormationMinDistance - delta);
+            }
+        }
+    }
+
+    [Test]
+    public void 직업이_달라도_모든_유닛이_최소_간격_이상_위아래로_띄워_받는다()
+    {
+        Setup((Bow(TestSoFactory.UnitClass(className: "궁수")), new Vector2Int(3, 3), 0),
+            (Bow(TestSoFactory.UnitClass(className: "궁수2")), new Vector2Int(0, 0), 0));
+        Assert.GreaterOrEqual(squad.Units.Count, 2);
+
+        for (int i = 0; i < squad.Units.Count; i++)
+        {
+            for (int j = i + 1; j < squad.Units.Count; j++)
+            {
+                Assert.GreaterOrEqual(Mathf.Abs(squad.Units[i].Actor.Offset.y - squad.Units[j].Actor.Offset.y), balance.FormationMinDistance - delta);
             }
         }
     }

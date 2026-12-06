@@ -150,6 +150,7 @@ public class CombatViewTests
         view.Initialize(Actor(5f), boss, -4.6f);
 
         Transform hpBack = view.transform.Find("Visual/HpBack");
-        Assert.AreEqual(boss.Sprite.bounds.size.y + 0.08f, hpBack.localPosition.y, delta);
+        float bodyScaleY = view.transform.Find("Visual/Body").localScale.y;
+        Assert.AreEqual(boss.Sprite.bounds.size.y * bodyScaleY + 0.08f, hpBack.localPosition.y, delta);
     }
 }

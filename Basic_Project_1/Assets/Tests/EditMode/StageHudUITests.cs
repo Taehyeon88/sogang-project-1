@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//F16 StageHudUI 검증. 스테이지·웨이브·남은 시간 문구, 이전·다음 버튼 활성과 버튼 입력이 StageSystem에 전달되는지, 판 실패 후 바로 첫 웨이브 표시로 돌아가는지 확인한다. 스테이지 고정·항상 위 토글 버튼이 요청을 전달하고 라벨 색이 켜짐/꺼짐을 따르는지도 확인한다.
+//F16 StageHudUI 검증. 스테이지·웨이브·남은 시간 문구, 이전·다음 버튼 활성과 버튼 입력이 StageSystem에 전달되는지, 판 실패 후 바로 첫 웨이브 표시로 돌아가는지 확인한다. 스테이지 고정 토글 버튼이 요청을 전달하고 라벨 색이 켜짐/꺼짐을 따르는지도 확인한다(항상 위 토글은 SettingsWindowUITests).
 public class StageHudUITests
 {
     private readonly List<GameObject> created = new();
@@ -13,8 +13,6 @@ public class StageHudUITests
     private Button previousButton;
     private Button nextButton;
     private Button lockButton;
-    private Button topmostButton;
-    private TopmostSystem topmost;
 
     [TearDown]
     public void TearDown()
@@ -51,17 +49,10 @@ public class StageHudUITests
 
     private void Setup(params StageSO[] stages)
     {
-        Setup(true, stages);
-    }
-
-    private void Setup(bool withTopmost, params StageSO[] stages)
-    {
         rig = TestStage.Make(created, stages);
         previousButton = Make<Button>("Previous");
         nextButton = Make<Button>("Next");
         lockButton = Make<Button>("Lock");
-        topmostButton = Make<Button>("Topmost");
-        topmost = withTopmost ? Make<TopmostSystem>("TopmostSystem") : null;
 
         GameObject uiObject = new("StageHudUITest", typeof(RectTransform));
         created.Add(uiObject);
@@ -73,11 +64,8 @@ public class StageHudUITests
         so.FindProperty("timerText").objectReferenceValue = Make<Text>("TimerText");
         so.FindProperty("previousButton").objectReferenceValue = previousButton;
         so.FindProperty("nextButton").objectReferenceValue = nextButton;
-        so.FindProperty("topmost").objectReferenceValue = topmost;
         so.FindProperty("lockButton").objectReferenceValue = lockButton;
         so.FindProperty("lockLabel").objectReferenceValue = Make<Text>("LockLabel");
-        so.FindProperty("topmostButton").objectReferenceValue = topmostButton;
-        so.FindProperty("topmostLabel").objectReferenceValue = Make<Text>("TopmostLabel");
         so.ApplyModifiedPropertiesWithoutUndo();
         TestLifecycle.Enable(hud);
     }
@@ -184,35 +172,5 @@ public class StageHudUITests
         Assert.IsFalse(rig.Stage.IsStageLocked);
         Assert.AreEqual(off, hud.LockLabelColor);
         Assert.AreNotEqual(on, hud.LockLabelColor);
-    }
-
-    [Test]
-    public void 항상_위_버튼을_누르면_토글되고_라벨_색이_따라간다()
-    {
-        Setup(Stage(1, Easy()));
-        bool before = topmost.IsTopmost;
-        Color beforeColor = hud.TopmostLabelColor;
-
-        topmostButton.onClick.Invoke();
-
-        Assert.AreEqual(!before, topmost.IsTopmost);
-        Assert.AreNotEqual(beforeColor, hud.TopmostLabelColor);
-
-        topmostButton.onClick.Invoke();
-
-        Assert.AreEqual(before, topmost.IsTopmost);
-        Assert.AreEqual(beforeColor, hud.TopmostLabelColor);
-    }
-
-    [Test]
-    public void 항상_위_참조가_없어도_예외_없이_동작한다()
-    {
-        Assert.DoesNotThrow(() =>
-        {
-            Setup(false, Stage(1, Easy()));
-            topmostButton.onClick.Invoke();
-            hud.Refresh();
-            TestLifecycle.Disable(hud);
-        });
     }
 }

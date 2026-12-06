@@ -197,4 +197,51 @@ public class StatsSystemTests
         Assert.AreEqual(0, stats.Records.Count);
         Assert.AreEqual(0, recordEvents);
     }
+
+    [Test]
+    public void stage가_없으면_번호는_0_0으로_기록된다()
+    {
+        battle.StartWave(wave);
+
+        RunUntilRecords(1);
+
+        Assert.AreEqual(0, stats.CurrentStageNumber);
+        Assert.AreEqual(0, stats.CurrentStageWave);
+        Assert.AreEqual(0, stats.Records[0].StageNumber);
+        Assert.AreEqual(0, stats.Records[0].StageWave);
+        Assert.IsFalse(stats.Records[0].Failed);
+    }
+
+    [Test]
+    public void 실패한_웨이브도_기록되고_다음_클리어의_증감은_직전_클리어와_비교한다()
+    {
+        battle.StartWave(wave);
+        RunUntilRecords(1);
+        battle.StartWave(new WaveSpec(TestSoFactory.EnemyData(), 1, 100000f, 8f));
+        for (int i = 0; i < 5000 && battle.State != WaveStateType.FAILED; i++) battle.Tick(0.5f);
+
+        Assert.AreEqual(2, stats.Records.Count);
+        Assert.IsTrue(stats.Records[1].Failed);
+        Assert.IsFalse(stats.Records[1].HasPrevious);
+        Assert.AreEqual(2, stats.Records[1].Result.WaveIndex);
+        Assert.AreEqual(2, recordEvents);
+
+        battle.StartWave(wave);
+        RunUntilRecords(3);
+
+        Assert.IsFalse(stats.Records[2].Failed);
+        Assert.IsTrue(stats.Records[2].HasPrevious);
+        Assert.AreEqual(stats.Records[2].Result.ClearTime - stats.Records[0].Result.ClearTime, stats.Records[2].ClearTimeDelta, 0.001f);
+    }
+
+    [Test]
+    public void 비활성화하면_실패도_기록하지_않는다()
+    {
+        TestLifecycle.Disable(stats);
+        battle.StartWave(new WaveSpec(TestSoFactory.EnemyData(), 1, 100000f, 8f));
+
+        for (int i = 0; i < 5000 && battle.State != WaveStateType.FAILED; i++) battle.Tick(0.5f);
+
+        Assert.AreEqual(0, stats.Records.Count);
+    }
 }

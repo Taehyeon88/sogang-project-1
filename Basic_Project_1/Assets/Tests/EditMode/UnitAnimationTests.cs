@@ -1,0 +1,203 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+
+//UnitView 스프라이트 프레임 애니메이션 검증. TickAnimation을 직접 호출해 걷기 반복·공격 1회·기본 스프라이트 복귀를 확인한다.
+public class UnitAnimationTests
+{
+    private readonly List<GameObject> created = new();
+    private readonly List<Object> assets = new();
+
+    [TearDown]
+    public void TearDown()
+    {
+        foreach (GameObject go in created)
+        {
+            if (go != null) Object.DestroyImmediate(go);
+        }
+        created.Clear();
+        foreach (Object asset in assets)
+        {
+            if (asset != null) Object.DestroyImmediate(asset);
+        }
+        assets.Clear();
+    }
+
+    private Sprite MakeSprite()
+    {
+        Texture2D texture = new(2, 2);
+        Sprite sprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0f));
+        assets.Add(texture);
+        assets.Add(sprite);
+        return sprite;
+    }
+
+    private Sprite[] MakeSprites(int count)
+    {
+        Sprite[] sprites = new Sprite[count];
+        for (int i = 0; i < count; i++) sprites[i] = MakeSprite();
+        return sprites;
+    }
+
+    private UnitView MakeUnit(CombatActor actor, Sprite idle, Sprite[] walk, Sprite[] attack)
+    {
+        UnitView view = TestViews.Make<UnitView>(created);
+        view.Initialize(actor, TestSoFactory.UnitClass(className: "검사", idleSprite: idle, walkFrames: walk, attackFrames: attack), -4.6f);
+        return view;
+    }
+
+    //공격 속도 1(간격 1초), 이동 속도 1, 사거리 2
+    private static CombatActor Actor(float x)
+    {
+        return new CombatActor(100f, 10f, 0f, 1f, 2f, 1f, 1f, x);
+    }
+
+    //타깃 쪽으로 걸어가게 한다(사거리 밖이라 X가 변한다)
+    private static void Move(CombatActor actor)
+    {
+        CombatActor target = new(100f, 10f, 0f, 1f, 2f, 1f, 1f, 10f);
+        actor.TryBeginAttack(0.5f, target, out _);
+    }
+
+    [Test]
+    public void 정지해_있으면_기본_스프라이트를_보인다()
+    {
+        Sprite idle = MakeSprite();
+        UnitView view = MakeUnit(Actor(0f), idle, MakeSprites(2), MakeSprites(2));
+
+        view.TickAnimation(0.1f);
+
+        Assert.AreSame(idle, view.BodySprite);
+    }
+
+    [Test]
+    public void 이동하면_걷기_프레임이_시간에_따라_순환한다()
+    {
+        Sprite idle = MakeSprite();
+        Sprite[] walk = MakeSprites(2);
+        CombatActor actor = Actor(0f);
+        UnitView view = MakeUnit(actor, idle, walk, null);
+
+        //초당 8프레임이면 0.125초가 한 프레임
+        Move(actor);
+        view.TickAnimation(0.125f);
+        Assert.AreSame(walk[0], view.BodySprite);
+
+        Move(actor);
+        view.TickAnimation(0.125f);
+        Assert.AreSame(walk[1], view.BodySprite);
+
+        Move(actor);
+        view.TickAnimation(0.125f);
+        Assert.AreSame(walk[0], view.BodySprite);
+    }
+
+    [Test]
+    public void 이동이_멈추면_기본_스프라이트로_돌아온다()
+    {
+        Sprite idle = MakeSprite();
+        CombatActor actor = Actor(0f);
+        UnitView view = MakeUnit(actor, idle, MakeSprites(2), null);
+        Move(actor);
+        view.TickAnimation(0.01f);
+
+        view.TickAnimation(0.01f);
+
+        Assert.AreSame(idle, view.BodySprite);
+    }
+
+    [Test]
+    public void PlayAttack은_공격_프레임을_재생하고_끝나면_기본_스프라이트로_돌아온다()
+    {
+        Sprite idle = MakeSprite();
+        Sprite[] attack = MakeSprites(3);
+        UnitView view = MakeUnit(Actor(0f), idle, null, attack);
+
+        //연출 시간 0.3초(공격 속도 1이라 간격 0.9초보다 짧음)
+        view.PlayAttack();
+        view.TickAnimation(0.21f);
+        Assert.AreSame(attack[0], view.BodySprite);
+        Assert.AreEqual(1, view.AttackPlayCount);
+
+        view.TickAnimation(0.01f);
+        Assert.AreSame(attack[2], view.BodySprite);
+
+        view.TickAnimation(0.2f);
+        view.TickAnimation(0.01f);
+        Assert.AreSame(idle, view.BodySprite);
+    }
+
+    [Test]
+    public void 공격_연출_시간은_공격_간격을_넘지_않는다()
+    {
+        Sprite idle = MakeSprite();
+        Sprite[] attack = MakeSprites(2);
+        CombatActor fast = new(100f, 10f, 0f, 10f, 2f, 1f, 1f, 0f);
+        UnitView view = MakeUnit(fast, idle, null, attack);
+
+        view.PlayAttack();
+        view.TickAnimation(0.05f);
+        view.TickAnimation(0.05f);
+        view.TickAnimation(0.05f);
+
+        Assert.AreSame(idle, view.BodySprite);
+    }
+
+    [Test]
+    public void PlayAttack을_다시_부르면_처음부터_재생한다()
+    {
+        Sprite[] attack = MakeSprites(2);
+        UnitView view = MakeUnit(Actor(0f), MakeSprite(), null, attack);
+        view.PlayAttack();
+        view.TickAnimation(0.2f);
+        view.TickAnimation(0.01f);
+        Assert.AreSame(attack[1], view.BodySprite);
+
+        view.PlayAttack();
+        view.TickAnimation(0.01f);
+
+        Assert.AreSame(attack[0], view.BodySprite);
+        Assert.AreEqual(2, view.AttackPlayCount);
+    }
+
+    [Test]
+    public void 프레임이_비어_있으면_기본_스프라이트를_유지한다()
+    {
+        Sprite idle = MakeSprite();
+        CombatActor actor = Actor(0f);
+        UnitView view = MakeUnit(actor, idle, new Sprite[0], null);
+
+        view.PlayAttack();
+        Move(actor);
+        Assert.DoesNotThrow(() => view.TickAnimation(0.1f));
+
+        Assert.AreSame(idle, view.BodySprite);
+    }
+
+    [Test]
+    public void 프레임이_바뀌면_강조_외곽선도_같은_프레임을_따라간다()
+    {
+        Sprite[] attack = MakeSprites(2);
+        UnitView view = MakeUnit(Actor(0f), MakeSprite(), null, attack);
+        SpriteRenderer highlight = view.transform.Find("Visual/Highlight").GetComponent<SpriteRenderer>();
+
+        view.PlayAttack();
+        view.TickAnimation(0.01f);
+
+        Assert.AreSame(attack[0], view.BodySprite);
+        Assert.AreSame(attack[0], highlight.sprite);
+    }
+
+    [Test]
+    public void ResetForReuse는_애니메이션_상태를_지운다()
+    {
+        Sprite[] attack = MakeSprites(2);
+        UnitView view = MakeUnit(Actor(0f), MakeSprite(), null, attack);
+        view.PlayAttack();
+
+        view.ResetForReuse();
+
+        Assert.AreEqual(0, view.AttackPlayCount);
+        Assert.DoesNotThrow(() => view.TickAnimation(0.1f));
+    }
+}

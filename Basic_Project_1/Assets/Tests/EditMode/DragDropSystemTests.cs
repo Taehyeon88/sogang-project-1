@@ -466,4 +466,156 @@ public class DragDropSystemTests
 
         Assert.AreEqual(0, previewEvents.Count);
     }
+
+    //F22 효과음용 알림 이벤트(집기·회전·놓기 결과)
+    private List<(ItemInstance item, DropOutcomeType outcome)> CollectDrops()
+    {
+        List<(ItemInstance, DropOutcomeType)> drops = new();
+        drag.OnDropped += (item, outcome) => drops.Add((item, outcome));
+        return drops;
+    }
+
+    [Test]
+    public void 집으면_OnPickedUp이_아이템과_함께_발행된다()
+    {
+        List<ItemInstance> picked = new();
+        drag.OnPickedUp += item => picked.Add(item);
+
+        drag.BeginDrag(new Vector2Int(6, 6));
+
+        Assert.AreEqual(1, picked.Count);
+        Assert.AreEqual(2, picked[0].Id);
+
+        drag.Cancel();
+        inventory.MoveToTray(3);
+        drag.BeginDragFromTray(0);
+
+        Assert.AreEqual(2, picked.Count);
+        Assert.AreEqual(3, picked[1].Id);
+    }
+
+    [Test]
+    public void 집기에_실패하면_OnPickedUp이_발행되지_않는다()
+    {
+        int count = 0;
+        drag.OnPickedUp += _ => count++;
+
+        drag.BeginDrag(new Vector2Int(7, 0));
+        drag.BeginDragFromTray(0);
+
+        Assert.AreEqual(0, count);
+    }
+
+    [Test]
+    public void 회전하면_OnRotated가_발행되고_드래그_중이_아니면_발행되지_않는다()
+    {
+        int count = 0;
+        drag.OnRotated += () => count++;
+
+        drag.Rotate();
+        Assert.AreEqual(0, count);
+
+        drag.BeginDrag(new Vector2Int(0, 0));
+        drag.Rotate();
+        Assert.AreEqual(1, count);
+    }
+
+    [Test]
+    public void 격자_이동은_PLACED로_발행되고_발행_시점에_이미_이동이_끝나_있다()
+    {
+        bool movedAtEvent = false;
+        drag.OnDropped += (item, outcome) =>
+            movedAtEvent = inventory.Current.Grid.GetItemAt(new Vector2Int(2, 3)) != null && !drag.IsDragging;
+        List<(ItemInstance item, DropOutcomeType outcome)> drops = CollectDrops();
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveCursor(new Vector2Int(2, 3));
+
+        drag.Confirm();
+
+        Assert.AreEqual(1, drops.Count);
+        Assert.AreEqual(DropOutcomeType.PLACED, drops[0].outcome);
+        Assert.AreEqual(2, drops[0].item.Id);
+        Assert.IsTrue(movedAtEvent);
+    }
+
+    [Test]
+    public void 창고에서_격자_빈칸에_놓으면_PLACED다()
+    {
+        inventory.MoveToTray(3);
+        List<(ItemInstance item, DropOutcomeType outcome)> drops = CollectDrops();
+        drag.BeginDragFromTray(0);
+        drag.MoveCursor(new Vector2Int(0, 5));
+
+        drag.Confirm();
+
+        Assert.AreEqual(DropOutcomeType.PLACED, drops[0].outcome);
+    }
+
+    [Test]
+    public void 다른_아이템_위에_놓으면_REPLACED다()
+    {
+        List<(ItemInstance item, DropOutcomeType outcome)> drops = CollectDrops();
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveCursor(new Vector2Int(3, 3));
+
+        drag.Confirm();
+
+        Assert.AreEqual(1, drops.Count);
+        Assert.AreEqual(DropOutcomeType.REPLACED, drops[0].outcome);
+        Assert.AreEqual(2, drops[0].item.Id);
+    }
+
+    [Test]
+    public void 격자_아이템을_창고_칸에_놓으면_STORED다()
+    {
+        List<(ItemInstance item, DropOutcomeType outcome)> drops = CollectDrops();
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveToTraySlot(0);
+
+        drag.Confirm();
+
+        Assert.AreEqual(DropOutcomeType.STORED, drops[0].outcome);
+    }
+
+    [Test]
+    public void 불가한_위치에_놓으면_FAILED다()
+    {
+        List<(ItemInstance item, DropOutcomeType outcome)> drops = CollectDrops();
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.MoveCursor(new Vector2Int(-3, 6));
+
+        Assert.IsFalse(drag.Confirm());
+
+        Assert.AreEqual(1, drops.Count);
+        Assert.AreEqual(DropOutcomeType.FAILED, drops[0].outcome);
+    }
+
+    [Test]
+    public void 창고에서_집어_창고_칸에_놓으면_FAILED다()
+    {
+        inventory.MoveToTray(3);
+        List<(ItemInstance item, DropOutcomeType outcome)> drops = CollectDrops();
+        drag.BeginDragFromTray(0);
+        drag.MoveToTraySlot(1);
+
+        drag.Confirm();
+
+        Assert.AreEqual(DropOutcomeType.FAILED, drops[0].outcome);
+    }
+
+    [Test]
+    public void 드래그_중_취소하면_CANCELLED이고_드래그_중이_아니면_발행되지_않는다()
+    {
+        List<(ItemInstance item, DropOutcomeType outcome)> drops = CollectDrops();
+
+        drag.Cancel();
+        Assert.AreEqual(0, drops.Count);
+
+        drag.BeginDrag(new Vector2Int(6, 6));
+        drag.Cancel();
+
+        Assert.AreEqual(1, drops.Count);
+        Assert.AreEqual(DropOutcomeType.CANCELLED, drops[0].outcome);
+        Assert.AreEqual(2, drops[0].item.Id);
+    }
 }
