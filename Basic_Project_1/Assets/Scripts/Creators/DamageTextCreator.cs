@@ -14,12 +14,13 @@ public class DamageTextCreator : Singleton<DamageTextCreator>
     private ObjectPool<DamageTextView> textPool;
 
     //Publics
-    public DamageTextView Show(Vector3 position, int amount, Color color)
+    //crit: 치명타면 굵은 글씨 + 외곽선
+    public DamageTextView Show(Vector3 position, int amount, Color color, bool crit = false)
     {
         textPool ??= CreatePool();
         DamageTextView view = textPool.Get();
         view.transform.position = position;
-        view.Play(amount, color, Release);
+        view.Play(amount, color, Release, crit);
         return view;
     }
 

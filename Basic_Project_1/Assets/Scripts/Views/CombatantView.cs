@@ -33,6 +33,7 @@ public abstract class CombatantView : MonoBehaviour
 
     private static readonly Color damageColor = new Color(1f, 0.92f, 0.3f, 1f);
     private static readonly Color buffedDamageColor = new Color(1f, 0.5f, 0.12f, 1f);
+    private static readonly Color critDamageColor = new Color(1f, 0.2f, 0.2f, 1f);
 
     [Header("부품")]
     [SerializeField] private Transform visualRoot;
@@ -63,9 +64,10 @@ public abstract class CombatantView : MonoBehaviour
         SetVisible(Actor.IsAlive);
     }
 
-    //피해 숫자 색. 공격자가 시너지로 공격력이 오른 유닛이면 버프 색
-    public static Color GetDamageColor(bool buffed)
+    //피해 숫자 색. 치명타면 치명타 색(버프보다 우선), 공격자가 시너지로 공격력이 오른 유닛이면 버프 색
+    public static Color GetDamageColor(bool buffed, bool crit = false)
     {
+        if (crit) return critDamageColor;
         return buffed ? buffedDamageColor : damageColor;
     }
 
@@ -98,7 +100,7 @@ public abstract class CombatantView : MonoBehaviour
         Vector2 size = BodySize;
         if (hitFlash != null)
         {
-            hitFlash.transform.localScale = new Vector3(size.x, size.y, 1f);
+            FitHitFlash();
             hitFlash.gameObject.SetActive(false);
         }
         hpBack.localPosition = new Vector3(0f, size.y + hpBarGap, 0f);
@@ -138,10 +140,19 @@ public abstract class CombatantView : MonoBehaviour
         if (visualRoot.gameObject.activeSelf != visible) visualRoot.gameObject.SetActive(visible);
     }
 
+    //피격 섬광 렌더러를 몸체와 같은 스프라이트·스케일·위치로 맞춘다(실루엣 셰이더가 몸체 모양만큼만 칠한다). 걷기 프레임이 바뀌므로 켤 때마다
+    private void FitHitFlash()
+    {
+        hitFlash.sprite = body.sprite;
+        hitFlash.transform.localScale = body.transform.localScale;
+        hitFlash.transform.localPosition = body.transform.localPosition;
+    }
+
     private IEnumerator FlashRoutine()
     {
         if (hitFlash == null) yield break;
 
+        FitHitFlash();
         hitFlash.gameObject.SetActive(true);
         yield return new WaitForSeconds(flashSeconds);
         hitFlash.gameObject.SetActive(false);

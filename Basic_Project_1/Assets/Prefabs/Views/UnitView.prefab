@@ -55,7 +55,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &7256008212360089043
 Transform:
   m_ObjectHideFlags: 0
@@ -188,7 +188,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  - {fileID: 2100000, guid: d337f4be5068afa43ac42263fb791950, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -212,7 +212,7 @@ SpriteRenderer:
   m_SortingOrder: -2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 813cb9c58d78b4640993dae516f32542, type: 3}
-  m_Color: {r: 1, g: 0.95, b: 0.2, a: 0.9}
+  m_Color: {r: 1, g: 0.95, b: 0.2, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -248,7 +248,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 3, y: 3, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5557315761319810727}
@@ -366,8 +366,13 @@ MonoBehaviour:
   glow: {fileID: 4311364598478390386}
   highlight: {fileID: 3674659075794387859}
   buffAura: {fileID: 6466642916200293778}
+  hitWidthRatio: 0.4
+  hitHeightRatio: 0.8
   glowColor: {r: 1, g: 0.9, b: 0.3, a: 0.85}
   buffColor: {r: 0.4, g: 1, b: 0.5, a: 0.8}
+  walkFramesPerSecond: 8
+  attackSeconds: 0.3
+  attackIntervalRatio: 0.9
 --- !u!1 &4262487349865174126
 GameObject:
   m_ObjectHideFlags: 0
@@ -476,7 +481,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1433590203238352087
 Transform:
   m_ObjectHideFlags: 0
@@ -621,7 +626,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  - {fileID: 2100000, guid: ff1c326ce7c460048addf6d5f0dbcb15, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -761,7 +766,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1869545984839635185
 Transform:
   m_ObjectHideFlags: 0

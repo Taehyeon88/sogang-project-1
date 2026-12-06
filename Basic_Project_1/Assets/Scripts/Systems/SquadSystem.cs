@@ -129,7 +129,7 @@ public class SquadSystem : Singleton<SquadSystem>
                     stats.AttackRange, stats.MoveSpeed, spawn.Synergy.DamageMultiplier, x, stats.CritChance, stats.CritDamage,
                     spawn.Synergy.TargetCount);
 
-                PlaceInFormation(actor, weapon.UnitClass);
+                PlaceInFormation(actor);
 
                 UnitView view = unitCreator.GetUnit();
                 view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);
@@ -147,20 +147,17 @@ public class SquadSystem : Singleton<SquadSystem>
         return synergy.AttackMode != null && synergy.AttackMode.UseProjectile;
     }
 
-    //사거리 지점 중심 원 안에서 자리를 뽑는다. 같은 직업 유닛과는 최소 거리를 띄우고, 정지 거리가 최소 정지 거리 아래로 내려가지 않게 dx를 제한한다
-    private void PlaceInFormation(CombatActor actor, UnitClassSO unitClass)
+    //사거리 지점 중심 타원 안에서 자리를 뽑는다. 모든 유닛과 최소 거리를 띄우고, 정지 거리가 최소 정지 거리 아래로 내려가지 않게 dx를 제한한다
+    private void PlaceInFormation(CombatActor actor)
     {
         GameBalanceSO balance = Balance;
         if (balance == null) return;
 
-        List<Vector2> sameClass = new();
-        foreach (UnitView unit in units)
-        {
-            if (unit.UnitClass == unitClass) sameClass.Add(unit.Actor.Offset);
-        }
+        List<Vector2> others = new();
+        foreach (UnitView unit in units) others.Add(unit.Actor.Offset);
 
         float maxDx = actor.AttackRange - balance.MinStopDistance;
-        Vector2 offset = FormationPlanner.PickOffset(sameClass, balance.FormationDiameter * 0.5f, balance.FormationMinDistance, maxDx, random);
+        Vector2 offset = FormationPlanner.PickOffset(others, balance.FormationDiameter * 0.5f, balance.FormationHeight * 0.5f, balance.FormationMinDistance, maxDx, random);
         actor.SetFormation(offset, balance.MinStopDistance);
     }
 

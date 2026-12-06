@@ -14,13 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::UnitClassSO
   <ClassName>k__BackingField: "\uD1B1\uC7A1\uC774"
   <BodyColor>k__BackingField: {r: 0.6, g: 0.55, b: 0.75, a: 1}
-  <Sprite>k__BackingField: {fileID: 21300000, guid: 5fff594bf0bdd964b837430c9057f573, type: 3}
+  <Sprite>k__BackingField: {fileID: 21300000, guid: 5f85db83e63b4e1398d3221f0668ac22, type: 3}
+  <WalkFrames>k__BackingField:
+  - {fileID: 21300000, guid: 5f85db83e63b4e1398d3221f0668ac22, type: 3}
+  - {fileID: 21300000, guid: 3bf3628b68ff4df7940591795fc35dee, type: 3}
+  - {fileID: 21300000, guid: c946190d0f04443e90b369a77ff7fbee, type: 3}
+  - {fileID: 21300000, guid: 7986a5a330c24260993fd8ffb6865eee, type: 3}
+  <AttackFrames>k__BackingField:
+  - {fileID: 21300000, guid: 991ddbe3886f43e5be3977db0047d714, type: 3}
+  - {fileID: 21300000, guid: ed2a059d981749d18eb921873633a200, type: 3}
+  - {fileID: 21300000, guid: 7ab9a63c0d9b46dbabf0754abe245786, type: 3}
+  - {fileID: 21300000, guid: 30ef8e70031e486db5b85c90a38b3094, type: 3}
   <Attack>k__BackingField: 8
   <AttackMultiplier>k__BackingField: 0.51
   <MaxHP>k__BackingField: 130
   <Defense>k__BackingField: 7
   <AttackSpeed>k__BackingField: 2
-  <AttackRange>k__BackingField: 1
+  <AttackRange>k__BackingField: 0.9
   <MoveSpeed>k__BackingField: 2.8
   <CritChance>k__BackingField: 20
   <CritDamage>k__BackingField: 50

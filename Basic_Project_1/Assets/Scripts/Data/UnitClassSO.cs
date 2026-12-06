@@ -5,9 +5,11 @@ using UnityEngine;
 public class UnitClassSO : ScriptableObject
 {
     [Header("표시")]
-    [field: SerializeField, Tooltip("직업 이름. 유닛 머리 위(체력 바 위)와 부대 패널에 표시된다")] public string ClassName { get; private set; }
+    [field: SerializeField, Tooltip("직업 이름. 부대 패널에 표시된다(전투 화면의 아군 머리 위 이름·체력 바는 UnitView 프리팹에서 꺼 둠)")] public string ClassName { get; private set; }
     [field: SerializeField, Tooltip("부대 패널에서 이 직업 줄 앞에 표시되는 색")] public Color BodyColor { get; private set; } = Color.white;
     [field: SerializeField, Tooltip("유닛 몸체 스프라이트. 비우면 프리팹 기본 스프라이트를 쓴다")] public Sprite Sprite { get; private set; }
+    [field: SerializeField, Tooltip("이동 중 반복 재생하는 프레임. 비우면 Sprite를 그대로 쓴다")] public Sprite[] WalkFrames { get; private set; }
+    [field: SerializeField, Tooltip("공격할 때 한 번 재생하는 프레임. 비우면 Sprite를 그대로 쓴다")] public Sprite[] AttackFrames { get; private set; }
 
     [Header("스탯")]
     [field: SerializeField, Tooltip("기본 공격력. 세대가 있는 무기는 세대 공격력 곡선 값으로 대체된다")] public float Attack { get; private set; }

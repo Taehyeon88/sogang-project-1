@@ -18,8 +18,9 @@ public class GameBalanceSO : ScriptableObject
     [field: SerializeField, Tooltip("웨이브 제한 시간(초). 이 시간 안에 적을 모두 잡지 못하면 웨이브 실패")] public float WaveTimeLimit { get; private set; } = 30f;
     [field: SerializeField, Tooltip("투사체(화살)가 발사돼 대상에 닿기까지 걸리는 시간(초). 투사체 공격의 피해는 닿을 때 들어간다")] public float ProjectileFlightTime { get; private set; } = 0.35f;
     [field: SerializeField, Tooltip("적을 일렬로 세울 때 적 사이의 가로 간격(월드 단위, 1 = 100px)")] public float SpawnSpacing { get; private set; } = 1.2f;
-    [field: SerializeField, Tooltip("유닛이 서는 원(사거리 지점 중심)의 지름(월드 단위). 모든 직업 공통")] public float FormationDiameter { get; private set; } = 0.8f;
-    [field: SerializeField, Tooltip("같은 직업 유닛끼리 띄우려는 최소 거리(월드 단위). 원이 꽉 차면 가능한 만큼만 띄운다")] public float FormationMinDistance { get; private set; } = 0.3f;
+    [field: SerializeField, Tooltip("유닛이 서는 타원(사거리 지점 중심)의 가로 지름(월드 단위). 모든 직업 공통")] public float FormationDiameter { get; private set; } = 0.8f;
+    [field: SerializeField, Tooltip("유닛이 서는 타원(사거리 지점 중심)의 세로 지름(월드 단위). 가로 지름은 FormationDiameter. 위아래로 엇갈려 겹친 유닛을 구분한다")] public float FormationHeight { get; private set; } = 0.6f;
+    [field: SerializeField, Tooltip("모든 유닛끼리 띄우려는 최소 높이 차(dy, 월드 단위). 가로 거리는 보지 않는다. 타원이 꽉 차면 가능한 만큼만 띄운다")] public float FormationMinDistance { get; private set; } = 0.3f;
     [field: SerializeField, Tooltip("유닛이 타깃과 최소한 이만큼 떨어져 선다(월드 단위). 적보다 앞에 서지 않게 한다")] public float MinStopDistance { get; private set; } = 0.3f;
 
     [Header("통계")]

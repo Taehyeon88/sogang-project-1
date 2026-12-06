@@ -26,26 +26,26 @@
 | `SquadMember`, `SquadSpawn`, `SquadUpdate`, `SquadPlan` | `Logic/` | 재구성 입력·결과 데이터 |
 | `CombatActor.UpdateStats`, `HasStats` | `Logic/` | 체력 비율을 유지한 스탯 갱신, 변경 여부 판정 |
 | `SquadSystem` | `Systems/` | 유닛 목록 소유. `OnLayoutChanged` 구독(`OnEnable`/`OnDisable` 대칭), `Apply(snapshot)`, `ResetUnits()` |
-| `UnitView.SourceWeaponId`, `PlayChangeGlow()` | `Views/` | 격자↔유닛 연결 키(F12 강조에서 사용), 발광 연출. F12에서 `SetHighlighted`, `PlayBuffEffect`, `SetAttackBuffed`/`IsAttackBuffed`, `ContainsWorldPoint`, `GetScreenRect` 추가 |
+| `UnitView.SourceWeaponId`, `PlayChangeGlow()` | `Views/` | 격자↔유닛 연결 키(F12 강조에서 사용), 발광 연출. F12에서 `SetHighlighted`, `PlayBuffEffect`, `SetAttackBuffed`/`IsAttackBuffed`, `ContainsWorldPoint`, `GetScreenRect` 추가. 몸 판정 영역(`hitWidthRatio`/`hitHeightRatio`: 캔버스 중 실제 캐릭터 크기, 발광·후광·호버 판정 크기). 호버 강조는 `Custom/SpriteOutline` 셰이더로 몸체 프레임의 외곽선을 그린다(2026-12-06). `PlayAttack`, 걷기·공격 프레임 애니메이션(이동 중 걷기 반복, 공격 시 1회) |
 | `SquadSystem` (F12 확장) | `Systems/` | `HighlightSystem` 구독: 호버한 무기의 유닛 강조, 빙고 완성 시 모든 유닛 버프 효과, 스폰·스탯 갱신 때 공격력 버프 플래그(`FinalStats.Attack > BaseStats.Attack`) |
 | `BattleSystem` | `Systems/` | `SquadSystem.Units`를 읽어 전투 진행, 웨이브 시작 시 `squad.ResetUnits()` 호출 |
 
 ## 씬
-`--- SYSTEMS ---` › `SquadSystem`(`InventorySystem`·`--- WORLD ---` 참조, 바닥선 −4.6, 시작 x −6, 간격 0.5), `BattleSystem`의 `Squad` 참조. 월드 배치 수치(`groundY`·`unitStartX`·`unitSpacing`)는 `BattleSystem`에서 `SquadSystem`으로 옮겼다.
+`--- SYSTEMS ---` › `SquadSystem`(`InventorySystem`·`--- WORLD ---` 참조, 바닥선 −4.6, 시작 x −3(2026-12-06 −6에서 안쪽으로), 간격 0.5), `BattleSystem`의 `Squad` 참조. 월드 배치 수치(`groundY`·`unitStartX`·`unitSpacing`)는 `BattleSystem`에서 `SquadSystem`으로 옮겼다.
 
 ## 검증 결과 (F08)
 - EditMode 테스트 28개 추가(재구성 11, `SquadSystem` 11, `CombatActor` 3, 뷰 2, 배치 변경 반영 1), 전체 200개 통과.
 - Play 모드(웨이브 1 진행 중): 활의 −1 표식을 주던 유물을 멀리 옮기자 같은 웨이브에서 유닛이 2 → 3명이 되고(궁수 생성, 발광 카운트 증가, 웨이브 번호 그대로), 유물을 되돌리자 3 → 2명으로 즉시 줄었다.
 
-## 배치 원 (유닛 겹침 해소)
+## 배치 타원 (유닛 겹침 해소)
 - 문제: 사거리가 같은 유닛(같은 직업)이 `타깃.X − 사거리` 한 점에 겹쳐 섰다.
 - 규칙(사용자 확정, 2026-12-05):
-  - 유닛마다 생성 시 **자리 오프셋**(dx, dy) 하나를 정한다. **사거리 지점 중심의 원**(지름 `GameBalanceSO.FormationDiameter` 0.8, 모든 직업 공통) 안에서 균일 랜덤이며, dx는 적 쪽이 +, dy는 화면 위쪽이 +다.
+  - 유닛마다 생성 시 **자리 오프셋**(dx, dy) 하나를 정한다. **사거리 지점 중심의 타원**(가로 지름 `GameBalanceSO.FormationDiameter` 0.2, 세로 지름 `GameBalanceSO.FormationHeight` 1.0(2026-12-06, 사용자 확정: 겹치게 붙이되 위아래로 구분, 0.6 → 1.0), 모든 직업 공통) 안에서 균일 랜덤이며, dx는 적 쪽이 +, dy는 화면 위쪽이 +다.
   - 화면 위치 = (`X`, `groundY + dy`).
-  - 오프셋은 스탯이 바뀌거나 웨이브가 넘어가도 유지한다. 원 중심은 사거리를 따라 움직인다.
+  - 오프셋은 스탯이 바뀌거나 웨이브가 넘어가도 유지한다. 타원 중심은 사거리를 따라 움직인다.
 - **적보다 앞에 서지 않음**: 정지 거리 = `max(MinStopDistance 0.3, 사거리 − dx)`라서 항상 `X < 타깃.X`다. 뽑을 때도 `dx ≤ 사거리 − MinStopDistance`로 접는다.
-- **같은 직업 최소 거리**: 같은 직업 기존 유닛의 오프셋과 `FormationMinDistance`(0.3) 이상 떨어진 후보를 최대 20번 뽑는다. 못 찾으면 가장 먼 후보를 쓴다(최선 노력).
-- **공격 판정**: 자기 정지 거리 안이면 공격한다. 원 뒤쪽(dx < 0)에 선 유닛은 명목 사거리보다 최대 반지름(0.4)만큼 멀리서 공격한다. 명세와의 차이이며, 그렇게 하지 않으면 그 자리에서 공격하지 못한다.
+- **최소 거리**: 직업과 무관하게 모든 기존 유닛의 오프셋과 `FormationMinDistance`(0.1, 2026-12-06 확정) 이상 떨어진 후보를 최대 20번 뽑는다. 거리는 위아래(dy) 차이로만 잰다(2026-12-06: 같은 높이면 dx가 달라도 겹친 것으로 본다). 못 찾으면 가장 먼 후보를 쓴다(최선 노력).
+- **공격 판정**: 자기 정지 거리 안이면 공격한다. 타원 뒤쪽(dx < 0)에 선 유닛은 명목 사거리보다 가로 반지름(0.1)만큼 멀리서 공격한다. 명세와의 차이이며, 그렇게 하지 않으면 그 자리에서 공격하지 못한다.
 - 타깃팅은 그대로 x 거리 기준이고, 적은 `groundY` 한 줄이다.
 - 그리기 순서(Order in Layer): y가 클수록 안쪽이라 **아래에 선 개체가 통째로 앞**에 그려진다.
   - 부품 순서 = 프리팹 기본 순서 + (깊이 − 100) × 10. 깊이 = clamp(−round(dy × 100), −100, 100)이다.
