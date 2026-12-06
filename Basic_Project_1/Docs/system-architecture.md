@@ -55,7 +55,8 @@
 | `DataSystem` | 공용 SO(`GameBalanceSO`·`BingoRuleSO`·`RarityTableSO`·`StartingLayoutSO`)를 한곳에 할당해 읽기 전용으로 제공. 실행 순서 -200(가장 먼저) | — |
 | `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·획득·개체 제거(판매·재료) 처리, 개체 ID 발급. 변경 시 `LayoutCalculator` 실행 후 `OnLayoutChanged` 발행. 스스로 초기화하지 않는다(`StartSettingSystem`이 요청) | `AcquisitionQueue`, `TrayModel` |
 | `StartSettingSystem` | 게임 시작 시 `InventorySystem.Initialize` → 시작 배치(`TryPlaceNew`) → `Recalculate` 순으로 요청. 실제 배치 처리는 `InventorySystem` 몫. 실행 순서 -90 | — |
-| `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 다음 스테이지 자동 시작, 마지막 스테이지는 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
+| `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 다음 스테이지 자동 시작, 마지막 스테이지는 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 스테이지 고정(F19, `IsStageLocked`)이 켜져 있으면 판 클리어 뒤에도 같은 스테이지를 반복한다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
+| `TopmostSystem` | 게임 창 항상 위 상태(`IsTopmost`) 소유. 시작 시 `topmostOnStart`대로 적용하고 `SetTopmost`/`ToggleTopmost` 요청 시 `OnTopmostChanged`(F20) | `NativeWindow`(General, Windows 빌드 전용 Win32) |
 | `GoldSystem` | 보유 골드 소유, `Add`·`TrySpend` 시 `OnGoldChanged` | — |
 | `EnhanceSystem` | 강화 창 상태(대상·재료) 소유, 강화(골드·재료 소모 → 판정 → 단계 +1)·판매(확인 → 제거 → 골드) 처리, 개체 강화 단계를 바꾸는 유일한 곳(F17) | `EnhanceCalculator` |
 | `GrowthSystem` | `StageSystem` 요청으로 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
@@ -124,6 +125,8 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `GrowthSystem` | `InventorySystem` | `Recalculate()` | 무기 레벨·경험치를 바꾼 뒤 재계산 요청 |
 | `StageSystem` | `BattleSystem` / `GoldSystem` / `GrowthSystem` / `LootSystem` | `StartWave(WaveSpec)` / `Add(WaveGold)` / `GrantExp(WaveExp)` / `DropWave(DropTable, DropGeneration, 위치)`·`Clear()` | 판 진행과 웨이브 클리어 보상을 순서대로 요청(F16). 참조는 `[SerializeField]` |
 | `StageHudUI` | `StageSystem` | `GoPrevious / GoNext` | 버튼 입력 전달 |
+| `StageHudUI` | `StageSystem` | `ToggleStageLock` | "고정" 토글 입력 전달 (F19) |
+| `StageHudUI` | `TopmostSystem` | `ToggleTopmost` | "항상 위" 토글 입력 전달 (F20) |
 | `InventorySystem`, `DragDropSystem` | Logic (`LayoutCalculator` 등) | 계산 함수 호출 | Logic은 아래 계층 |
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
 | `BattleSystem` | `ProjectileSystem` | `Launch(from, to, onArrived) / Clear()` | 투사체 공격의 발사 요청. 닿으면 콜백에서 피해를 적용한다. 웨이브가 끝나면 날아가던 투사체 정리. 참조는 `[SerializeField]` |
@@ -142,7 +145,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `BattleSystem` | `OnWaveCleared(WaveResult)`, `OnWaveFailed(int)` | `StageSystem` → 보상 지급·드랍 요청 후 `COLLECT` / 판 실패 → 같은 스테이지 즉시 재시작 (F16) |
 | `BattleSystem` | `OnEnemyKilled(enemy)` | 현재 구독자 없음(드랍 위치는 `LastKillPosition` 읽기 프로퍼티) |
 | `LootSystem` | `OnCollectFinished` | `StageSystem` → `COLLECT`에서 `NEXT`(웨이브 대기)로 전이 |
-| `StageSystem` | `OnProgressChanged` | `StageHudUI` → 스테이지·웨이브·버튼 갱신 (남은 시간은 `RemainingTime`을 `Update`에서 읽음) |
+| `StageSystem` | `OnProgressChanged` | `StageHudUI` → 스테이지·웨이브·버튼·고정 상태 갱신 (남은 시간은 `RemainingTime`을 `Update`에서 읽음) |
 | `GoldSystem` | `OnGoldChanged(int)` | `GoldUI` → 골드 표시 / `EnhanceSystem` → 비용 색·버튼 갱신 |
 | `BattleSystem` | `OnUnitDamaged(damage)` | 피해 숫자 View(구현은 `BattleSystem`이 `EnemyView.ShowDamage`를 직접 호출). 통계 오버레이는 이 이벤트 대신 `WaveElapsed`·`WaveDamage` 읽기 프로퍼티를 `Update`에서 읽는다 |
 | `BattleSystem` | `OnWaveStarted(int)`, `OnWaveCleared(WaveResult)` | `StatsSystem` → 기록 추가·배치 변경 플래그 초기화 (F13) |

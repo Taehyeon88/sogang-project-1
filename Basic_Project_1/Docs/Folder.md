@@ -13,7 +13,7 @@ Assets/
 │  ├─ Data/          # ScriptableObject 클래스 정의
 │  ├─ Enums/
 │  ├─ Interfaces/
-│  └─ General/       # Singleton 등 공용
+│  └─ General/       # Singleton·NativeWindow(창 항상 위 Win32) 등 공용
 ├─ Editor/           # 에디터 전용 도구(빌드 제외, Game 어셈블리 자동 참조) — RelicTileBaker(메뉴 Tools/유물 석판 굽기: Art/Relics 원본 시트 → 모양별 석판 PNG → 룬을 얹은 유물별 아이콘 PNG + Icon 연결), WeaponIconBaker(메뉴 Tools/무기 아이콘 굽기: Art/weaponPNG 원본 → 격자용·한 칸용 PNG → 대상 아이템·세대 외형의 RarityIcons 연결), UiFrameBaker(메뉴 Tools/UI 프레임 굽기: 코드로 그린 UI 프레임 9-slice PNG를 Art/UI에 생성·덮어쓰기)
 ├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (Weapons·Relics·Supports — 아이템 종류별), Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
@@ -39,7 +39,7 @@ Assets/
 
 - 씬 계층 관례 (루트 6개):
   - `--- SETUP ---`: Main Camera, Directional Light, Global Volume, EventSystem
-  - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot·Growth·Gold·Stage), `Feedback`(Popup·Toast·Stats), `Debug`(Cheat) 하위 그룹
+  - `--- SYSTEMS ---`: `Core`(Inventory·Squad·Battle·Loot·Growth·Gold·Stage·Topmost), `Feedback`(Popup·Toast·Stats), `Debug`(Cheat) 하위 그룹
   - `--- INTERACTIONS ---`: 입력 담당 System(DragDrop·Highlight·Window)
   - `--- CREATORS ---`: UnitCreator, DropCreator, DamageTextCreator, ProjectileCreator, ToastCreator
   - `--- VIEWS ---`: 런타임 스폰 부모 `Units`·`Enemies`·`Drops`·`DamageTexts`, 반납된(비활성) View 보관 `Pool`. 편집 시엔 비어 있음

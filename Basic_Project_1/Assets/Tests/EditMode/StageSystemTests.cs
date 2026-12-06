@@ -190,6 +190,73 @@ public class StageSystemTests
         Assert.AreEqual(1, stage.HighestClearedIndex);
     }
 
+    //스테이지 고정
+    [Test]
+    public void 스테이지_고정이_켜져_있으면_판을_클리어해도_같은_스테이지를_처음부터_다시_돌고_최고_기록은_갱신된다()
+    {
+        Setup(Stage(1, Easy()), Stage(2, Easy()));
+        stage.StartStage(0);
+        stage.SetStageLocked(true);
+
+        RunUntil(() => stage.State == WaveStateType.NEXT);
+        stage.Tick(waveDelay + 0.01f);
+
+        Assert.AreEqual(0, stage.StageIndex);
+        Assert.AreEqual(1, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+        Assert.AreEqual(0, stage.HighestClearedIndex);
+        Assert.IsTrue(stage.CanGoNext);
+    }
+
+    [Test]
+    public void 스테이지_고정이_꺼져_있으면_기존처럼_다음_스테이지로_넘어간다()
+    {
+        Setup(Stage(1, Easy()), Stage(2, Easy()));
+        stage.StartStage(0);
+        Assert.IsFalse(stage.IsStageLocked);
+
+        RunUntil(() => stage.State == WaveStateType.NEXT);
+        stage.Tick(waveDelay + 0.01f);
+
+        Assert.AreEqual(1, stage.StageIndex);
+    }
+
+    [Test]
+    public void 스테이지_고정을_바꾸면_진행_이벤트가_한_번_울리고_같은_값이면_울리지_않는다()
+    {
+        Setup(Stage(1, Easy()));
+        stage.StartStage(0);
+        progressEvents = 0;
+
+        stage.SetStageLocked(true);
+        Assert.IsTrue(stage.IsStageLocked);
+        Assert.AreEqual(1, progressEvents);
+
+        stage.SetStageLocked(true);
+        Assert.AreEqual(1, progressEvents);
+
+        stage.ToggleStageLock();
+        Assert.IsFalse(stage.IsStageLocked);
+        Assert.AreEqual(2, progressEvents);
+    }
+
+    [Test]
+    public void 스테이지_고정은_다음_이전_스테이지_이동_후에도_유지된다()
+    {
+        Setup(Stage(1, Easy()), Stage(2, Easy()));
+        stage.StartStage(0);
+        RunUntil(() => stage.HighestClearedIndex == 0);
+        stage.SetStageLocked(true);
+
+        stage.GoNext();
+        Assert.AreEqual(1, stage.StageIndex);
+        Assert.IsTrue(stage.IsStageLocked);
+
+        stage.GoPrevious();
+        Assert.AreEqual(0, stage.StageIndex);
+        Assert.IsTrue(stage.IsStageLocked);
+    }
+
     //스테이지 이동
     [Test]
     public void 클리어하지_않은_스테이지에서는_다음_스테이지로_갈_수_없다()

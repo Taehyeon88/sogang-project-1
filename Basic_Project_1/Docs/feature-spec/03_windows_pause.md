@@ -36,6 +36,11 @@
 - (이후 변경) 위 Play 기록의 `timeScale 0`·"일시정지됨"은 일시정지 제거로 더 이상 해당하지 않는다.
 - 실제 키 입력(`I`/`Esc`)·버튼 클릭은 자동 입력 주입이 불가해 코드 호출로 대체했다. 사용자가 직접 확인하는 것을 권장한다.
 
+## 게임 창 항상 위 (F20) (2026-12-06)
+- `TopmostSystem`(`OnTopmostChanged`, `IsTopmost`)이 `NativeWindow.SetTopmost`(Win32 `SetWindowPos`, `HWND_TOPMOST`/`HWND_NOTOPMOST`)로 게임 창을 항상 위로 올리고 내린다. **Windows 빌드에서만 동작**하고 에디터·다른 플랫폼은 아무 일도 하지 않는다.
+- 기본값은 켜짐(`topmostOnStart`, 인스펙터). HUD의 "항상 위" 토글(`StageHudUI` → `TopmostSystem.ToggleTopmost`)로 끄고 켠다. 저장하지 않는다.
+- Player Settings(사용자가 에디터에서 적용): Windowed, 1280×720, Resizable off, Allow Fullscreen Switch off, Run In Background on.
+
 ## 미결·후속
 - F10a에서 [대기] 버튼·대기 패널·대기 배지를 추가했다. 교체 드롭은 F10b. 2026-12-05부터 화면 이름은 [창고]·창고 패널·창고 배지이고 휴지통은 없다.
 - (F12에서 완료) 격자↔유닛↔패널 3자 강조(`SourceWeaponId`)와 팝업. 호버는 EventSystem 이벤트가 아니라 `Mouse.current` 폴링으로 판정한다([10_popup_highlight.md](10_popup_highlight.md)).

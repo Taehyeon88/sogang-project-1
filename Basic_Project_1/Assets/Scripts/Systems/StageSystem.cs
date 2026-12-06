@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//스테이지 시스템. 현재 스테이지와 판(웨이브 묶음) 진행을 소유한다. 웨이브를 BattleSystem에 요청하고, 클리어되면 골드·경험치를 지급하고 드랍을 굴려 회수가 끝나면 다음 웨이브로, 마지막 웨이브까지 끝나면 판 클리어로 다음 스테이지로 넘어간다(마지막 스테이지는 처음부터 다시 돈다). 제한 시간을 넘기면 판 실패로 같은 스테이지를 첫 웨이브부터 바로 다시 시작한다.
+//스테이지 시스템. 현재 스테이지와 판(웨이브 묶음) 진행을 소유한다. 웨이브를 BattleSystem에 요청하고, 클리어되면 골드·경험치를 지급하고 드랍을 굴려 회수가 끝나면 다음 웨이브로, 마지막 웨이브까지 끝나면 판 클리어로 다음 스테이지로 넘어간다(마지막 스테이지는 처음부터 다시 돈다). 제한 시간을 넘기면 판 실패로 같은 스테이지를 첫 웨이브부터 바로 다시 시작한다. 스테이지 고정(F19)이 켜져 있으면 판 클리어 뒤에도 다음 스테이지로 가지 않고 같은 스테이지를 처음부터 다시 돈다(저장하지 않는 런타임 토글).
 public class StageSystem : Singleton<StageSystem>
 {
     public event Action OnProgressChanged;
@@ -15,6 +15,7 @@ public class StageSystem : Singleton<StageSystem>
     public int HighestClearedIndex { get; private set; } = -1;
     public bool CanGoNext => StageIndex <= HighestClearedIndex && StageIndex + 1 < stages.Count;
     public bool CanGoPrevious => StageIndex > 0;
+    public bool IsStageLocked { get; private set; }
     public float RemainingTime => battle != null ? Mathf.Max(0f, battle.TimeLimit - battle.WaveElapsed) : 0f;
 
     [Header("참조")]
@@ -95,6 +96,18 @@ public class StageSystem : Singleton<StageSystem>
         if (CanGoPrevious) StartStage(StageIndex - 1);
     }
 
+    //스테이지 고정: 켜면 판 클리어 뒤에도 같은 스테이지를 처음부터 다시 돈다
+    public void SetStageLocked(bool locked)
+    {
+        if (IsStageLocked == locked) return;
+
+        IsStageLocked = locked;
+        Debug.Log(locked ? "[Stage] 스테이지 고정 켜짐" : "[Stage] 스테이지 고정 꺼짐");
+        OnProgressChanged?.Invoke();
+    }
+
+    public void ToggleStageLock() => SetStageLocked(!IsStageLocked);
+
     //다음 웨이브 대기 시간을 진행한다
     public void Tick(float dt)
     {
@@ -112,7 +125,7 @@ public class StageSystem : Singleton<StageSystem>
         OnProgressChanged?.Invoke();
     }
 
-    //마지막 웨이브였으면 판 클리어: 최고 기록을 갱신하고 다음 스테이지로 넘어간다(마지막 스테이지는 같은 스테이지를 처음부터 다시 돈다)
+    //마지막 웨이브였으면 판 클리어: 최고 기록을 갱신하고 다음 스테이지로 넘어간다(마지막 스테이지이거나 스테이지 고정이면 같은 스테이지를 처음부터 다시 돈다)
     private void AdvanceWave()
     {
         if (WaveNumber < WaveCount)
@@ -124,7 +137,7 @@ public class StageSystem : Singleton<StageSystem>
 
         HighestClearedIndex = Mathf.Max(HighestClearedIndex, StageIndex);
         Debug.Log($"[Stage] {CurrentStage.Number}스테이지 판 클리어");
-        StartStage(StageIndex + 1 < stages.Count ? StageIndex + 1 : StageIndex);
+        StartStage(!IsStageLocked && StageIndex + 1 < stages.Count ? StageIndex + 1 : StageIndex);
     }
 
     //웨이브 클리어 보상: 골드·경험치는 확정, 드랍은 굴림. 회수가 끝나면(드랍이 없으면 바로) 다음 웨이브 대기로 간다
