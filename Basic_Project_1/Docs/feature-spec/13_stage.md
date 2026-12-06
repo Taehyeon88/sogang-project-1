@@ -18,7 +18,7 @@
 - `EnemyDataSO`는 `Tier`·`DisplayName`·`Sprite`만 남겼다. `MaxHP`·`Defense`는 `WaveSpec`으로, `DropTable`은 `StageSO`로 옮겼다. `ScarecrowElite`는 기획서에 쓰이는 곳이 없어 2026-12-05에 에셋을 삭제했다(`EnemyTierType.ELITE`는 유지).
 - 기존 `WaveDataSO`와 `Waves/TestWave`·`BossWave`, `Drops/DropElite`·`DropBoss`는 삭제했다(`DropNormal`은 `DropGen2`로 이름을 바꿨다).
 - `GenerationSO.StageMin/StageMax`는 `StageSO.DropGeneration`과 같은 사실을 두 곳에서 말해 삭제했다(스테이지 ↔ 세대는 `StageSO`만 기준).
-- `GameBalanceSO`: `WaveTimeLimit` 30, `SpawnSpacing` 1.2(`WaveDataSO`에서 이동), `MinDamage` **10**(기획 피해 공식. 2026-12-05 기획 갱신으로 50 → 10).
+- `GameBalanceSO`: `WaveTimeLimit` 30, `SpawnSpacing` 0.9(`WaveDataSO`에서 이동, 2026-12-06 1.2 → 0.9), `MinDamage` **10**(기획 피해 공식. 2026-12-05 기획 갱신으로 50 → 10).
 - 공격 방식은 기획 「아이템 설계」 6장 표를 따른다([11장](11_data_so.md) 에셋 표).
 
 ## 판 흐름 (`StageSystem`)
@@ -47,7 +47,7 @@ StartStage(i) → 웨이브 1 요청(BattleSystem.StartWave) ─ ENGAGE
 - `GoldSystem`(`Gold`, `Add`, `OnGoldChanged`). 표시는 인벤토리 창 아래 줄 오른쪽([부대]·[대기] 버튼과 같은 줄) `GoldUI`("골드 N"). 소비(강화·판매)는 범위 밖.
 
 ## UI
-- `StageHudUI`(`Canvas/StageHud`, 인벤토리 창보다 아래 순서): 위쪽 바 "◀ 이전 · 스테이지 N · 웨이브 n/3 · 남은 초 · 다음 ▶ · 고정 · 항상 위". 남은 시간은 전투 중에만 보인다. "고정"·"항상 위"는 토글로 켜짐 = 청동 #A08658 라벨, 꺼짐 = #7D7466 라벨(2026-12-06).
+- `StageHudUI`(`Canvas/StageHud`, 인벤토리 창보다 아래 순서): 위쪽 바 "고정 · 설정 · ◀ 이전 · 스테이지 N · 웨이브 n/3 · 남은 초 · 다음 ▶ · 인벤토리 · 창고 N"(2026-12-06 순서 변경). 인벤토리가 닫혀 있으면 자동으로 숨는다([03](03_windows_pause.md) "HUD 자동 숨김"). 남은 시간은 전투 중에만 보인다. "고정"은 토글로 켜짐 = 청동 #A08658 라벨, 꺼짐 = #7D7466 라벨(2026-12-06). "항상 위"는 설정 창으로 옮겼다(2026-12-06, [03](03_windows_pause.md) "설정 창").
 - 판 실패 UI는 없다(사용자 결정, 2026-12-05). 웨이브 표시가 `1/3`로 돌아가고 남은 시간이 다시 30초부터 줄어드는 것으로 드러난다. 로그 `[Stage] N스테이지 판 실패 — 처음부터 다시`.
 
 ## 파일
