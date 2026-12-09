@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 //F10a ToastUI 검증. 토스트 추가, 최대 개수 초과 시 오래된 것 제거, 시간 경과로 사라짐, 사라진 토스트의 풀 반납·재사용을 확인한다.
@@ -98,5 +99,24 @@ public class ToastUITests
         Assert.AreEqual(first, toast.transform.GetChild(0));
         Assert.IsTrue(first.gameObject.activeSelf);
         Assert.AreEqual("다음", toast.GetMessage(0));
+    }
+
+    [Test]
+    public void 인벤토리_열림_여부에_따라_시작_위치가_바뀐다()
+    {
+        SerializedObject so = new(toast);
+        so.FindProperty("topMargin").floatValue = 100f;
+        so.FindProperty("closedTopMargin").floatValue = 40f;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        toast.Show("위치");
+        RectTransform rect = (RectTransform)toast.transform.GetChild(0);
+        Assert.AreEqual(-40f, rect.anchoredPosition.y);
+
+        toast.SetInventoryOpen(true);
+        Assert.AreEqual(-100f, rect.anchoredPosition.y);
+
+        toast.SetInventoryOpen(false);
+        Assert.AreEqual(-40f, rect.anchoredPosition.y);
     }
 }

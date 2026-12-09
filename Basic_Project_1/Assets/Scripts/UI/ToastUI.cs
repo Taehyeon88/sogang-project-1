@@ -12,10 +12,12 @@ public class ToastUI : MonoBehaviour
     [Header("레이아웃")]
     [SerializeField] private int maxCount = 4;
     [SerializeField] private float lifetime = 2.5f;
-    [SerializeField] private float topMargin = 30f;
+    [SerializeField] private float topMargin = 30f;          //인벤토리 열림 시 상단 여백
+    [SerializeField] private float closedTopMargin = 30f;    //인벤토리 닫힘 시 상단 여백
     [SerializeField] private float entryGap = 6f;
 
     private readonly List<ToastMessageUI> entries = new();
+    private bool inventoryOpen;
 
     private void Update()
     {
@@ -30,6 +32,14 @@ public class ToastUI : MonoBehaviour
         ToastMessageUI entry = toastCreator.GetToast(transform);
         entry.Show(message, lifetime);
         entries.Add(entry);
+        Layout();
+    }
+
+    //인벤토리 열림 여부에 따라 시작 위치를 바꾼다(떠 있는 토스트도 즉시 이동)
+    public void SetInventoryOpen(bool open)
+    {
+        if (inventoryOpen == open) return;
+        inventoryOpen = open;
         Layout();
     }
 
@@ -57,7 +67,7 @@ public class ToastUI : MonoBehaviour
     //위에서부터 차례로 쌓는다(크기는 프리팹 기준)
     private void Layout()
     {
-        float y = topMargin;
+        float y = inventoryOpen ? topMargin : closedTopMargin;
         foreach (ToastMessageUI entry in entries)
         {
             RectTransform rect = (RectTransform)entry.transform;

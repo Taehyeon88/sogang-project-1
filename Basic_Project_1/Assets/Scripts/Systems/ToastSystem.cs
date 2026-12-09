@@ -5,15 +5,18 @@ public class ToastSystem : Singleton<ToastSystem>
 {
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private EnhanceSystem enhance;
+    [SerializeField] private WindowSystem window;
     [SerializeField] private ToastUI toastUI;
 
     private InventorySystem subscribedInventory;
     private EnhanceSystem subscribedEnhance;
+    private WindowSystem subscribedWindow;
 
     private void OnEnable()
     {
         subscribedInventory = inventory;
         subscribedEnhance = enhance;
+        subscribedWindow = window;
 
         if (subscribedInventory != null)
         {
@@ -23,6 +26,11 @@ public class ToastSystem : Singleton<ToastSystem>
         {
             subscribedEnhance.OnEnhanced += OnEnhanced;
             subscribedEnhance.OnSold += OnSold;
+        }
+        if (subscribedWindow != null)
+        {
+            subscribedWindow.OnInventoryWindowToggled += OnInventoryWindowToggled;
+            if (toastUI != null) toastUI.SetInventoryOpen(subscribedWindow.IsInventoryOpen);
         }
     }
 
@@ -37,8 +45,13 @@ public class ToastSystem : Singleton<ToastSystem>
             subscribedEnhance.OnEnhanced -= OnEnhanced;
             subscribedEnhance.OnSold -= OnSold;
         }
+        if (subscribedWindow != null)
+        {
+            subscribedWindow.OnInventoryWindowToggled -= OnInventoryWindowToggled;
+        }
         subscribedInventory = null;
         subscribedEnhance = null;
+        subscribedWindow = null;
     }
 
     //Privates
@@ -46,6 +59,11 @@ public class ToastSystem : Singleton<ToastSystem>
     {
         RarityTableSO rarityTable = DataSystem.Instance != null ? DataSystem.Instance.RarityTable : null;
         if (toastUI != null) toastUI.Show(ToastMessages.Acquired(result, rarityTable));
+    }
+
+    private void OnInventoryWindowToggled(bool open)
+    {
+        if (toastUI != null) toastUI.SetInventoryOpen(open);
     }
 
     private void OnEnhanced(ItemInstance item, bool success)

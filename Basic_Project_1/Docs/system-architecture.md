@@ -162,7 +162,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `StatsSystem` | `OnRecordsChanged`, `OnVisibilityChanged(bool)` (F13) | `StatsOverlayUI` → 본문 갱신 / 표시·숨김 |
 | `InventorySystem` | `OnLayoutChanged` | `StatsSystem` → 배치 변경 플래그 (F13) |
 | `HudRevealSystem` | `OnRevealChanged(bool)`, `OnInventoryModeChanged(bool)` (F21) | `SlideHideUI` → HUD 슬라이드·위쪽/닫힘 자리 이동 |
-| `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 호버 해제 / `PopupSystem` → 호버 팝업 닫기 / `DragDropSystem` → 드래그 취소 / `EnhanceSystem` → 강화 창 닫기 / `ItemMenuSystem` → 메뉴 닫기 |
+| `WindowSystem` | `OnInventoryWindowToggled(bool)` | `HighlightSystem` → 호버 해제 / `PopupSystem` → 호버 팝업 닫기 / `DragDropSystem` → 드래그 취소 / `EnhanceSystem` → 강화 창 닫기 / `ItemMenuSystem` → 메뉴 닫기 / `ToastSystem` → 토스트 시작 위치(열림·닫힘) |
 | `EnhanceSystem` | `OnStateChanged`, `OnEnhanced(item, success)`, `OnSold(item, price)` (F17) | `EnhanceWindowUI` → 다시 그리기 / `WindowSystem` → 부대 패널 표시 갱신 / `ToastSystem` → 강화 결과·판매 토스트 |
 | `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged`, `OnDropTargetChanged(DropTarget, valid)` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 / `TrayPanelUI` → 놓을 창고 칸 강조, 집은 슬롯 어둡게(F10b) |
 | `HighlightSystem` | `OnHoverTargetChanged(HoverTarget)` (F12 구현. 초안의 `instanceId`를 팝업 위치·종류까지 전하려고 `HoverTarget`으로 확장) | `GridHighlightUI`, `SquadSystem`(→ `UnitView`), `SquadPanelUI` → 동시 강조 / `PopupSystem` → 지연 후 팝업 |
