@@ -17,6 +17,8 @@ public class GridUI : MonoBehaviour
     [Header("색")]
     [SerializeField] private Color emptyColor = new Color(0.18f, 0.18f, 0.2f, 1f);
     [SerializeField] private Color defaultItemColor = Color.white;
+    [SerializeField, Tooltip("칸 외곽선 색. 칸 수를 구분할 수 있게 칸 색보다 밝게")] private Color outlineColor = new Color(0.6f, 0.6f, 0.65f, 1f);
+    [SerializeField, Tooltip("칸 외곽선 두께(px). 0이면 외곽선 없음")] private float outlineWidth = 2f;
     [SerializeField] private Color labelColor = Color.black;
     [SerializeField, Tooltip("인원 0명인 무기의 아이콘에 곱하는 색")] private Color zeroHeadcountIconTint = new Color(0.4f, 0.4f, 0.4f, 1f);
 
@@ -86,6 +88,14 @@ public class GridUI : MonoBehaviour
 
                 cells[x, y] = cellObject.GetComponent<Image>();
                 cells[x, y].color = emptyColor;
+
+                if (outlineWidth > 0f)
+                {
+                    Outline outline = cellObject.AddComponent<Outline>();
+                    outline.effectColor = outlineColor;
+                    outline.effectDistance = new Vector2(outlineWidth, outlineWidth);
+                    outline.useGraphicAlpha = false;
+                }
             }
         }
     }
