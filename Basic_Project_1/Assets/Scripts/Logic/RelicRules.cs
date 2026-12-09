@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//유물 조건 판정(순수 함수). 조건(회전 불가·맨 아래 줄·벽·고립)은 어겨도 배치는 되며 표식 유효 여부만 정한다. 벽 = 격자 가장자리.
+//유물 조건 판정(순수 함수). 조건(맨 아래 줄·벽·고립)은 어겨도 배치는 되며 표식 유효 여부만 정한다. 벽 = 격자 가장자리.
 public static class RelicRules
 {
     //Publics
@@ -8,7 +8,6 @@ public static class RelicRules
     public static bool IsActive(GridModel grid, PlacedItem item)
     {
         if (!(item.Data is RelicItemSO relic)) return true;
-        if (relic.RotationLocked && ItemShape.NormalizeRotation(item.Rotation) != 0) return false;
 
         Vector2Int[] cells = item.GetOccupiedCells();
         if (relic.Placement == RelicPlacementType.BOTTOM_ROW && !TouchesBottomRow(cells)) return false;

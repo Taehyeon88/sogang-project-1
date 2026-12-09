@@ -79,9 +79,13 @@ public class DragSession
         return new DragSession(item, Source, SlotIndex, Rotation, grabbedBaseCell, grid, snapshot.Synergy);
     }
 
-    public void Rotate()
+    //시계 방향 90° 회전. 회전 불가 유물은 돌리지 않고 false
+    public bool Rotate()
     {
+        if (Original.Data is RelicItemSO { RotationLocked: true }) return false;
+
         Rotation = ItemShape.NormalizeRotation(Rotation + 1);
+        return true;
     }
 
     //커서 셀 아래에 잡은 셀이 오도록 한 아이템 기준점 위치

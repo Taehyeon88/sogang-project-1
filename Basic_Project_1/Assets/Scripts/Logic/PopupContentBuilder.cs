@@ -330,7 +330,7 @@ public static class PopupContentBuilder
     private static void AddRelicConditions(List<PopupLine> lines, RelicItemSO relic)
     {
         List<string> conditions = new();
-        if (relic.RotationLocked) conditions.Add("회전하면 무효");
+        if (relic.RotationLocked) conditions.Add("회전 불가");
         if (relic.Placement == RelicPlacementType.BOTTOM_ROW) conditions.Add("맨 아래 줄에만 배치");
         switch (relic.Condition)
         {

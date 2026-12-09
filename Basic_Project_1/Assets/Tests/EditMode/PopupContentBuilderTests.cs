@@ -352,7 +352,7 @@ public class PopupContentBuilderTests
         PopupContent content = PopupContentBuilder.ForTray(new ItemInstance(1, strict));
 
         PopupLine[] conditions = content.Lines.Where(line => line.Style == PopupLineStyle.CONDITION).ToArray();
-        CollectionAssert.AreEqual(new[] { "회전하면 무효", "벽에 닿아야 발동", "빙고에 포함되지 않음" }, conditions.Select(line => line.Text).ToArray());
+        CollectionAssert.AreEqual(new[] { "회전 불가", "벽에 닿아야 발동", "빙고에 포함되지 않음" }, conditions.Select(line => line.Text).ToArray());
         Assert.IsTrue(conditions.All(line => line.Type == PopupLineType.NEGATIVE));
         StringAssert.DoesNotContain("조건:", AllText(content));
         Assert.Less(content.Lines.ToList().FindIndex(line => line.Style == PopupLineStyle.MINI_GRID),

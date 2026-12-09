@@ -1481,6 +1481,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::ToastSystem
   inventory: {fileID: 627000964}
   enhance: {fileID: 651645283}
+  window: {fileID: 0}
   toastUI: {fileID: 2087092359}
 --- !u!224 &770883829 stripped
 RectTransform:

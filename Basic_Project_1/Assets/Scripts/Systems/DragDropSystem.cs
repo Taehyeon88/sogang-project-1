@@ -117,7 +117,8 @@ public class DragDropSystem : Singleton<DragDropSystem>
     {
         if (!IsDragging) return;
 
-        session.Rotate();
+        if (!session.Rotate()) return;
+
         RaiseTarget();
         OnRotated?.Invoke();
     }

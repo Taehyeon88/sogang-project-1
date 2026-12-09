@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-//F18 유물 조건 검증. 어겨도 배치는 되고 표식만 꺼지는 조건(회전 불가·맨 아래 줄·벽 필수·벽 금지·주변 8칸 고립), 빙고 제외, 고정 등급, ±2·±3 표식을 확인한다.
+//F18 유물 조건 검증. 어겨도 배치는 되고 표식만 꺼지는 조건(맨 아래 줄·벽 필수·벽 금지·주변 8칸 고립), 회전 불가(드래그 회전 차단), 빙고 제외, 고정 등급, ±2·±3 표식을 확인한다.
 public class RelicRulesTests
 {
 
@@ -40,20 +40,6 @@ public class RelicRulesTests
 
     //회전·위치 조건
     [Test]
-    public void 회전_불가_유물은_회전해도_놓이지만_표식이_무효다()
-    {
-        GridModel grid = NewGrid();
-        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
-        ItemShape shape = new(relic.ShapeCells);
-        PlacedItem upright = new(1, shape, new Vector2Int(3, 3), 0, new ItemInstance(1, relic));
-        PlacedItem rotated = new(2, shape, new Vector2Int(3, 3), 1, new ItemInstance(2, relic));
-
-        Assert.AreEqual(PlaceCheckType.VALID, grid.Check(shape, new Vector2Int(3, 3), 1).Type);
-        Assert.IsTrue(RelicRules.IsActive(grid, upright));
-        Assert.IsFalse(RelicRules.IsActive(grid, rotated));
-    }
-
-    [Test]
     public void 맨_아래_줄_유물은_다른_줄에도_놓이지만_표식이_무효다()
     {
         RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(bar2, (new Vector2Int(1, 0), 1)), placement: RelicPlacementType.BOTTOM_ROW);
@@ -72,18 +58,22 @@ public class RelicRulesTests
     }
 
     [Test]
-    public void 회전_불가_유물도_드래그_중_회전한다()
+    public void 회전_불가_유물은_드래그_중_회전하지_않고_일반_유물은_회전한다()
     {
         GridModel grid = NewGrid();
-        RelicItemSO relic = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
-        Put(grid, 1, relic, 2, 2);
+        RelicItemSO locked = TestSoFactory.WithRules(TestSoFactory.Relic(wide3), rotationLocked: true);
+        RelicItemSO free = TestSoFactory.Relic(wide3);
+        Put(grid, 1, locked, 2, 2);
+        Put(grid, 2, free, 2, 4);
         LayoutSnapshot snapshot = new(grid.Clone(), SynergyResolver.Resolve(grid),
             new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
-        DragSession session = new(snapshot, 1, new Vector2Int(2, 2));
+        DragSession lockedSession = new(snapshot, 1, new Vector2Int(2, 2));
+        DragSession freeSession = new(snapshot, 2, new Vector2Int(2, 4));
 
-        session.Rotate();
-
-        Assert.AreEqual(1, session.Rotation);
+        Assert.IsFalse(lockedSession.Rotate());
+        Assert.AreEqual(0, lockedSession.Rotation);
+        Assert.IsTrue(freeSession.Rotate());
+        Assert.AreEqual(1, freeSession.Rotation);
     }
 
     //발동 조건

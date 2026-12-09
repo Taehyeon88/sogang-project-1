@@ -39,7 +39,7 @@ F15에서 기획(스테이지 설계 5장 "시작 장비: 1세대 일반 검·�
 
 ### 조작
 - 좌클릭 누른 채 이동 = 집기·드래그, 좌클릭 떼기 = 놓기(유효하면 이동, 아니면 원위치)
-- `R` 또는 드래그 중 우클릭 = 시계 방향 90° 회전, `Esc` = 드래그 취소(F09부터 `Esc` 입력은 `WindowSystem`이 읽어 `Cancel()`을 요청, [03_windows_pause.md](03_windows_pause.md))
+- `R` 또는 드래그 중 우클릭 = 시계 방향 90° 회전(회전 불가 유물은 무시, [05장](05_synergy.md)), `Esc` = 드래그 취소(F09부터 `Esc` 입력은 `WindowSystem`이 읽어 `Cancel()`을 요청, [03_windows_pause.md](03_windows_pause.md))
 - 입력은 `Mouse.current`/`Keyboard.current`를 `DragDropSystem.Update`에서 읽으며, F09부터 **인벤토리 창이 열려 있을 때만**(`SetInputEnabled`) 읽는다. uGUI 이벤트 핸들러를 쓰지 않아 EventSystem은 필요 없다(셀 좌표는 `GridUI.ScreenPointToCell`로 계산).
 
 ### 규칙

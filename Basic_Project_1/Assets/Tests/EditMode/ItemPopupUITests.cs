@@ -157,7 +157,7 @@ public class ItemPopupUITests
             new(PopupLineType.HEAD, "양육", PopupLineStyle.TITLE, "일반", PopupLineType.HEAD),
             new(PopupLineType.INFO, string.Empty, PopupLineStyle.MINI_GRID),
             new(PopupLineType.NEGATIVE, "벽에 닿아야 발동", PopupLineStyle.CONDITION),
-            new(PopupLineType.NEGATIVE, "회전하면 무효", PopupLineStyle.CONDITION)
+            new(PopupLineType.NEGATIVE, "회전 불가", PopupLineStyle.CONDITION)
         }, RarityType.COMMON, null, new PopupMiniGrid(2, 2, cells));
     }
 
@@ -168,7 +168,7 @@ public class ItemPopupUITests
 
         Assert.AreEqual(3, popup.MiniCellCount);
         Assert.AreEqual(2, popup.ConditionStripCount);
-        StringAssert.Contains("회전하면 무효", TextContaining("회전하면 무효").text);
+        StringAssert.Contains("회전 불가", TextContaining("회전 불가").text);
         Assert.IsNotNull(TextContaining("−2"));
     }
 

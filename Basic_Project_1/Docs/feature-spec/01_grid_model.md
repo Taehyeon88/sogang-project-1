@@ -23,7 +23,7 @@
 | 3 | 정확히 아이템 1개와 겹침 | `REPLACE` (겹친 아이템 반환) |
 | 4 | 전부 빈칸 | `VALID` |
 
-- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`. 유물의 조건(회전 불가·맨 아래 줄·벽·고립)은 배치를 막지 않는다([05장](05_synergy.md)). 2026-12-05에 `RULE_BLOCKED` 판정과 선택 인자 `data`를 제거했다.
+- `CanPlace` = `VALID`, `CanReplace` = `REPLACE`. 유물의 조건(맨 아래 줄·벽·고립)은 배치를 막지 않는다. 회전 불가 유물은 회전 입력만 막는다([05장](05_synergy.md)). 2026-12-05에 `RULE_BLOCKED` 판정과 선택 인자 `data`를 제거했다.
 - 대기 슬롯이 가득 찬 경우의 교체 불가는 `InventorySystem`이 판단한다. `GridModel`은 대기 슬롯을 모른다.
 - 드래그 중 원래 자리를 비워 두는 처리는 `Clone()` 후 `Remove`한 복제본으로 판정한다.
 
