@@ -24,6 +24,7 @@ public class TopmostSystem : Singleton<TopmostSystem>
         if (borderlessOnStart && !NativeWindow.SetBorderless()) Debug.LogWarning("[TopmostSystem] 창 테두리 제거 실패");
         if (transparentOnStart && !NativeWindow.SetTransparent()) Debug.LogWarning("[TopmostSystem] 창 배경 투명화 실패");
         Apply(topmostOnStart);
+        if (WindowShapeSystem.Instance != null) WindowShapeSystem.Instance.Reapply();
         if (transparentOnStart) AskOptOutIfNeeded();
     }
 

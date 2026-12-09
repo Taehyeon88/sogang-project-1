@@ -54,6 +54,7 @@ public class ResolutionSystem : Singleton<ResolutionSystem>
         NativeWindow.ResizeWindow(size);
         if (TopmostSystem.Instance != null && TopmostSystem.Instance.IsTopmost) NativeWindow.SetTopmost(true);
         if (WindowDragSystem.Instance != null) WindowDragSystem.Instance.KeepOnScreen();
+        if (WindowShapeSystem.Instance != null) WindowShapeSystem.Instance.Reapply();
         Debug.Log($"[ResolutionSystem] 요청 {size.x}x{size.y} / 화면 {Screen.width}x{Screen.height}");
     }
 

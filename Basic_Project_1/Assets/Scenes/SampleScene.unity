@@ -971,6 +971,65 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25cf406ea1fcc3947826d53e77e4a1ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::SettingsWindowUI
+--- !u!1 &564950552
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 564950553}
+  - component: {fileID: 564950554}
+  m_Layer: 0
+  m_Name: WindowShape
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &564950553
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 564950552}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 917684286}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &564950554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 564950552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d83d1a1baee06734fbea05505c3adc28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::WindowShapeSystem
+  window: {fileID: 733959154}
+  worldCamera: {fileID: 330585545}
+  groundArea: {fileID: 629625602}
+  battleClipArea: {fileID: 1267889970}
+  uiAreas:
+  - {fileID: 1940627700}
+  - {fileID: 770883829}
+  - {fileID: 657325556}
+  - {fileID: 989288405}
+  - {fileID: 1114817404}
+  - {fileID: 1877816052}
+  childAreaContainers:
+  - {fileID: 2087092358}
+  groundMargin: 40
+  uiMargin: 24
 --- !u!1 &569596708
 GameObject:
   m_ObjectHideFlags: 0
@@ -1211,6 +1270,11 @@ MonoBehaviour:
   gold: {fileID: 1828166727}
   window: {fileID: 733959154}
   popup: {fileID: 1345584482}
+--- !u!224 &657325556 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 3127318241034407601, guid: e1706a6a7ba664d49b62bbd8da349eb3, type: 3}
+  m_PrefabInstance: {fileID: 539260689}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &715950594
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1707,6 +1771,7 @@ Transform:
   - {fileID: 651645282}
   - {fileID: 808322563}
   - {fileID: 355635535}
+  - {fileID: 564950553}
   m_Father: {fileID: 29465814}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &948199938
@@ -1740,6 +1805,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1792321438}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!224 &989288405 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4890335372632239636, guid: 76e982af8d2fb0349a57da999cb455d3, type: 3}
+  m_PrefabInstance: {fileID: 6809028060535947035}
+  m_PrefabAsset: {fileID: 0}
 --- !u!224 &1031597801 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4139682755461472013, guid: 023cd6c105f186241ba23e8b2fb623b4, type: 3}
@@ -1971,6 +2041,41 @@ Transform:
   - {fileID: 1074214325}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1267889969
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1267889970}
+  m_Layer: 0
+  m_Name: BattleClipArea
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1267889970
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1267889969}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1583003964}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -3.225}
+  m_SizeDelta: {x: 12.1694, y: 4.35}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1283230086 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5277225783604326781, guid: 4c83a15877048c74a8887c56da164227, type: 3}
@@ -2447,6 +2552,7 @@ Transform:
   - {fileID: 832575519}
   - {fileID: 1617119622}
   - {fileID: 715950595}
+  - {fileID: 1267889970}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1612928388
@@ -3629,6 +3735,10 @@ PrefabInstance:
       propertyPath: toastCreator
       value: 
       objectReference: {fileID: 807971883}
+    - target: {fileID: 298227390184103945, guid: cbcce2a7efe57874fb9145e0d487fb33, type: 3}
+      propertyPath: closedTopMargin
+      value: 600
+      objectReference: {fileID: 0}
     - target: {fileID: 2361275193595474596, guid: cbcce2a7efe57874fb9145e0d487fb33, type: 3}
       propertyPath: m_Name
       value: ToastUI
@@ -4007,6 +4117,10 @@ PrefabInstance:
     - target: {fileID: 7553181713527301483, guid: b0d41f2588bf3e141a8816807791fb94, type: 3}
       propertyPath: m_Name
       value: ItemPopup
+      objectReference: {fileID: 0}
+    - target: {fileID: 7553181713527301483, guid: b0d41f2588bf3e141a8816807791fb94, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

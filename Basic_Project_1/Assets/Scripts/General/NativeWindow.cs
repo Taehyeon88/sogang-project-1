@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 using System.Runtime.InteropServices;
@@ -120,6 +121,21 @@ public static class NativeWindow
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
 
+    [DllImport("user32.dll")]
+    private static extern int SetWindowRgn(IntPtr hWnd, IntPtr region, [MarshalAs(UnmanagedType.Bool)] bool redraw);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+    [DllImport("gdi32.dll")]
+    private static extern int CombineRgn(IntPtr destination, IntPtr source1, IntPtr source2, int mode);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteObject(IntPtr obj);
+
+    private const int RGN_OR = 2;
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmExtendFrameIntoClientArea(IntPtr hWnd, ref MARGINS margins);
 #endif
@@ -170,6 +186,44 @@ public static class NativeWindow
 
         MARGINS margins = new MARGINS { left = -1, right = -1, top = -1, bottom = -1 };
         return DwmExtendFrameIntoClientArea(handle, ref margins) == 0;
+#else
+        return true;
+#endif
+    }
+
+    //창의 유효 영역을 주어진 사각형들의 합으로 자른다(창 왼쪽 위 원점, 아래가 +). 영역 밖은 그려지지도 클릭을 받지도 않아 뒤의 앱이 그대로 동작한다. 창 크기·렌더 해상도는 그대로다
+    public static bool SetWindowRegion(IReadOnlyList<RectInt> rects)
+    {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        IntPtr handle = GetWindowHandle();
+        if (handle == IntPtr.Zero || rects == null || rects.Count == 0) return false;
+
+        IntPtr combined = CreateRectRgn(0, 0, 0, 0);
+        for (int i = 0; i < rects.Count; i++)
+        {
+            IntPtr piece = CreateRectRgn(rects[i].xMin, rects[i].yMin, rects[i].xMax, rects[i].yMax);
+            CombineRgn(combined, combined, piece, RGN_OR);
+            DeleteObject(piece);
+        }
+
+        //성공하면 OS가 영역을 소유하므로 직접 지우지 않는다. 실패했을 때만 정리한다
+        if (SetWindowRgn(handle, combined, true) != 0) return true;
+
+        DeleteObject(combined);
+        return false;
+#else
+        return true;
+#endif
+    }
+
+    //창 영역 자르기를 풀어 창 전체를 쓴다
+    public static bool ClearWindowRegion()
+    {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        IntPtr handle = GetWindowHandle();
+        if (handle == IntPtr.Zero) return false;
+
+        return SetWindowRgn(handle, IntPtr.Zero, true) != 0;
 #else
         return true;
 #endif

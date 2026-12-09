@@ -57,6 +57,7 @@
 | `StartSettingSystem` | 게임 시작 시 `InventorySystem.Initialize` → 시작 배치(`TryPlaceNew`) → `Recalculate` 순으로 요청. 실제 배치 처리는 `InventorySystem` 몫. 실행 순서 -90 | — |
 | `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 다음 스테이지 자동 시작, 마지막 스테이지는 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 스테이지 고정(F19, `IsStageLocked`)이 켜져 있으면 판 클리어 뒤에도 같은 스테이지를 반복한다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
 | `TopmostSystem` | 게임 창 항상 위 상태(`IsTopmost`) 소유. 시작 시 `topmostOnStart`대로 적용하고 `SetTopmost`/`ToggleTopmost` 요청 시 `OnTopmostChanged`(F20) | `NativeWindow`(General, Windows 빌드 전용 Win32) |
+| `WindowShapeSystem` | 인벤토리 닫힘 때 창 영역을 보이는 UI 사각형(전투 바닥·HUD 슬롯·통계·토스트·열린 팝업)으로 자르고 열림 때 풀어 투명 빈 곳이 뒤 앱 클릭을 가로채지 않게 한다. 창 크기·렌더 해상도는 그대로. `WindowSystem.OnInventoryWindowToggled` 구독 | `WindowRegionRule`(Logic), `NativeWindow`(`SetWindowRegion`/`ClearWindowRegion`) |
 | `HudRevealSystem` | HUD 표시 여부(`IsRevealed`) 소유. 인벤토리 열림(`WindowSystem.IsInventoryOpen`)이거나 OS 커서가 닫힘 자리(`closedRevealArea`, ClosedSlot)+여유 안이면 표시, 아니면 지연 뒤 숨김. 변화 시 `OnRevealChanged(bool)`, 인벤토리 열림/닫힘 변화 시 `OnInventoryModeChanged(bool)`(F21, 2026-12-06) | `WindowSystem`(참조), `NativeWindow`(커서 위치), `HudRevealRule`·`HudRevealState`(Logic) |
 | `GoldSystem` | 보유 골드 소유, `Add`·`TrySpend` 시 `OnGoldChanged` | — |
 | `EnhanceSystem` | 강화 창 상태(대상·재료) 소유, 강화(골드·재료 소모 → 판정 → 단계 +1)·판매(확인 → 제거 → 골드) 처리, 개체 강화 단계를 바꾸는 유일한 곳(F17) | `EnhanceCalculator` |
@@ -134,6 +135,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `SettingsWindowUI` | `ResolutionSystem` | `SetHalf` | 해상도 선택(1280×720 / 960×540) 입력 전달 |
 | `ResolutionSystem` | `WindowDragSystem.Instance` | `KeepOnScreen` | 창 크기 변경 뒤 바닥이 화면 아래로 벗어나지 않게 위치 보정 |
 | `ResolutionSystem` | `TopmostSystem.Instance` | `IsTopmost` (읽기) | 창 크기 변경 뒤 항상 위가 켜져 있으면 다시 적용 |
+| `ResolutionSystem`·`TopmostSystem` | `WindowShapeSystem.Instance` | `Reapply` | 창 스타일·크기를 바꾼 뒤 창 영역 자르기를 다시 적용 |
 | `HudRevealSystem` | `WindowSystem` | `IsInventoryOpen` 조회 | 인벤토리가 열려 있으면 HUD 항상 표시 (F21). 참조는 `[SerializeField]` |
 | `InventorySystem`, `DragDropSystem` | Logic (`LayoutCalculator` 등) | 계산 함수 호출 | Logic은 아래 계층 |
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |

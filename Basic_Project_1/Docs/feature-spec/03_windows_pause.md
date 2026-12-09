@@ -20,6 +20,13 @@
 - 숨은 동안에도 `I` 키로 인벤토리를 열 수 있다(열면 HUD가 나타난다).
 - Windows 빌드는 `NativeWindow.TryGetCursorPosition`으로 OS 커서를 읽어 창에 포커스가 없어도 동작하고, 커서가 창을 벗어나면 숨긴다. 에디터·다른 플랫폼은 Input System 마우스를 쓴다.
 - 토스트와 통계 오버레이는 숨기지 않는다.
+
+## 창 영역 자르기 (2026-12-09)
+- 문제: 창은 항상 전체 크기라 인벤토리가 닫혀도 투명한 빈 곳이 OS 창으로 남아 뒤의 파일·앱 클릭을 막았다.
+- 규칙: 인벤토리 **열림 = 창 전체**, **닫힘 = 보이는 UI 사각형의 합**만 창 영역으로 남긴다(`SetWindowRgn`). 창 크기·렌더 해상도·카메라·캔버스 스케일은 바꾸지 않는다. 영역 밖은 그려지지도 클릭을 받지도 않는다.
+- 남기는 영역: 전투 영역(씬에 직접 둔 월드 공간 RectTransform `battleClipArea`가 있으면 그 범위 그대로, 없으면 전투 바닥 + 여유 `groundMargin`), HUD `ClosedSlot`(+`uiMargin`, HUD 자동 숨김의 revealMargin보다 크게), 통계 오버레이, 토스트(켜진 자식 각각), 켜진 설정 창·확인 팝업·아이템 팝업. 켜진(`activeInHierarchy`) 것만 포함하고, 매 프레임 사각형을 구해 **바뀔 때만** 다시 적용한다. 남길 게 하나도 없으면 창 전체를 쓴다.
+- 해상도 전환·창 스타일 재적용 뒤에는 `Reapply()`로 다시 적용한다. 계산은 `Logic/WindowRegionRule`, 흐름은 `WindowShapeSystem`, Win32는 `NativeWindow`(Windows 빌드 전용, 에디터 no-op).
+- (결정 필요) 영역은 직사각형 합이라 바닥이 비사각형이면 모서리 바깥이 클릭을 가로챈다. DWM 투명 + flip model 끔 조합에서의 그리기 문제 여부는 빌드에서 확인 필요(문제 시 대안: 픽셀 단위 클릭 통과).
 - 계산은 `Logic/HudRevealRule.IsInArea`(영역 판정)·`HudRevealState`(지연 타이머), 흐름은 `HudRevealSystem`(이벤트 `OnRevealChanged(bool)`·`OnInventoryModeChanged(bool)`, 모드 이벤트가 먼저)이 맡는다.
 
 ## 구성
