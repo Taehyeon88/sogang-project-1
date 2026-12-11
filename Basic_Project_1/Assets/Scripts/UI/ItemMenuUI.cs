@@ -51,9 +51,12 @@ public class ItemMenuUI : MonoBehaviour
         gameObject.SetActive(false);
     }
 
+    //루트 또는 버튼 위면 메뉴 안이다(루트 크기가 버튼보다 작게 어긋나도 버튼 클릭이 "메뉴 밖"으로 닫히지 않게)
     public bool ContainsScreenPoint(Vector2 screenPoint)
     {
-        return UiBuilder.Contains(this, screenPoint);
+        return UiBuilder.Contains(this, screenPoint)
+            || UiBuilder.Contains(enhanceButton, screenPoint)
+            || UiBuilder.Contains(sellButton, screenPoint);
     }
 
     //Privates

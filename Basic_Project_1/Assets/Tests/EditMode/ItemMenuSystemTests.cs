@@ -137,6 +137,21 @@ public class ItemMenuSystemTests
     }
 
     [Test]
+    public void 메뉴_루트보다_바깥이어도_버튼_위는_메뉴_안으로_판정한다()
+    {
+        ItemInstance item = Give(bow, gen1);
+        menu.Open(HoverTarget.GridItem(item.Id, rect), Vector2.zero);
+        //씬이 루트 크기를 버튼보다 작게 덮어쓴 경우
+        ((RectTransform)menuUI.transform).sizeDelta = new Vector2(10f, 10f);
+        RectTransform sell = (RectTransform)menuUI.transform.Find("SellButton");
+        Vector3[] corners = new Vector3[4];
+        sell.GetWorldCorners(corners);
+
+        Assert.IsTrue(menuUI.ContainsScreenPoint((corners[0] + corners[2]) * 0.5f));
+        Assert.IsFalse(menuUI.ContainsScreenPoint(new Vector2(-5000f, -5000f)));
+    }
+
+    [Test]
     public void 유물과_최대_강화_무기는_강화가_회색이고_판매는_활성이다()
     {
         ItemInstance relicItem = Give(relic);
