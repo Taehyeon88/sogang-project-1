@@ -1,3 +1,4 @@
+using Spine.Unity;
 using UnityEngine;
 
 //직업 데이터. 무기에서 생성되는 유닛의 기본 스탯(세대가 있는 무기는 공격력을 세대 곡선으로 대체)과 표시(색·스프라이트)를 정의한다.
@@ -10,6 +11,8 @@ public class UnitClassSO : ScriptableObject
     [field: SerializeField, Tooltip("유닛 몸체 스프라이트. 비우면 프리팹 기본 스프라이트를 쓴다")] public Sprite Sprite { get; private set; }
     [field: SerializeField, Tooltip("이동 중 반복 재생하는 프레임. 비우면 Sprite를 그대로 쓴다")] public Sprite[] WalkFrames { get; private set; }
     [field: SerializeField, Tooltip("공격할 때 한 번 재생하는 프레임. 비우면 Sprite를 그대로 쓴다")] public Sprite[] AttackFrames { get; private set; }
+    [field: SerializeField, Tooltip("Spine 스켈레톤. 지정하면 Sprite·WalkFrames·AttackFrames 대신 Spine 애니메이션(idle·walk·attack)으로 그린다. 비우면 스프라이트 방식")] public SkeletonDataAsset Skeleton { get; private set; }
+    [field: SerializeField, Tooltip("Spine 스켈레톤 크기 배율(SkeletonData 임포트 배율 0.01 적용 뒤의 크기에 곱함, 1 = 높이 240 → 2.4). Skeleton을 지정했을 때만 쓴다. 0.8 = 높이 1.92")] public float SkeletonScale { get; private set; } = 0.8f;
 
     [Header("스탯")]
     [field: SerializeField, Tooltip("기본 공격력. 세대가 있는 무기는 세대 공격력 곡선 값으로 대체된다")] public float Attack { get; private set; }

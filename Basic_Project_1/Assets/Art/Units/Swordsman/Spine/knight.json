@@ -1,0 +1,1060 @@
+{
+ "skeleton": {
+  "hash": "edbfe907d877e908bb5d",
+  "spine": "4.3.13",
+  "x": -70,
+  "y": 0,
+  "width": 140,
+  "height": 240
+ },
+ "bones": [
+  {
+   "name": "root"
+  },
+  {
+   "name": "hip",
+   "parent": "root",
+   "x": -6,
+   "y": 81,
+   "length": 10,
+   "rotation": 0
+  },
+  {
+   "name": "torso",
+   "parent": "hip",
+   "x": 0,
+   "y": 0,
+   "length": 40,
+   "rotation": 0
+  },
+  {
+   "name": "head",
+   "parent": "torso",
+   "x": 0,
+   "y": 42,
+   "length": 50,
+   "rotation": 0
+  },
+  {
+   "name": "front-arm",
+   "parent": "torso",
+   "x": -14,
+   "y": 40,
+   "length": 55,
+   "rotation": 0
+  },
+  {
+   "name": "back-arm",
+   "parent": "torso",
+   "x": 9,
+   "y": 40,
+   "length": 45,
+   "rotation": 0
+  },
+  {
+   "name": "sword",
+   "parent": "front-arm",
+   "x": -26,
+   "y": -50,
+   "length": 60,
+   "rotation": 0
+  },
+  {
+   "name": "front-leg",
+   "parent": "hip",
+   "x": -2,
+   "y": 2,
+   "length": 80,
+   "rotation": 0
+  },
+  {
+   "name": "back-leg",
+   "parent": "hip",
+   "x": 2,
+   "y": 0,
+   "length": 80,
+   "rotation": 0
+  }
+ ],
+ "slots": [
+  {
+   "name": "backLeg",
+   "bone": "back-leg",
+   "attachment": "backLeg"
+  },
+  {
+   "name": "torso",
+   "bone": "torso",
+   "attachment": "torso"
+  },
+  {
+   "name": "backHand",
+   "bone": "back-arm",
+   "attachment": "backHand"
+  },
+  {
+   "name": "frontLeg",
+   "bone": "front-leg",
+   "attachment": "frontLeg"
+  },
+  {
+   "name": "sword",
+   "bone": "sword",
+   "attachment": "sword"
+  },
+  {
+   "name": "frontHand",
+   "bone": "front-arm",
+   "attachment": "frontHand"
+  },
+  {
+   "name": "head",
+   "bone": "head",
+   "attachment": "head"
+  }
+ ],
+ "skins": [
+  {
+   "name": "default",
+   "attachments": {
+    "backLeg": {
+     "backLeg": {
+      "x": 23.0,
+      "y": -36.0,
+      "width": 66,
+      "height": 92
+     }
+    },
+    "torso": {
+     "torso": {
+      "x": -0.5,
+      "y": 21.0,
+      "width": 37,
+      "height": 54
+     }
+    },
+    "backHand": {
+     "backHand": {
+      "x": 19.0,
+      "y": -26.5,
+      "width": 52,
+      "height": 67
+     }
+    },
+    "frontLeg": {
+     "frontLeg": {
+      "x": -12.5,
+      "y": -38.5,
+      "width": 47,
+      "height": 91
+     }
+    },
+    "sword": {
+     "sword": {
+      "x": 46.5,
+      "y": 10.5,
+      "width": 131,
+      "height": 53
+     }
+    },
+    "frontHand": {
+     "frontHand": {
+      "x": -16.5,
+      "y": -33.0,
+      "width": 45,
+      "height": 82
+     }
+    },
+    "head": {
+     "head": {
+      "x": 3.5,
+      "y": 41.0,
+      "width": 87,
+      "height": 114
+     }
+    }
+   }
+  }
+ ],
+ "animations": {
+  "idle": {
+   "bones": {
+    "torso": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0,
+       "curve": [
+        0.2,
+        0,
+        0.6,
+        0,
+        0.2,
+        0.0,
+        0.6,
+        -1.5
+       ]
+      },
+      {
+       "time": 0.8,
+       "x": 0,
+       "y": -1.5,
+       "curve": [
+        1.0,
+        0,
+        1.4,
+        0,
+        1.0,
+        -1.5,
+        1.4,
+        0.0
+       ]
+      },
+      {
+       "time": 1.6,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.2,
+        0.0,
+        0.6,
+        -1.2
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": -1.2,
+       "curve": [
+        1.0,
+        -1.2,
+        1.4,
+        0.0
+       ]
+      },
+      {
+       "time": 1.6,
+       "value": 0
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.225,
+        0.0,
+        0.675,
+        2.0
+       ]
+      },
+      {
+       "time": 0.9,
+       "value": 2.0,
+       "curve": [
+        1.075,
+        2.0,
+        1.425,
+        0.0
+       ]
+      },
+      {
+       "time": 1.6,
+       "value": 0
+      }
+     ]
+    },
+    "front-arm": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.2125,
+        0.0,
+        0.6375,
+        3.5
+       ]
+      },
+      {
+       "time": 0.85,
+       "value": 3.5,
+       "curve": [
+        1.0375,
+        3.5,
+        1.4125,
+        0.0
+       ]
+      },
+      {
+       "time": 1.6,
+       "value": 0
+      }
+     ]
+    },
+    "sword": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.2375,
+        0,
+        0.7125,
+        -4
+       ]
+      },
+      {
+       "time": 0.95,
+       "value": -4,
+       "curve": [
+        1.1125,
+        -4,
+        1.4375,
+        0
+       ]
+      },
+      {
+       "time": 1.6,
+       "value": 0
+      }
+     ]
+    },
+    "back-arm": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.2125,
+        0,
+        0.6375,
+        -4
+       ]
+      },
+      {
+       "time": 0.85,
+       "value": -4,
+       "curve": [
+        1.0375,
+        -4,
+        1.4125,
+        0
+       ]
+      },
+      {
+       "time": 1.6,
+       "value": 0
+      }
+     ]
+    }
+   }
+  },
+  "walk": {
+   "bones": {
+    "hip": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0,
+       "curve": [
+        0.05,
+        0,
+        0.15,
+        0,
+        0.05,
+        0.0,
+        0.15,
+        2.5
+       ]
+      },
+      {
+       "time": 0.2,
+       "x": 0,
+       "y": 2.5,
+       "curve": [
+        0.25,
+        0,
+        0.35,
+        0,
+        0.25,
+        2.5,
+        0.35,
+        0.0
+       ]
+      },
+      {
+       "time": 0.4,
+       "x": 0,
+       "y": 0,
+       "curve": [
+        0.45,
+        0,
+        0.55,
+        0,
+        0.45,
+        0.0,
+        0.55,
+        2.5
+       ]
+      },
+      {
+       "time": 0.6000000000000001,
+       "x": 0,
+       "y": 2.5,
+       "curve": [
+        0.65,
+        0,
+        0.75,
+        0,
+        0.65,
+        2.5,
+        0.75,
+        0.0
+       ]
+      },
+      {
+       "time": 0.8,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": -3,
+       "curve": [
+        0.05,
+        -3.0,
+        0.15,
+        -4.5
+       ]
+      },
+      {
+       "time": 0.2,
+       "value": -4.5,
+       "curve": [
+        0.25,
+        -4.5,
+        0.35,
+        -3.0
+       ]
+      },
+      {
+       "time": 0.4,
+       "value": -3,
+       "curve": [
+        0.45,
+        -3.0,
+        0.55,
+        -4.5
+       ]
+      },
+      {
+       "time": 0.6000000000000001,
+       "value": -4.5,
+       "curve": [
+        0.65,
+        -4.5,
+        0.75,
+        -3.0
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": -3
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 1,
+       "curve": [
+        0.05,
+        1.0,
+        0.15,
+        2.5
+       ]
+      },
+      {
+       "time": 0.2,
+       "value": 2.5,
+       "curve": [
+        0.25,
+        2.5,
+        0.35,
+        1.0
+       ]
+      },
+      {
+       "time": 0.4,
+       "value": 1,
+       "curve": [
+        0.45,
+        1.0,
+        0.55,
+        2.5
+       ]
+      },
+      {
+       "time": 0.6000000000000001,
+       "value": 2.5,
+       "curve": [
+        0.65,
+        2.5,
+        0.75,
+        1.0
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": 1
+      }
+     ]
+    },
+    "front-leg": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 32,
+       "curve": [
+        0.1,
+        32,
+        0.3,
+        -8
+       ]
+      },
+      {
+       "time": 0.4,
+       "value": -8,
+       "curve": [
+        0.5,
+        -8,
+        0.7,
+        32
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": 32
+      }
+     ]
+    },
+    "back-leg": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": -42,
+       "curve": [
+        0.1,
+        -42,
+        0.3,
+        2
+       ]
+      },
+      {
+       "time": 0.4,
+       "value": 2,
+       "curve": [
+        0.5,
+        2,
+        0.7,
+        -42
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": -42
+      }
+     ]
+    },
+    "back-arm": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 14,
+       "curve": [
+        0.1,
+        14,
+        0.3,
+        -14
+       ]
+      },
+      {
+       "time": 0.4,
+       "value": -14,
+       "curve": [
+        0.5,
+        -14,
+        0.7,
+        14
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": 14
+      }
+     ]
+    },
+    "front-arm": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": -6,
+       "curve": [
+        0.1,
+        -6,
+        0.3,
+        6
+       ]
+      },
+      {
+       "time": 0.4,
+       "value": 6,
+       "curve": [
+        0.5,
+        6,
+        0.7,
+        -6
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": -6
+      }
+     ]
+    },
+    "sword": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 3,
+       "curve": [
+        0.1,
+        3,
+        0.3,
+        -3
+       ]
+      },
+      {
+       "time": 0.4,
+       "value": -3,
+       "curve": [
+        0.5,
+        -3,
+        0.7,
+        3
+       ]
+      },
+      {
+       "time": 0.8,
+       "value": 3
+      }
+     ]
+    }
+   }
+  },
+  "attack": {
+   "bones": {
+    "front-arm": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        -95
+       ]
+      },
+      {
+       "time": 0.18,
+       "value": -95,
+       "curve": [
+        0.228,
+        -95,
+        0.204,
+        -285
+       ]
+      },
+      {
+       "time": 0.3,
+       "value": -285,
+       "curve": [
+        0.3,
+        -285,
+        0.3696,
+        -300
+       ]
+      },
+      {
+       "time": 0.42,
+       "value": -300,
+       "curve": [
+        0.49,
+        -300,
+        0.63,
+        -360
+       ]
+      },
+      {
+       "time": 0.7,
+       "value": -360
+      }
+     ]
+    },
+    "sword": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        195
+       ]
+      },
+      {
+       "time": 0.18,
+       "value": 195,
+       "curve": [
+        0.228,
+        195,
+        0.204,
+        240
+       ]
+      },
+      {
+       "time": 0.3,
+       "value": 240,
+       "curve": [
+        0.3,
+        240,
+        0.3696,
+        250
+       ]
+      },
+      {
+       "time": 0.42,
+       "value": 250,
+       "curve": [
+        0.49,
+        250,
+        0.63,
+        360
+       ]
+      },
+      {
+       "time": 0.7,
+       "value": 360
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        9
+       ]
+      },
+      {
+       "time": 0.18,
+       "value": 9,
+       "curve": [
+        0.228,
+        9,
+        0.204,
+        -12
+       ]
+      },
+      {
+       "time": 0.3,
+       "value": -12,
+       "curve": [
+        0.3,
+        -12,
+        0.3696,
+        -10
+       ]
+      },
+      {
+       "time": 0.42,
+       "value": -10,
+       "curve": [
+        0.49,
+        -10,
+        0.63,
+        0
+       ]
+      },
+      {
+       "time": 0.7,
+       "value": 0
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        -4
+       ]
+      },
+      {
+       "time": 0.18,
+       "value": -4,
+       "curve": [
+        0.228,
+        -4,
+        0.204,
+        6
+       ]
+      },
+      {
+       "time": 0.3,
+       "value": 6,
+       "curve": [
+        0.4,
+        6,
+        0.6,
+        0
+       ]
+      },
+      {
+       "time": 0.7,
+       "value": 0
+      }
+     ]
+    },
+    "hip": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        -4,
+        0.0,
+        0,
+        0.1044,
+        -1
+       ]
+      },
+      {
+       "time": 0.18,
+       "x": -4,
+       "y": -1,
+       "curve": [
+        0.228,
+        -4,
+        0.204,
+        7,
+        0.228,
+        -1,
+        0.204,
+        -3
+       ]
+      },
+      {
+       "time": 0.3,
+       "x": 7,
+       "y": -3,
+       "curve": [
+        0.3,
+        7,
+        0.3696,
+        7,
+        0.3,
+        -3,
+        0.3696,
+        -3
+       ]
+      },
+      {
+       "time": 0.42,
+       "x": 7,
+       "y": -3,
+       "curve": [
+        0.49,
+        7,
+        0.63,
+        0,
+        0.49,
+        -3,
+        0.63,
+        0
+       ]
+      },
+      {
+       "time": 0.7,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    },
+    "back-arm": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        25
+       ]
+      },
+      {
+       "time": 0.18,
+       "value": 25,
+       "curve": [
+        0.228,
+        25,
+        0.204,
+        -30
+       ]
+      },
+      {
+       "time": 0.3,
+       "value": -30,
+       "curve": [
+        0.4,
+        -30,
+        0.6,
+        0
+       ]
+      },
+      {
+       "time": 0.7,
+       "value": 0
+      }
+     ]
+    },
+    "front-leg": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        -4
+       ]
+      },
+      {
+       "time": 0.18,
+       "value": -4,
+       "curve": [
+        0.228,
+        -4,
+        0.204,
+        14
+       ]
+      },
+      {
+       "time": 0.3,
+       "value": 14,
+       "curve": [
+        0.33,
+        14,
+        0.39,
+        14
+       ]
+      },
+      {
+       "time": 0.42,
+       "value": 14,
+       "curve": [
+        0.49,
+        14,
+        0.63,
+        0
+       ]
+      },
+      {
+       "time": 0.7,
+       "value": 0
+      }
+     ]
+    },
+    "back-leg": {
+     "rotate": [
+      {
+       "time": 0,
+       "value": 0,
+       "curve": [
+        0.0,
+        0,
+        0.1044,
+        4
+       ]
+      },
+      {
+       "time": 0.18,
+       "value": 4,
+       "curve": [
+        0.228,
+        4,
+        0.204,
+        -10
+       ]
+      },
+      {
+       "time": 0.3,
+       "value": -10,
+       "curve": [
+        0.33,
+        -10,
+        0.39,
+        -10
+       ]
+      },
+      {
+       "time": 0.42,
+       "value": -10,
+       "curve": [
+        0.49,
+        -10,
+        0.63,
+        0
+       ]
+      },
+      {
+       "time": 0.7,
+       "value": 0
+      }
+     ]
+    }
+   }
+  }
+ }
+}

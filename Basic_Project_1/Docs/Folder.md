@@ -23,7 +23,7 @@ Assets/
 │  └─ UI/            # Canvas 아래 창 프리팹(이름 = 컴포넌트명 ~UI) — BattleWindowUI, InventoryWindowUI, SquadPanelUI, TrayPanelUI, ItemPopupUI, ItemMenuUI, EnhanceWindowUI, ConfirmPopupUI, SettingsWindowUI, ToastUI, StageHudUI, StatsOverlayUI. (2026-12-06: `BattleWindowUI` 프리팹은 더 이상 씬에 따로 두지 않는다 — 인벤토리 버튼·창고 배지는 `StageHudUI`로 옮겼고, 컴포넌트는 `StageHudUI` 프리팹 루트에 있다)
 │     └─ Elements/   # 창이 여러 개 만들어 쓰는 반복 요소 — TraySlotUI, SquadRowUI, ToastMessageUI(ToastCreator가 풀링)
 ├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체 (PPU 100, 피벗 하단 중앙)
-│  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조
+│  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조. Swordsman/Spine/ = 검사 Spine 에셋(knight.json·atlas.txt·png + 자동 생성 SkeletonData·Atlas·Material) — UnitClassSO.Skeleton이 참조
 │  ├─ Enemies/       # 적별 몸체 스프라이트 — EnemyDataSO.Sprite가 참조 (크기·색은 이미지가 담당)
 │  ├─ Relics/        # 유물타일.png(아트 원본 시트) → 모양별 석판 스프라이트 RelicShape_{가로}x{세로}_{줄별 칸 유무}.png(Tools/유물 석판 굽기로 생성·덮어쓰기, 인벤토리 1칸 = 96px = 48px 쿼터 2×2, 유물별 아이콘의 바탕)
 │  │  ├─ Icons/      # 유물별 아이콘 Relic~.png = 모양 석판 + RelicItemSO.Runes 합성(Tools/유물 석판 굽기로 생성, RelicItemSO.Icon이 참조)

@@ -189,6 +189,22 @@ public class UnitAnimationTests
     }
 
     [Test]
+    public void Spine_공격_연출_시간은_애니메이션_길이와_공격_간격_중_짧은_쪽이다()
+    {
+        Assert.AreEqual(0.7f, UnitView.GetSpineAttackSeconds(0.7f, 1f, 0.9f), 0.0001f);
+        Assert.AreEqual(0.45f, UnitView.GetSpineAttackSeconds(0.7f, 2f, 0.9f), 0.0001f);
+        Assert.AreEqual(0.7f, UnitView.GetSpineAttackSeconds(0.7f, 0f, 0.9f), 0.0001f);
+    }
+
+    [Test]
+    public void 좌우_방향은_이동_방향을_따르고_멈추면_직전_방향을_유지한다()
+    {
+        Assert.AreEqual(-1f, UnitView.GetFacing(-0.5f, 1f));
+        Assert.AreEqual(1f, UnitView.GetFacing(0.5f, -1f));
+        Assert.AreEqual(-1f, UnitView.GetFacing(0f, -1f));
+    }
+
+    [Test]
     public void ResetForReuse는_애니메이션_상태를_지운다()
     {
         Sprite[] attack = MakeSprites(2);

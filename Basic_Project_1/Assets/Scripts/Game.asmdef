@@ -2,7 +2,9 @@
     "name": "Game",
     "rootNamespace": "",
     "references": [
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "spine-csharp",
+        "spine-unity"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

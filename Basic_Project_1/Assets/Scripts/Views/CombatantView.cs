@@ -16,7 +16,7 @@ public abstract class CombatantView : MonoBehaviour
 
     protected SpriteRenderer Body => body;
     //몸체가 실제로 그려지는 크기(스프라이트 크기 × 스케일)
-    protected Vector2 BodySize => body != null && body.sprite != null
+    protected virtual Vector2 BodySize => body != null && body.sprite != null
         ? Vector2.Scale(body.sprite.bounds.size, body.transform.localScale)
         : Vector2.zero;
 

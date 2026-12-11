@@ -1,7 +1,8 @@
 using System.Collections;
+using Spine.Unity;
 using UnityEngine;
 
-//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 캐릭터 모양을 따라 외곽선이 그려지며(외곽선 셰이더), 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서, 발광·후광·호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
+//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 직업에 Spine 스켈레톤이 지정돼 있으면 몸체 스프라이트 대신 자식 SkeletonAnimation이 idle·walk·attack을 재생하고 이동 방향으로 좌우를 뒤집는다(이때 호버 외곽선은 그리지 않는다). 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 캐릭터 모양을 따라 외곽선이 그려지며(외곽선 셰이더), 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서, 발광·후광·호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
 public class UnitView : CombatantView
 {
     public int SourceWeaponId { get; private set; } = -1;
@@ -12,6 +13,9 @@ public class UnitView : CombatantView
     public bool IsAttackBuffed { get; private set; }
     public bool UsesProjectile { get; private set; }
     public int AttackPlayCount { get; private set; }
+
+    //Spine이면 스켈레톤 크기, 아니면 스프라이트 크기
+    protected override Vector2 BodySize => spineActive ? spineSize : base.BodySize;
 
     //몸체 그림 중 실제 캐릭터가 차지하는 크기(월드 단위)
     private Vector2 HitSize => new(BodySize.x * hitWidthRatio, BodySize.y * hitHeightRatio);
@@ -30,6 +34,12 @@ public class UnitView : CombatantView
     [SerializeField, Tooltip("몸체 그림 폭 대비 실제 캐릭터 폭 비율. 발광·후광·호버 판정에 쓴다")] private float hitWidthRatio = 0.4f;
     [SerializeField, Tooltip("몸체 그림 높이 대비 실제 캐릭터 높이 비율(발밑부터). 발광·후광·호버 판정에 쓴다")] private float hitHeightRatio = 0.8f;
 
+    [Header("Spine")]
+    [SerializeField, Tooltip("Spine 스켈레톤을 그리는 자식(SkeletonAnimation). 직업에 Skeleton이 있을 때만 켜진다")] private SkeletonAnimation spine;
+    [SerializeField, Tooltip("정지 중 반복 재생하는 Spine 애니메이션 이름")] private string idleAnimation = "idle";
+    [SerializeField, Tooltip("이동 중 반복 재생하는 Spine 애니메이션 이름")] private string walkAnimation = "walk";
+    [SerializeField, Tooltip("공격할 때 한 번 재생하는 Spine 애니메이션 이름")] private string attackAnimation = "attack";
+
     [Header("연출 색")]
     [SerializeField] private Color glowColor = new Color(1f, 0.9f, 0.3f, 0.85f);
     [SerializeField] private Color buffColor = new Color(0.4f, 1f, 0.5f, 0.8f);
@@ -46,6 +56,11 @@ public class UnitView : CombatantView
     private float attackElapsed;
     private float walkElapsed;
     private float lastX;
+    private bool spineActive;
+    private Vector2 spineSize;
+    private float spineFacing = 1f;
+    private float spineAttackSeconds;
+    private string spineLoop;
 
     private const float moveEpsilon = 0.0001f;
 
@@ -53,8 +68,9 @@ public class UnitView : CombatantView
     {
         SourceWeaponId = sourceWeaponId;
         UnitClass = unitClass;
+        SetupSpine(unitClass);
         Build(actor, unitClass.ClassName, unitClass.Sprite, groundY);
-        FitHighlight();
+        if (!spineActive) FitHighlight();
 
         idleSprite = BodySprite;
         attacking = false;
@@ -75,12 +91,40 @@ public class UnitView : CombatantView
         AttackPlayCount++;
         attacking = true;
         attackElapsed = 0f;
+
+        if (!spineActive || Actor == null) return;
+
+        Spine.TrackEntry entry = spine.AnimationState.SetAnimation(0, attackAnimation, false);
+        float length = entry.Animation.Duration;
+        spineAttackSeconds = GetSpineAttackSeconds(length, Actor.AttackSpeed, attackIntervalRatio);
+        entry.TimeScale = length / spineAttackSeconds;
+        spineLoop = null;
+    }
+
+    //Spine 공격 연출 시간: 애니메이션 원래 길이, 단 공격 간격(비율 ÷ 공격 속도)을 넘지 않는다
+    public static float GetSpineAttackSeconds(float animationLength, float attackSpeed, float intervalRatio)
+    {
+        if (attackSpeed <= 0f) return animationLength;
+        return Mathf.Min(animationLength, intervalRatio / attackSpeed);
+    }
+
+    //좌우 방향: 움직였으면 이동 방향(+1 오른쪽/−1 왼쪽), 거의 안 움직였으면 직전 방향 유지
+    public static float GetFacing(float deltaX, float currentFacing)
+    {
+        if (Mathf.Abs(deltaX) <= moveEpsilon) return currentFacing;
+        return deltaX > 0f ? 1f : -1f;
     }
 
     //공격 중이면 공격 프레임, 이동 중이면 걷기 프레임 반복, 아니면 기본 스프라이트를 몸체에 넣는다
     public void TickAnimation(float dt)
     {
         if (Actor == null || Body == null) return;
+
+        if (spineActive)
+        {
+            TickSpine(dt);
+            return;
+        }
 
         Sprite[] attackFrames = UnitClass != null ? UnitClass.AttackFrames : null;
         Sprite[] walkFrames = UnitClass != null ? UnitClass.WalkFrames : null;
@@ -140,7 +184,7 @@ public class UnitView : CombatantView
     //호버 강조: 몸체 뒤의 노란 외곽 사각형을 켜고 끈다
     public void SetHighlighted(bool highlighted)
     {
-        if (highlight != null) highlight.gameObject.SetActive(highlighted);
+        if (highlight != null) highlight.gameObject.SetActive(highlighted && !spineActive);
     }
 
     //풀 반납 시 발광·후광·강조를 끄고 원본 무기·버프 기록을 지운다
@@ -164,6 +208,11 @@ public class UnitView : CombatantView
         attackElapsed = 0f;
         walkElapsed = 0f;
         idleSprite = null;
+        spineActive = false;
+        spineFacing = 1f;
+        spineLoop = null;
+        if (spine != null) spine.gameObject.SetActive(false);
+        if (Body != null) Body.enabled = true;
     }
 
     //시너지로 공격력이 기본보다 오른 유닛인지(이 유닛이 낸 피해 숫자의 색을 바꾼다)
@@ -201,9 +250,56 @@ public class UnitView : CombatantView
     //몸 판정 영역의 월드 경계: 몸체 가운데 x, 발밑(피벗이 아래 가운데)부터 판정 높이까지
     private Bounds GetHitBounds()
     {
-        Bounds body = Body.bounds;
+        Bounds body = spineActive
+            ? new Bounds(transform.position + Vector3.up * (spineSize.y * 0.5f), new Vector3(spineSize.x, spineSize.y, 0.1f))
+            : Body.bounds;
         Vector2 size = HitSize;
         return new Bounds(new Vector3(body.center.x, body.min.y + size.y * 0.5f, body.center.z), new Vector3(size.x, size.y, body.size.z));
+    }
+
+    //직업에 스켈레톤이 있으면 Spine을 켜고 몸체 스프라이트를 끈다(없으면 반대). 몸 크기는 스켈레톤 크기 × 배율
+    private void SetupSpine(UnitClassSO unitClass)
+    {
+        spineActive = spine != null && unitClass.Skeleton != null;
+        if (spine != null) spine.gameObject.SetActive(spineActive);
+        if (Body != null) Body.enabled = !spineActive;
+        spineFacing = 1f;
+        spineLoop = null;
+        if (!spineActive) return;
+
+        spine.skeletonDataAsset = unitClass.Skeleton;
+        spine.transform.localScale = Vector3.one * unitClass.SkeletonScale;
+        spine.Initialize(true);
+        spine.Skeleton.ScaleX = spineFacing;
+        Spine.SkeletonData data = spine.Skeleton.Data;
+        spineSize = new Vector2(data.Width, data.Height) * unitClass.Skeleton.scale * unitClass.SkeletonScale;
+        SetSpineLoop(idleAnimation);
+    }
+
+    //공격 중이 아니면 이동 여부에 따라 walk/idle을 반복하고, 이동 방향으로 좌우를 뒤집는다
+    private void TickSpine(float dt)
+    {
+        float deltaX = Actor.X - lastX;
+        lastX = Actor.X;
+        spineFacing = GetFacing(deltaX, spineFacing);
+        spine.Skeleton.ScaleX = spineFacing;
+
+        if (attacking)
+        {
+            attackElapsed += dt;
+            if (attackElapsed < spineAttackSeconds) return;
+            attacking = false;
+        }
+
+        SetSpineLoop(Mathf.Abs(deltaX) > moveEpsilon ? walkAnimation : idleAnimation);
+    }
+
+    private void SetSpineLoop(string animationName)
+    {
+        if (spineLoop == animationName) return;
+
+        spineLoop = animationName;
+        spine.AnimationState.SetAnimation(0, animationName, true);
     }
 
     //공격 연출 시간: 공격 간격을 넘지 않게 제한한다
