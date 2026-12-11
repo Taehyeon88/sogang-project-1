@@ -1,4 +1,4 @@
-//강화·판매 문구 생성기. 강화 창 재료 경고, 판매 확인 문구와 결과 토스트 문구를 만든다.
+//강화·판매 문구 생성기. 강화 창 재료 경고, 판매·분해 확인 문구와 결과 토스트 문구를 만든다.
 public static class EnhanceMessages
 {
     //Publics
@@ -14,6 +14,12 @@ public static class EnhanceMessages
         return $"{name}{ToastMessages.ObjectParticle(name)} {price}G에 팔까요?";
     }
 
+    public static string DismantleConfirm(ItemInstance item, int amount)
+    {
+        string name = ItemVisuals.GetLabel(item);
+        return $"{name}{ToastMessages.ObjectParticle(name)} 분해해 조각 {amount}개를 얻을까요?";
+    }
+
     public static string Enhanced(ItemInstance item, bool success)
     {
         string name = item != null && item.Data != null ? item.Data.DisplayName : "?";
@@ -23,5 +29,10 @@ public static class EnhanceMessages
     public static string Sold(int price)
     {
         return $"판매 +{price}G";
+    }
+
+    public static string Dismantled(int amount)
+    {
+        return $"분해 +{amount}조각";
     }
 }

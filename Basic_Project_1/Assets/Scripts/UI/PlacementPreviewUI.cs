@@ -98,11 +98,20 @@ public class PlacementPreviewUI : MonoBehaviour
         Color ghostColor = valid ? (useIcon ? Color.white : GetTint(preview.Original)) : invalidColor;
         ghostColor.a = ghostAlpha;
         HashSet<Vector2Int> chunkCells = new();
+        List<Vector2Int> lockedCells = new();
         foreach (Vector2Int cell in preview.CandidateCells)
         {
             if (!useIcon) ghosts.Add((cell, ghostColor));
+
+            //잠긴 칸은 청크 대신 칸 자체를 배치 불가 색으로 바꿔 원인 칸이 보이게 한다
+            if (gridUI.IsLockedCell(cell))
+            {
+                lockedCells.Add(cell);
+                continue;
+            }
             if (gridUI.IsInside(cell) && chunkCells.Add(cell)) chunks.Add((cell, zoneColor));
         }
+        gridUI.SetLockedReject(lockedCells);
 
         //교체하면 밀려날 아이템은 주황 외곽선으로 표시한다
         bool showOutline = valid && preview.IsReplace && preview.Displaced != null;
@@ -124,6 +133,7 @@ public class PlacementPreviewUI : MonoBehaviour
         SetPoolActive(outlineImages);
         if (ghostIcon != null) ghostIcon.gameObject.SetActive(false);
         foreach (Text text in markerTexts) text.gameObject.SetActive(false);
+        if (gridUI != null) gridUI.SetLockedReject(null);
 
         ActiveChunkCount = 0;
         ActiveGhostCount = 0;
@@ -373,6 +383,7 @@ public class PlacementPreviewUI : MonoBehaviour
         switch (type)
         {
             case PlaceCheckType.OUT_OF_BOUNDS: return "격자 밖";
+            case PlaceCheckType.LOCKED: return "잠긴 칸";
             case PlaceCheckType.OVERLAP: return "아이템 여러 개와 겹침";
             case PlaceCheckType.REPLACE: return "창고가 가득 참";
             default: return string.Empty;

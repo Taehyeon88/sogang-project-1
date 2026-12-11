@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//등급 조회(순수 함수). 등급 표에서 열린 추가 수치 줄 수·등급 색·강화 재료 보너스·유물/지원 판매가를 찾고, 등급을 굴릴 수 있는 아이템인지 판정한다.
+//등급 조회(순수 함수). 등급 표에서 열린 추가 수치 줄 수·등급 색·강화 재료 보너스·유물/지원 판매가·유물 분해 조각 수를 찾고, 등급을 굴릴 수 있는 아이템인지 판정한다.
 public static class RarityLookup
 {
     //Publics
@@ -23,6 +23,13 @@ public static class RarityLookup
     {
         RarityEntry entry = Find(table, rarity);
         return entry != null ? entry.SellPrice : 0;
+    }
+
+    //유물 분해 시 얻는 조각 수. 표가 없거나 등급 행이 없으면 0
+    public static int GetDismantleFragments(RarityTableSO table, RarityType rarity)
+    {
+        RarityEntry entry = Find(table, rarity);
+        return entry != null ? entry.DismantleFragments : 0;
     }
 
     public static Color GetColor(RarityTableSO table, RarityType rarity, Color fallback)

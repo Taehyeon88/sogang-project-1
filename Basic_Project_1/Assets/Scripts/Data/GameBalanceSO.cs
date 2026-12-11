@@ -1,12 +1,19 @@
 using UnityEngine;
 
-//전역 수치 데이터. 격자 크기, 대기 슬롯·인원 상한, 최소 피해·웨이브 대기·제한 시간, 드랍 천장 등 밸런스 수치를 한곳에 모은다.
+//전역 수치 데이터. 격자 크기·초기 잠긴 테두리, 대기 슬롯·인원 상한, 최소 피해·웨이브 대기·제한 시간, 드랍 천장 등 밸런스 수치를 한곳에 모은다.
 [CreateAssetMenu(menuName = "Data/GameBalance")]
 public class GameBalanceSO : ScriptableObject
 {
     [Header("격자")]
     [field: SerializeField, Tooltip("격자 가로 칸 수")] public int GridWidth { get; private set; } = 8;
     [field: SerializeField, Tooltip("격자 세로 칸 수")] public int GridHeight { get; private set; } = 8;
+    [field: SerializeField, Min(0), Tooltip("처음에 잠겨 있는 바깥 테두리 두께(칸). 0이면 모두 열림, 1이면 10×10의 바깥 한 줄 36칸이 잠겨 열린 칸은 8×8")] public int LockedBorder { get; private set; }
+    [field: SerializeField, Min(0), Tooltip("칸 해금 비용(유물 조각)의 첫 값. 해금 비용 = 첫 비용 + 증가량 × 지금까지 해금한 횟수")] public int UnlockFirstCost { get; private set; }
+    [field: SerializeField, Min(0), Tooltip("칸을 한 번 해금할 때마다 다음 해금 비용에 더해지는 유물 조각 수")] public int UnlockCostStep { get; private set; }
+
+    [Header("칸 해금")]
+    [field: SerializeField, Min(0), Tooltip("첫 칸을 해금하는 데 드는 유물 조각 수. 비용 = 첫 비용 + 증가폭 × 지금까지 해금한 횟수")] public int CellUnlockBaseCost { get; private set; } = 50;
+    [field: SerializeField, Min(0), Tooltip("칸을 하나 해금할 때마다 다음 비용이 늘어나는 유물 조각 수")] public int CellUnlockCostStep { get; private set; } = 70;
 
     [Header("인벤토리")]
     [field: SerializeField, Tooltip("창고(대기 슬롯) 칸 수. 유물과 격자에 자동 배치하지 못한 아이템이 여기 들어가고, 가득 차면 새로 얻은 아이템은 들어오지 않고 사라진다")] public int TrayCapacity { get; private set; } = 18;

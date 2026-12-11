@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-//강화·판매 계산기(순수 함수). 성공률(기본 + 재료 등급 보너스, 최대 100), 세대별 강화 비용·판매가 조회, 강화 가능 여부 검사, 성공 판정을 한다. 강화할 수 있는 것은 세대가 있는 무기뿐이다.
+//강화·판매·분해 계산기(순수 함수). 성공률(기본 + 재료 등급 보너스, 최대 100), 세대별 강화 비용·판매가 조회, 유물 분해 조각 수 조회, 강화 가능 여부 검사, 성공 판정을 한다. 강화할 수 있는 것은 세대가 있는 무기뿐이다.
 public static class EnhanceCalculator
 {
     //Publics
@@ -52,6 +52,16 @@ public static class EnhanceCalculator
             return true;
         }
         return false;
+    }
+
+    //분해로 얻는 조각 수. 유물만 분해할 수 있고, 등급 표의 값이 0이면 분해 불가
+    public static bool TryGetDismantleFragments(ItemInstance item, RarityTableSO rarityTable, out int amount)
+    {
+        amount = 0;
+        if (item == null || !(item.Data is RelicItemSO)) return false;
+
+        amount = RarityLookup.GetDismantleFragments(rarityTable, item.Rarity);
+        return amount > 0;
     }
 
     //강화 가능 여부. 재료는 대상과 같은 아이템 SO·같은 세대의 다른 개체여야 한다(재료의 등급·레벨·강화 단계는 무관)

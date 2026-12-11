@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8772b503a9924e04e9cb714d6ca91aa8, type: 3}
+  m_Name: LockedCellSkin
+  m_EditorClassIdentifier: Game::LockedCellSkinSO
+  <HatchSprite>k__BackingField: {fileID: 21300000, guid: 5c19da5ad3f320a46b463a56579f88bc, type: 3}
+  <LockSprite>k__BackingField: {fileID: 21300000, guid: dcf0367d4a83fa2499dc0c1b945ac0d5, type: 3}
+  <UnlockableLockSprite>k__BackingField: {fileID: 21300000, guid: b80a4fb852008b844a48a2e248e76fd0, type: 3}
+  <CostIcon>k__BackingField: {fileID: 21300000, guid: 2fbd70b20bff63f47b80a3ec562e6784, type: 3}
+  <UnlockFlashSprite>k__BackingField: {fileID: 21300000, guid: da987dbf0d0caf84594a36cbf9135024, type: 3}
+  <TooltipFrame>k__BackingField: {fileID: 21300000, guid: 1d96f411af28daa46804a2a0a51c109f, type: 3}
+  <TooltipFramePoor>k__BackingField: {fileID: 21300000, guid: f2a1e1d12fac5e345a845f2ca183a23f, type: 3}
+  <LockedFill>k__BackingField: {r: 0.027, g: 0.027, b: 0.027, a: 1}
+  <LockedOutline>k__BackingField: {r: 0.18, g: 0.18, b: 0.18, a: 1}
+  <LockedIcon>k__BackingField: {r: 0.365, g: 0.349, b: 0.31, a: 1}
+  <HoverFill>k__BackingField: {r: 0.114, g: 0.09, b: 0.031, a: 1}
+  <HoverOutline>k__BackingField: {r: 0.847, g: 0.722, b: 0.471, a: 1}
+  <HoverIcon>k__BackingField: {r: 0.847, g: 0.722, b: 0.471, a: 1}
+  <RejectFill>k__BackingField: {r: 0.086, g: 0.043, b: 0.035, a: 1}
+  <RejectOutline>k__BackingField: {r: 0.478, g: 0.227, b: 0.196, a: 1}
+  <RejectIcon>k__BackingField: {r: 0.753, g: 0.4, b: 0.353, a: 1}
+  <HatchAlpha>k__BackingField: 0.043
+  <HatchTileSize>k__BackingField: 24
+  <LockHeight>k__BackingField: 28
+  <TooltipTitle>k__BackingField: "\uC7A0\uAE34 \uCE78 \xB7 1\uCE78 \uD574\uAE08"
+  <TooltipCostLabel>k__BackingField: "\uBE44\uC6A9:"
+  <TooltipCostFormat>k__BackingField: "\uC720\uBB3C \uC870\uAC01 {0}"
+  <TooltipHintEnough>k__BackingField: "\uD074\uB9AD\uD558\uC5EC \uD574\uAE08"
+  <TooltipHintPoor>k__BackingField: "\uC720\uBB3C \uC870\uAC01\uC774 \uBD80\uC871\uD569\uB2C8\uB2E4"
+  <TooltipTitleColor>k__BackingField: {r: 0.847, g: 0.722, b: 0.471, a: 1}
+  <TooltipCostColor>k__BackingField: {r: 0.788, g: 0.761, b: 0.69, a: 1}
+  <TooltipHintEnoughColor>k__BackingField: {r: 0.541, g: 0.514, b: 0.455, a: 1}
+  <TooltipHintPoorColor>k__BackingField: {r: 0.816, g: 0.463, b: 0.416, a: 1}
+  <UnlockEffectDelay>k__BackingField: 0.12
+  <UnlockLockFadeDuration>k__BackingField: 0.2
+  <UnlockLockRise>k__BackingField: 6
+  <UnlockFlashDuration>k__BackingField: 0.35
+  <UnlockFlashPeak>k__BackingField: 0.1
+  <UnlockFlashScale>k__BackingField: 1.609
+  <UnlockFillFadeStart>k__BackingField: 0.08
+  <UnlockFillFadeDuration>k__BackingField: 0.2

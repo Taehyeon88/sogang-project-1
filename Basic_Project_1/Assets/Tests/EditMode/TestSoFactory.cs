@@ -268,15 +268,15 @@ public static class TestSoFactory
         return so;
     }
 
-    //등급 표. 일반 0줄·흰색·재료 보너스 0·판매가 30 / 희귀 1줄·파랑·10·120 / 에픽 2줄·빨강·25·400
+    //등급 표. 일반 0줄·흰색·재료 보너스 0·판매가 30·분해 조각 10 / 희귀 1줄·파랑·10·120·30 / 에픽 2줄·빨강·25·400·100
     public static RarityTableSO RarityTable()
     {
         RarityTableSO so = ScriptableObject.CreateInstance<RarityTableSO>();
         SerializedObject obj = new(so);
         SerializedProperty list = obj.FindProperty("<Entries>k__BackingField");
-        (RarityType rarity, int lines, Color color, float bonus, int sellPrice)[] rows =
+        (RarityType rarity, int lines, Color color, float bonus, int sellPrice, int fragments)[] rows =
         {
-            (RarityType.COMMON, 0, Color.white, 0f, 30), (RarityType.RARE, 1, Color.blue, 10f, 120), (RarityType.EPIC, 2, Color.red, 25f, 400)
+            (RarityType.COMMON, 0, Color.white, 0f, 30, 10), (RarityType.RARE, 1, Color.blue, 10f, 120, 30), (RarityType.EPIC, 2, Color.red, 25f, 400, 100)
         };
         list.arraySize = rows.Length;
         for (int i = 0; i < rows.Length; i++)
@@ -287,6 +287,7 @@ public static class TestSoFactory
             element.FindPropertyRelative("<TileColor>k__BackingField").colorValue = rows[i].color;
             element.FindPropertyRelative("<EnhanceBonus>k__BackingField").floatValue = rows[i].bonus;
             element.FindPropertyRelative("<SellPrice>k__BackingField").intValue = rows[i].sellPrice;
+            element.FindPropertyRelative("<DismantleFragments>k__BackingField").intValue = rows[i].fragments;
         }
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;

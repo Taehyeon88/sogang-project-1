@@ -38,6 +38,18 @@ public class EnhanceAssetTests
     }
 
     [Test]
+    public void 유물_분해_조각은_일반_10_희귀_30_에픽_100이고_고급_전설은_0이다()
+    {
+        RarityTableSO table = Load<RarityTableSO>("RarityTable.asset");
+
+        Assert.AreEqual(10, RarityLookup.GetDismantleFragments(table, RarityType.COMMON));
+        Assert.AreEqual(0, RarityLookup.GetDismantleFragments(table, RarityType.UNCOMMON));
+        Assert.AreEqual(30, RarityLookup.GetDismantleFragments(table, RarityType.RARE));
+        Assert.AreEqual(100, RarityLookup.GetDismantleFragments(table, RarityType.EPIC));
+        Assert.AreEqual(0, RarityLookup.GetDismantleFragments(table, RarityType.LEGENDARY));
+    }
+
+    [Test]
     public void 재료_등급_보너스는_일반_0_희귀_10_에픽_25다()
     {
         RarityTableSO table = Load<RarityTableSO>("RarityTable.asset");

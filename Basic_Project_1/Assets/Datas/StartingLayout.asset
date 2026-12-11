@@ -14,22 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::StartingLayoutSO
   <Placements>k__BackingField:
   - <Item>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
-    <Position>k__BackingField: {x: 0, y: 0}
+    <Position>k__BackingField: {x: 1, y: 1}
     <Rotation>k__BackingField: 0
     <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
     <Rarity>k__BackingField: 0
   - <Item>k__BackingField: {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
-    <Position>k__BackingField: {x: 2, y: 1}
+    <Position>k__BackingField: {x: 3, y: 2}
     <Rotation>k__BackingField: 0
     <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
     <Rarity>k__BackingField: 0
   - <Item>k__BackingField: {fileID: 11400000, guid: 257a2594b87cb2a45b4291bf97400b4e, type: 2}
-    <Position>k__BackingField: {x: 5, y: 1}
+    <Position>k__BackingField: {x: 6, y: 2}
     <Rotation>k__BackingField: 0
     <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
     <Rarity>k__BackingField: 0
   - <Item>k__BackingField: {fileID: 11400000, guid: 5753556e7427b3a41946a6bbf0aba0bd, type: 2}
-    <Position>k__BackingField: {x: 7, y: 0}
+    <Position>k__BackingField: {x: 8, y: 1}
     <Rotation>k__BackingField: 0
     <Generation>k__BackingField: {fileID: 0}
     <Rarity>k__BackingField: 0

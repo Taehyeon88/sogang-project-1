@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
-//강화·판매 계산 검증. 성공률(기본 + 재료 등급 보너스, 최대 100), 비용·판매가 표 조회(판매가는 레벨과 무관), 강화 검사 결과, 성공 판정, 강화가 반영된 무기 공격력을 확인한다.
+//강화·판매 계산 검증. 성공률(기본 + 재료 등급 보너스, 최대 100), 비용·판매가 표 조회(판매가는 레벨과 무관), 유물 분해 조각 수, 강화 검사 결과, 성공 판정, 강화가 반영된 무기 공격력을 확인한다.
 public class EnhanceCalculatorTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -94,6 +94,24 @@ public class EnhanceCalculatorTests
     {
         Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(bow, null), rarityTable, out _));
         Assert.IsFalse(EnhanceCalculator.TryGetSellPrice(Make(bow, gen2, RarityType.EPIC), rarityTable, out _));
+    }
+
+    [Test]
+    public void 유물만_분해할_수_있고_등급_표의_조각_수를_준다()
+    {
+        RelicItemSO relic = TestSoFactory.Relic(cell1);
+        SupportItemSO support = TestSoFactory.Support(cell1, SupportAreaType.ADJACENT);
+
+        Assert.AreEqual(10, RarityLookup.GetDismantleFragments(rarityTable, RarityType.COMMON));
+        Assert.AreEqual(30, RarityLookup.GetDismantleFragments(rarityTable, RarityType.RARE));
+        Assert.AreEqual(100, RarityLookup.GetDismantleFragments(rarityTable, RarityType.EPIC));
+        Assert.AreEqual(0, RarityLookup.GetDismantleFragments(rarityTable, RarityType.LEGENDARY));
+
+        Assert.IsTrue(EnhanceCalculator.TryGetDismantleFragments(Make(relic, null), rarityTable, out int amount));
+        Assert.AreEqual(10, amount);
+        Assert.IsFalse(EnhanceCalculator.TryGetDismantleFragments(Make(bow, gen1), rarityTable, out _));
+        Assert.IsFalse(EnhanceCalculator.TryGetDismantleFragments(Make(support, null), rarityTable, out _));
+        Assert.IsFalse(EnhanceCalculator.TryGetDismantleFragments(Make(relic, null), null, out _));
     }
 
     [Test]

@@ -26,6 +26,7 @@ public class ToastSystem : Singleton<ToastSystem>
         {
             subscribedEnhance.OnEnhanced += OnEnhanced;
             subscribedEnhance.OnSold += OnSold;
+            subscribedEnhance.OnDismantled += OnDismantled;
         }
         if (subscribedWindow != null)
         {
@@ -44,6 +45,7 @@ public class ToastSystem : Singleton<ToastSystem>
         {
             subscribedEnhance.OnEnhanced -= OnEnhanced;
             subscribedEnhance.OnSold -= OnSold;
+            subscribedEnhance.OnDismantled -= OnDismantled;
         }
         if (subscribedWindow != null)
         {
@@ -74,5 +76,10 @@ public class ToastSystem : Singleton<ToastSystem>
     private void OnSold(ItemInstance item, int price)
     {
         if (toastUI != null) toastUI.Show(EnhanceMessages.Sold(price));
+    }
+
+    private void OnDismantled(ItemInstance item, int amount)
+    {
+        if (toastUI != null) toastUI.Show(EnhanceMessages.Dismantled(amount));
     }
 }

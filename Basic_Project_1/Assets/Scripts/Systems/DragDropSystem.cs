@@ -26,6 +26,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
     [SerializeField] private ItemMenuUI itemMenu;
     [SerializeField] private EnhanceWindowUI enhanceWindow;
     [SerializeField] private EnhanceSystem enhance;
+    [SerializeField] private CellUnlockSystem cellUnlock;
 
     private DragSession session;
     private DropTarget target;
@@ -213,7 +214,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
 
     private void ReadInput()
     {
-        if (!InputEnabled || IsConfirmOpen || IsMenuOpen) return;
+        if (!InputEnabled || IsConfirmOpen || IsMenuOpen || (cellUnlock != null && cellUnlock.IsPopupOpen)) return;
 
         Mouse mouse = Mouse.current;
         if (mouse == null || gridUI == null) return;

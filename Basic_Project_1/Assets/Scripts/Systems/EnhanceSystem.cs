@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//강화 시스템. 강화 창의 대상·재료 칸 상태를 소유하고, 강화(골드·재료 소모 → 성공 판정 → 단계 +1)와 판매(확인 팝업 → 제거 → 골드 지급)를 처리한다.
+//강화 시스템. 강화 창의 대상·재료 칸 상태를 소유하고, 강화(골드·재료 소모 → 성공 판정 → 단계 +1)와 판매(확인 팝업 → 제거 → 골드 지급), 유물 분해(확인 팝업 → 제거 → 조각 지급)를 처리한다.
 //개체의 강화 단계는 여기서만 바꾼다. 대상·재료가 다른 경로(판매·교체 등)로 사라지면 칸을 비우고, 인벤토리 창이 닫히면 강화 창도 닫는다.
 public class EnhanceSystem : Singleton<EnhanceSystem>
 {
     public event Action OnStateChanged;
     public event Action<ItemInstance, bool> OnEnhanced;
     public event Action<ItemInstance, int> OnSold;
+    public event Action<ItemInstance, int> OnDismantled;
     public bool IsOpen { get; private set; }
     public bool IsConfirmOpen => popup != null && popup.IsOpen;
     public ItemInstance Target { get; private set; }
@@ -21,6 +22,7 @@ public class EnhanceSystem : Singleton<EnhanceSystem>
     [Header("참조")]
     [SerializeField] private InventorySystem inventory;
     [SerializeField] private GoldSystem gold;
+    [SerializeField] private FragmentSystem fragments;
     [SerializeField] private WindowSystem window;
     [SerializeField] private ConfirmPopupUI popup;
 
@@ -154,6 +156,17 @@ public class EnhanceSystem : Singleton<EnhanceSystem>
         return true;
     }
 
+    //유물 분해를 요청한다. 얻을 조각 수를 보여 주는 확인 팝업을 띄우고(팝업이 없으면 바로) 확인하면 분해한다. 분해할 수 없는 아이템이면 false
+    public bool RequestDismantle(ItemInstance item)
+    {
+        if (inventory == null || fragments == null || !inventory.Contains(item)) return false;
+        if (!EnhanceCalculator.TryGetDismantleFragments(item, RarityTable, out int amount)) return false;
+
+        if (popup == null) Dismantle(item, amount);
+        else popup.Show(EnhanceMessages.DismantleConfirm(item, amount), () => Dismantle(item, amount));
+        return true;
+    }
+
     //성공 판정 난수(0 이상 1 미만). 테스트에서 고정값을 넣는다. null이면 기본 난수
     public void SetRandom(Func<float> source)
     {
@@ -167,6 +180,14 @@ public class EnhanceSystem : Singleton<EnhanceSystem>
 
         gold.Add(price);
         OnSold?.Invoke(item, price);
+    }
+
+    private void Dismantle(ItemInstance item, int amount)
+    {
+        if (!inventory.Remove(item)) return;
+
+        fragments.Add(amount);
+        OnDismantled?.Invoke(item, amount);
     }
 
     //칸에 올린 개체가 인벤토리에서 사라졌으면 비우고, 창을 다시 그리게 알린다(레벨 등 바뀐 값 반영)

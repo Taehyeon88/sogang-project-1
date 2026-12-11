@@ -60,6 +60,9 @@
 | `WindowShapeSystem` | 인벤토리 닫힘 때 창 영역을 보이는 UI 사각형(전투 바닥·HUD 슬롯·통계·토스트·열린 팝업)으로 자르고 열림 때 풀어 투명 빈 곳이 뒤 앱 클릭을 가로채지 않게 한다. 창 크기·렌더 해상도는 그대로. `WindowSystem.OnInventoryWindowToggled` 구독 | `WindowRegionRule`(Logic), `NativeWindow`(`SetWindowRegion`/`ClearWindowRegion`) |
 | `HudRevealSystem` | HUD 표시 여부(`IsRevealed`) 소유. 인벤토리 열림(`WindowSystem.IsInventoryOpen`)이거나 OS 커서가 닫힘 자리(`closedRevealArea`, ClosedSlot)+여유 안이면 표시, 아니면 지연 뒤 숨김. 변화 시 `OnRevealChanged(bool)`, 인벤토리 열림/닫힘 변화 시 `OnInventoryModeChanged(bool)`(F21, 2026-12-06) | `WindowSystem`(참조), `NativeWindow`(커서 위치), `HudRevealRule`·`HudRevealState`(Logic) |
 | `GoldSystem` | 보유 골드 소유, `Add`·`TrySpend` 시 `OnGoldChanged` | — |
+| `LockedCellHoverSystem` | 인벤토리 창이 열려 있고 드래그·아이템 메뉴·확인 팝업·해금 팝업이 없을 때 마우스가 잠긴 칸 위면 `GridUI.SetLockedHover(cell, 해금 가능 여부)` + `LockedCellTooltipUI.Show(rect, 비용, 가능 여부)`(마우스 폴링). 호버 중 클릭하면 `CellUnlockSystem.OpenPopup` 요청. 참조는 `[SerializeField]` | `TooltipPlacer`(Logic) |
+| `FragmentSystem` | 보유 유물 조각 소유, `Add`·`TrySpend` 시 `OnFragmentsChanged`(`EnhanceSystem`이 유물 분해 때 지급, `CellUnlockSystem`이 칸 해금 때 차감) | — |
+| `CellUnlockSystem` | 해금 팝업 상태(열림·대상 칸)·다음 비용 소유. `OpenPopup`/`ClosePopup`/`ConfirmUnlock`/`TryUnlock`(조각 차감 → `InventorySystem.UnlockCell`). 팝업이 열려 있는 동안 `HighlightSystem.Suppress`. `OnPopupChanged`·`OnCellUnlocked` 발행 (F23, [16장](feature-spec/16_cell_unlock.md)) | `CellUnlockRules`(Logic) |
 | `EnhanceSystem` | 강화 창 상태(대상·재료) 소유, 강화(골드·재료 소모 → 판정 → 단계 +1)·판매(확인 → 제거 → 골드) 처리, 개체 강화 단계를 바꾸는 유일한 곳(F17) | `EnhanceCalculator` |
 | `GrowthSystem` | `StageSystem` 요청으로 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신), 새 유닛에 배치 원 자리 부여 | `SquadReconciler`, `FormationPlanner` |
@@ -128,6 +131,10 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `GrowthSystem` | `InventorySystem` | `Recalculate()` | 무기 레벨·경험치를 바꾼 뒤 재계산 요청 |
 | `StageSystem` | `BattleSystem` / `GoldSystem` / `GrowthSystem` / `LootSystem` | `StartWave(WaveSpec)` / `Add(WaveGold)` / `GrantExp(WaveExp)` / `DropWave(DropTable, DropGeneration, 위치)`·`Clear()` | 판 진행과 웨이브 클리어 보상을 순서대로 요청(F16). 참조는 `[SerializeField]` |
 | `StageHudUI` | `StageSystem` | `GoPrevious / GoNext` | 버튼 입력 전달 |
+| `LockedCellHoverSystem` | `CellUnlockSystem` | `OpenPopup` / `Cost`·`CanAfford`(읽기) | 호버 중인 잠긴 칸 클릭 → 해금 팝업 요청, 호버 색·툴팁에 비용·가능 여부 표시 (F23). 참조는 `[SerializeField]` |
+| `CellUnlockPopupUI` | `CellUnlockSystem` | `ConfirmUnlock / ClosePopup` | 예·아니요·X·바깥 클릭 입력 전달 (F23) |
+| `CellUnlockSystem` | `FragmentSystem` / `InventorySystem` / `HighlightSystem` | `TrySpend` / `UnlockCell` / `Suppress` | 조각 차감 → 칸 열기 요청, 팝업 열림 동안 호버 억제 (F23) |
+| `DragDropSystem`·`WindowSystem` | `CellUnlockSystem` | `IsPopupOpen` 조회 / `ClosePopup` | 팝업 열림 중 드래그 입력 차단, ESC·창 닫힘 때 팝업 닫기 (F23) |
 | `StageHudUI` | `StageSystem` | `ToggleStageLock` | "고정" 토글 입력 전달 (F19) |
 | `SettingsWindowUI` | `TopmostSystem` | `ToggleTopmost` | "항상 위" 토글 입력 전달 (F20, 2026-12-06 HUD에서 설정 창으로 옮김) |
 | `StageHudUI` | `SettingsWindowUI` | `Toggle` | [설정] 버튼으로 설정 창 열고 닫기 |
@@ -157,6 +164,8 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `LootSystem` | `OnCollectFinished` | `StageSystem` → `COLLECT`에서 `NEXT`(웨이브 대기)로 전이 |
 | `StageSystem` | `OnProgressChanged` | `StageHudUI` → 스테이지·웨이브·버튼·고정 상태 갱신 (남은 시간은 `RemainingTime`을 `Update`에서 읽음) |
 | `GoldSystem` | `OnGoldChanged(int)` | `GoldUI` → 골드 표시 / `EnhanceSystem` → 비용 색·버튼 갱신 |
+| `FragmentSystem` | `OnFragmentsChanged(int)` | `FragmentUI` → 조각 표시 / `CellUnlockPopupUI` → 열린 동안 보유 숫자·예 버튼 갱신 |
+| `CellUnlockSystem` | `OnPopupChanged(bool, Vector2Int)`, `OnCellUnlocked(Vector2Int)` (F23) | `CellUnlockPopupUI` → 팝업 표시·숨김(페이드아웃). `OnCellUnlocked`는 현재 구독자 없음(연출은 `GridUI`가 `OnLayoutChanged`로 잠김→열림을 감지해 재생) |
 | `BattleSystem` | `OnUnitDamaged(damage)` | 피해 숫자 View(구현은 `BattleSystem`이 `EnemyView.ShowDamage`를 직접 호출). 통계 오버레이는 이 이벤트 대신 `WaveElapsed`·`WaveDamage` 읽기 프로퍼티를 `Update`에서 읽는다 |
 | `BattleSystem` | `OnWaveStarted(int)`, `OnWaveCleared(WaveResult)`, `OnWaveFailed(WaveResult)` | `StatsSystem` → 기록 추가(클리어·실패)·배치 변경 플래그 초기화 (F13). 기록에 붙일 스테이지-웨이브 번호는 `StatsSystem`이 `StageSystem.CurrentStage.Number`·`WaveNumber`를 읽어(읽기 전용 참조) 웨이브 시작 때 저장한다 |
 | `StatsSystem` | `OnRecordsChanged`, `OnVisibilityChanged(bool)` (F13) | `StatsOverlayUI` → 본문 갱신 / 표시·숨김 |

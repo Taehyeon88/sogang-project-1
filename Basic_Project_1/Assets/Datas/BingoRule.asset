@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c99c968a4fbb0c43980d6250e57546f, type: 3}
   m_Name: BingoRule
   m_EditorClassIdentifier: Game::BingoRuleSO
+  <MaxLockedPerLine>k__BackingField: 2
   <Tiers>k__BackingField:
   - <Lines>k__BackingField: 1
     <Buffs>k__BackingField:

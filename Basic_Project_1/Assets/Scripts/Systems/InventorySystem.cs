@@ -13,6 +13,7 @@ public class InventorySystem : Singleton<InventorySystem>
     public bool TrayHasRoom => tray != null && tray.HasRoom;
     public IReadOnlyList<ItemInstance> TrayItems => tray != null ? tray.Slots : null;
     public int TrayCount => tray != null ? tray.Count : 0;
+    public int UnlockCount { get; private set; }
 
     private readonly AcquisitionQueue queue = new();
     private GridModel grid;
@@ -24,12 +25,26 @@ public class InventorySystem : Singleton<InventorySystem>
     public void Initialize()
     {
         GameBalanceSO balance = DataSystem.Instance.Balance;
-        grid = new GridModel(balance.GridWidth, balance.GridHeight);
+        int border = balance.LockedBorder;
+        int width = balance.GridWidth;
+        int height = balance.GridHeight;
+        grid = new GridModel(width, height, cell => cell.x >= border && cell.x < width - border && cell.y >= border && cell.y < height - border);
         tray = new TrayModel(balance.TrayCapacity);
         nextInstanceId = 1;
+        UnlockCount = 0;
 
         Recalculate();
         OnTrayChanged?.Invoke(tray.Slots);
+    }
+
+    //잠긴 칸 하나를 열고 레이아웃 이벤트를 발행한다. 이미 열린 칸·격자 밖이면 false(상태 불변). 조각 차감은 호출한 쪽(CellUnlockSystem) 몫
+    public bool UnlockCell(Vector2Int cell)
+    {
+        if (grid == null || !grid.Unlock(cell)) return false;
+
+        UnlockCount++;
+        Recalculate();
+        return true;
     }
 
     //새 아이템을 지정한 위치·회전에 바로 놓는다(시작 배치용). 성공할 때만 개체 ID를 발급하며, 이벤트는 발행하지 않으므로 끝나면 Recalculate를 호출해야 한다

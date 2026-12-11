@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//유물 조건 판정(순수 함수). 조건(맨 아래 줄·벽·고립)은 어겨도 배치는 되며 표식 유효 여부만 정한다. 벽 = 격자 가장자리.
+//유물 조건 판정(순수 함수). 조건(맨 아래 줄·벽·고립)은 어겨도 배치는 되며 표식 유효 여부만 정한다. 벽 = 격자 가장자리이거나 잠긴 칸에 맞닿은 변, 맨 아래 줄 = 아래가 격자 밖이거나 잠긴 칸.
 public static class RelicRules
 {
     //Publics
@@ -10,7 +10,7 @@ public static class RelicRules
         if (!(item.Data is RelicItemSO relic)) return true;
 
         Vector2Int[] cells = item.GetOccupiedCells();
-        if (relic.Placement == RelicPlacementType.BOTTOM_ROW && !TouchesBottomRow(cells)) return false;
+        if (relic.Placement == RelicPlacementType.BOTTOM_ROW && !TouchesBottomRow(grid, cells)) return false;
 
         switch (relic.Condition)
         {
@@ -29,20 +29,23 @@ public static class RelicRules
     }
 
     //Privates
-    private static bool TouchesBottomRow(Vector2Int[] cells)
+    //맨 아래 줄 = 아래 칸이 격자 밖이거나 잠긴 칸
+    private static bool TouchesBottomRow(GridModel grid, Vector2Int[] cells)
     {
         foreach (Vector2Int cell in cells)
         {
-            if (cell.y == 0) return true;
+            if (!grid.IsUnlocked(cell + Vector2Int.down)) return true;
         }
         return false;
     }
 
+    //벽 = 4방향 이웃 중 하나가 격자 밖이거나 잠긴 칸
     private static bool TouchesWall(GridModel grid, Vector2Int[] cells)
     {
         foreach (Vector2Int cell in cells)
         {
-            if (cell.x == 0 || cell.y == 0 || cell.x == grid.Width - 1 || cell.y == grid.Height - 1) return true;
+            if (!grid.IsUnlocked(cell + Vector2Int.left) || !grid.IsUnlocked(cell + Vector2Int.right)
+                || !grid.IsUnlocked(cell + Vector2Int.down) || !grid.IsUnlocked(cell + Vector2Int.up)) return true;
         }
         return false;
     }

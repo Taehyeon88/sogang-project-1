@@ -12,8 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc17047b33a7e6b41833715050ea70df, type: 3}
   m_Name: GameBalance
   m_EditorClassIdentifier: Game::GameBalanceSO
-  <GridWidth>k__BackingField: 8
-  <GridHeight>k__BackingField: 8
+  <GridWidth>k__BackingField: 10
+  <GridHeight>k__BackingField: 10
+  <LockedBorder>k__BackingField: 1
+  <UnlockFirstCost>k__BackingField: 50
+  <UnlockCostStep>k__BackingField: 70
   <TrayCapacity>k__BackingField: 18
   <TrayWarningCount>k__BackingField: 5
   <MinDamage>k__BackingField: 10

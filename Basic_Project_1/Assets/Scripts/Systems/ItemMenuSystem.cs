@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//아이템 메뉴 시스템. 인벤토리 창에서 격자·대기 아이템을 우클릭하면 커서 위치에 메뉴(강화·판매)를 띄우고, 고른 항목을 EnhanceSystem에 요청한다.
+//아이템 메뉴 시스템. 인벤토리 창에서 격자·대기 아이템을 우클릭하면 커서 위치에 메뉴(강화·판매·분해)를 띄우고, 고른 항목을 EnhanceSystem에 요청한다.
 //할 수 없는 항목은 회색으로 둔다. 메뉴 밖 클릭·우클릭·Esc(WindowSystem이 요청)·창 닫힘·아이템이 사라지면 닫는다. 열려 있는 동안 호버를 막는다.
 public class ItemMenuSystem : Singleton<ItemMenuSystem>
 {
@@ -60,7 +60,8 @@ public class ItemMenuSystem : Singleton<ItemMenuSystem>
         Item = item;
         bool canEnhance = EnhanceCalculator.CanEnhance(item) && !EnhanceCalculator.IsMaxLevel(item, Rule);
         bool canSell = EnhanceCalculator.TryGetSellPrice(item, RarityTable, out int price);
-        if (menuUI != null) menuUI.Show(screenPoint, canEnhance, canSell, price);
+        bool canDismantle = EnhanceCalculator.TryGetDismantleFragments(item, RarityTable, out int fragmentAmount);
+        if (menuUI != null) menuUI.Show(screenPoint, canEnhance, canSell, price, canDismantle, fragmentAmount);
         if (highlight != null) highlight.Suppress(true);
         return true;
     }
@@ -88,6 +89,14 @@ public class ItemMenuSystem : Singleton<ItemMenuSystem>
         ItemInstance item = Item;
         Close();
         if (item != null && enhance != null) enhance.RequestSell(item);
+    }
+
+    //메뉴의 분해: 분해 확인 팝업을 띄운다
+    public void ChooseDismantle()
+    {
+        ItemInstance item = Item;
+        Close();
+        if (item != null && enhance != null) enhance.RequestDismantle(item);
     }
 
     //Privates

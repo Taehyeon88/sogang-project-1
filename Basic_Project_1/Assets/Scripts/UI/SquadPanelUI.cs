@@ -9,6 +9,7 @@ public class SquadPanelUI : MonoBehaviour
     public int RowCount => activeRows;
     public string SupportMessage => supportText != null ? supportText.text : string.Empty;
     public string BingoMessage => bingoText != null ? bingoText.text : string.Empty;
+    public string AvailableCellsMessage => availableCellsText != null ? availableCellsText.text : string.Empty;
 
     [Header("참조")]
     [SerializeField] private InventorySystem inventory;
@@ -19,6 +20,7 @@ public class SquadPanelUI : MonoBehaviour
     [SerializeField] private SquadRowUI rowPrefab;
     [SerializeField] private Text supportText;
     [SerializeField] private Text bingoText;
+    [SerializeField, Tooltip("사용 가능한 칸 줄(선택). 비우면 표시하지 않는다")] private Text availableCellsText;
 
     [Header("레이아웃")]
     [SerializeField] private float padding = 20f;
@@ -190,6 +192,12 @@ public class SquadPanelUI : MonoBehaviour
 
         supportText.text = $"지원: {BuildSupportNames()}";
         bingoText.text = $"빙고 {lastSnapshot.Bingo.Count}줄";
+
+        if (availableCellsText == null) return;
+
+        GridModel grid = lastSnapshot.Grid;
+        UiBuilder.SetTopLeft((RectTransform)availableCellsText.transform, padding, y + 104f, 400f, 36f);
+        availableCellsText.text = $"사용 가능한 칸 {grid.UnlockedCount} / {grid.Width * grid.Height}";
     }
 
     private string BuildRowText(WeaponSynergy weapon)

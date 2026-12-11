@@ -18,7 +18,7 @@
 - 세대별 외형: `WeaponItemSO.Variants`(`GenerationVariant` = `Generation`, `Icon`)에서 개체 세대 아이콘을 찾고, 없으면 `ItemDataSO.Icon`(`ItemVisuals`). 등급별 아이콘(`RarityIcons`)과 격자용·한 칸용 구분은 [02_drag_drop.md](02_drag_drop.md) 표시 규칙(2026-12-06).
 
 ## 등급 (`RarityTableSO`, 에셋 1개)
-`Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`, `EnhanceBonus`, `SellPrice`). 일반 0줄·양피지색 / 희귀 1줄·바랜 청색 / 에픽 2줄·핏빛 빨강. `SellPrice`는 유물·지원 판매가(30 / 120 / 400, [14장](14_enhance_gold.md)).
+`Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`, `EnhanceBonus`, `SellPrice`). 일반 0줄·양피지색 / 희귀 1줄·바랜 청색 / 에픽 2줄·핏빛 빨강. `SellPrice`는 유물·지원 판매가(30 / 120 / 400, [14장](14_enhance_gold.md)). `DismantleFragments`는 유물 분해 조각 수(10 / 30 / 100, 14장).
 - `RarityType`은 규약(확장만)에 따라 `EPIC`을 **추가**했고 `UNCOMMON`·`LEGENDARY`는 쓰지 않는다. 이름: 일반/희귀/에픽(`RarityLookup.GetName`).
 - 무기 추가 수치 줄 = `WeaponItemSO.RarityLines`(0번 = 희귀에서 열림, 1번 = 에픽에서 열림). 열린 줄은 표시용 기본 스탯(`ItemStatCalculator.GetWeaponBase`)에 적용되고, 최종 스탯에서는 지원·빙고 %와 **더해서 한 번만** 곱한다([05장](05_synergy.md)). 치명타 확률·피해는 %p 합.
 - 지원 아이템 등급 가산 = `SupportItemSO.RarityBuffBonus`(같은 스탯 버프에 %p로 더하고, 없는 스탯이면 새 버프).

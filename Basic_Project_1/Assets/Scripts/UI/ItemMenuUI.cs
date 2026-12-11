@@ -1,13 +1,15 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-//아이템 우클릭 메뉴(기획 6장 목록형). 세로 글자 목록(강화·판매 (가격G), 마우스를 올리면 줄이 밝아짐)을 프리팹에 미리 만든 버튼 줄로 커서 위치(왼쪽 위 기준)에 띄우고, 할 수 없는 항목은 회색으로 막는다. 버튼 입력은 ItemMenuSystem에 요청한다.
+//아이템 우클릭 메뉴(기획 6장 목록형). 세로 글자 목록(강화·판매 (가격G)·분해 (+N조각), 마우스를 올리면 줄이 밝아짐)을 프리팹에 미리 만든 버튼 줄로 커서 위치(왼쪽 위 기준)에 띄우고, 할 수 없는 항목은 회색으로 막는다. 버튼 입력은 ItemMenuSystem에 요청한다.
 public class ItemMenuUI : MonoBehaviour
 {
     public bool IsOpen => gameObject.activeSelf;
     public bool EnhanceInteractable => enhanceButton != null && enhanceButton.interactable;
     public bool SellInteractable => sellButton != null && sellButton.interactable;
     public string SellText => sellLabel != null ? sellLabel.text : string.Empty;
+    public bool DismantleInteractable => dismantleButton != null && dismantleButton.interactable;
+    public string DismantleText => dismantleLabel != null ? dismantleLabel.text : string.Empty;
 
     [Header("참조")]
     [SerializeField] private ItemMenuSystem menuSystem;
@@ -17,6 +19,8 @@ public class ItemMenuUI : MonoBehaviour
     [SerializeField] private Button sellButton;
     [SerializeField] private Text enhanceLabel;
     [SerializeField] private Text sellLabel;
+    [SerializeField] private Button dismantleButton;
+    [SerializeField] private Text dismantleLabel;
 
     [Header("글자 색")]
     [SerializeField] private Color textColor = new Color(0.92f, 0.92f, 0.92f, 1f);
@@ -26,16 +30,18 @@ public class ItemMenuUI : MonoBehaviour
     {
         enhanceButton.onClick.AddListener(OnEnhanceClicked);
         sellButton.onClick.AddListener(OnSellClicked);
+        if (dismantleButton != null) dismantleButton.onClick.AddListener(OnDismantleClicked);
     }
 
     private void OnDisable()
     {
         if (enhanceButton != null) enhanceButton.onClick.RemoveListener(OnEnhanceClicked);
         if (sellButton != null) sellButton.onClick.RemoveListener(OnSellClicked);
+        if (dismantleButton != null) dismantleButton.onClick.RemoveListener(OnDismantleClicked);
     }
 
     //Publics
-    public void Show(Vector2 screenPoint, bool canEnhance, bool canSell, int sellPrice)
+    public void Show(Vector2 screenPoint, bool canEnhance, bool canSell, int sellPrice, bool canDismantle, int fragmentAmount)
     {
         gameObject.SetActive(true);
 
@@ -43,6 +49,11 @@ public class ItemMenuUI : MonoBehaviour
         sellLabel.text = canSell ? $"판매 ({sellPrice}G)" : "판매";
         SetEnabled(enhanceButton, enhanceLabel, canEnhance);
         SetEnabled(sellButton, sellLabel, canSell);
+        if (dismantleButton != null && dismantleLabel != null)
+        {
+            dismantleLabel.text = canDismantle ? $"분해 (+{fragmentAmount}조각)" : "분해";
+            SetEnabled(dismantleButton, dismantleLabel, canDismantle);
+        }
         Place(screenPoint);
     }
 
@@ -56,7 +67,8 @@ public class ItemMenuUI : MonoBehaviour
     {
         return UiBuilder.Contains(this, screenPoint)
             || UiBuilder.Contains(enhanceButton, screenPoint)
-            || UiBuilder.Contains(sellButton, screenPoint);
+            || UiBuilder.Contains(sellButton, screenPoint)
+            || UiBuilder.Contains(dismantleButton, screenPoint);
     }
 
     //Privates
@@ -88,5 +100,10 @@ public class ItemMenuUI : MonoBehaviour
     private void OnSellClicked()
     {
         if (menuSystem != null) menuSystem.ChooseSell();
+    }
+
+    private void OnDismantleClicked()
+    {
+        if (menuSystem != null) menuSystem.ChooseDismantle();
     }
 }

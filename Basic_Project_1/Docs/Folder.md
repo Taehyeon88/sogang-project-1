@@ -14,7 +14,7 @@ Assets/
 │  ├─ Enums/
 │  ├─ Interfaces/
 │  └─ General/       # Singleton·NativeWindow(창 항상 위 Win32) 등 공용
-├─ Editor/           # 에디터 전용 도구(빌드 제외, Game 어셈블리 자동 참조) — RelicTileBaker(메뉴 Tools/유물 석판 굽기: Art/Relics 원본 시트 → 모양별 석판 PNG → 룬을 얹은 유물별 아이콘 PNG + Icon 연결), WeaponIconBaker(메뉴 Tools/무기 아이콘 굽기: Art/weaponPNG 원본 → 격자용·한 칸용 PNG → 대상 아이템·세대 외형의 RarityIcons 연결), UiFrameBaker(메뉴 Tools/UI 프레임 굽기: 코드로 그린 UI 프레임 9-slice PNG를 Art/UI에 생성·덮어쓰기)
+├─ Editor/           # 에디터 전용 도구(빌드 제외, Game 어셈블리 자동 참조) — RelicTileBaker(메뉴 Tools/유물 석판 굽기: Art/Relics 원본 시트 → 모양별 석판 PNG → 룬을 얹은 유물별 아이콘 PNG + Icon 연결), WeaponIconBaker(메뉴 Tools/무기 아이콘 굽기: Art/weaponPNG 원본 → 격자용·한 칸용 PNG → 대상 아이템·세대 외형의 RarityIcons 연결), UiFrameBaker(메뉴 Tools/UI 프레임 굽기: 코드로 그린 UI 프레임 9-slice PNG를 Art/UI에 생성·덮어쓰기), CellUnlockSpriteImporter(메뉴 Tools/칸 해금 스프라이트 임포트 설정: Art/UI/CellUnlock @2x 스프라이트 9-slice 일괄 설정)
 ├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (Weapons·Relics·Supports — 아이템 종류별), Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/

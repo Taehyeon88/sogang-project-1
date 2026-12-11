@@ -17,6 +17,7 @@ public class WindowSystem : Singleton<WindowSystem>
     [SerializeField] private DragDropSystem dragDrop;
     [SerializeField] private ItemMenuSystem itemMenu;
     [SerializeField] private EnhanceSystem enhance;
+    [SerializeField] private CellUnlockSystem cellUnlock;
 
     private EnhanceSystem subscribedEnhance;
 
@@ -66,6 +67,7 @@ public class WindowSystem : Singleton<WindowSystem>
             dragDrop.Cancel(false);
             dragDrop.SetInputEnabled(false);
         }
+        if (cellUnlock != null) cellUnlock.ClosePopup();
         IsInventoryOpen = false;
         if (squadPanel != null) squadPanel.SetVisible(false);
         if (trayPanel != null) trayPanel.SetVisible(false);
@@ -103,12 +105,13 @@ public class WindowSystem : Singleton<WindowSystem>
         ToggleInventory();
     }
 
-    //Esc 키: 확인 팝업 → 드래그 → 아이템 메뉴 → 강화 창 순으로 열려 있는 것 하나만 닫고, 아무것도 없으면 창을 닫는다
+    //Esc 키: 칸 해금 팝업 → 확인 팝업 → 드래그 → 아이템 메뉴 → 강화 창 순으로 열려 있는 것 하나만 닫고, 아무것도 없으면 창을 닫는다
     public void OnEscapeKey()
     {
         if (!IsInventoryOpen) return;
 
-        if (dragDrop != null && dragDrop.IsConfirmOpen) dragDrop.CancelConfirm();
+        if (cellUnlock != null && cellUnlock.IsPopupOpen) cellUnlock.ClosePopup();
+        else if (dragDrop != null && dragDrop.IsConfirmOpen) dragDrop.CancelConfirm();
         else if (dragDrop != null && dragDrop.IsDragging) dragDrop.Cancel();
         else if (itemMenu != null && itemMenu.IsOpen) itemMenu.Close();
         else if (enhance != null && enhance.IsOpen) enhance.Close();

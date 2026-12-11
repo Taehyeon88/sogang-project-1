@@ -6,25 +6,34 @@ public class GridModel
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
+    public int UnlockedCount { get; private set; }
     public IReadOnlyCollection<PlacedItem> Items => items.Values;
 
     private const int EMPTY = -1;
 
     private readonly int[,] cells;
+    private readonly bool[,] unlocked;
     private readonly Dictionary<int, PlacedItem> items = new();
 
-    public GridModel(int width, int height)
+    //모든 칸이 열린 격자
+    public GridModel(int width, int height) : this(width, height, null) { }
+
+    //isUnlocked가 칸마다 열림 여부를 정한다(null이면 모두 열림)
+    public GridModel(int width, int height, Func<Vector2Int, bool> isUnlocked)
     {
         if (width <= 0 || height <= 0) throw new ArgumentException("격자 크기는 1 이상");
 
         Width = width;
         Height = height;
         cells = new int[width, height];
+        unlocked = new bool[width, height];
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
                 cells[x, y] = EMPTY;
+                unlocked[x, y] = isUnlocked == null || isUnlocked(new Vector2Int(x, y));
+                if (unlocked[x, y]) UnlockedCount++;
             }
         }
     }
@@ -33,6 +42,28 @@ public class GridModel
     public bool IsInside(Vector2Int cell)
     {
         return cell.x >= 0 && cell.x < Width && cell.y >= 0 && cell.y < Height;
+    }
+
+    //격자 안이고 열린 칸. 격자 밖은 false
+    public bool IsUnlocked(Vector2Int cell)
+    {
+        return IsInside(cell) && unlocked[cell.x, cell.y];
+    }
+
+    //격자 안이면서 잠긴 칸
+    public bool IsLocked(Vector2Int cell)
+    {
+        return IsInside(cell) && !unlocked[cell.x, cell.y];
+    }
+
+    //잠긴 칸을 연다. 격자 안의 잠긴 칸이면 열고 true, 이미 열렸거나 격자 밖이면 false
+    public bool Unlock(Vector2Int cell)
+    {
+        if (!IsLocked(cell)) return false;
+
+        unlocked[cell.x, cell.y] = true;
+        UnlockedCount++;
+        return true;
     }
 
     public bool IsOccupied(Vector2Int cell)
@@ -57,6 +88,11 @@ public class GridModel
         foreach (Vector2Int cell in occupied)
         {
             if (!IsInside(cell)) return new PlaceCheckResult(PlaceCheckType.OUT_OF_BOUNDS);
+        }
+
+        foreach (Vector2Int cell in occupied)
+        {
+            if (!unlocked[cell.x, cell.y]) return new PlaceCheckResult(PlaceCheckType.LOCKED);
         }
 
         PlacedItem overlapped = null;
@@ -119,7 +155,7 @@ public class GridModel
 
     public GridModel Clone()
     {
-        GridModel copy = new(Width, Height);
+        GridModel copy = new(Width, Height, cell => unlocked[cell.x, cell.y]);
         for (int x = 0; x < Width; x++)
         {
             for (int y = 0; y < Height; y++)

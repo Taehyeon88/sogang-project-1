@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 
 //강화·판매 시스템 검증. 강화 성공·실패 모두 골드·재료를 소모하고 성공 때만 단계가 오르는지, 골드 부족이면 아무것도 바뀌지 않는지, 격자 재료 소모 시 재계산, 판매(골드 지급·확인 팝업),
-//유물 판매(등급 판매가)·세대 없는 무기 판매 거부, 대상·재료가 다른 경로로 사라지면 칸 비움, 창 닫힘, GoldSystem.TrySpend, InventorySystem.Remove를 확인한다.
+//유물 판매(등급 판매가)·세대 없는 무기 판매 거부, 유물 분해(조각 지급·확인 팝업)·무기 분해 거부, 대상·재료가 다른 경로로 사라지면 칸 비움, 창 닫힘, GoldSystem.TrySpend, InventorySystem.Remove를 확인한다.
 public class EnhanceSystemTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -14,6 +14,7 @@ public class EnhanceSystemTests
     private readonly List<GameObject> created = new();
     private InventorySystem inventory;
     private GoldSystem gold;
+    private FragmentSystem fragments;
     private EnhanceSystem enhance;
     private GenerationSO gen1;
     private GenerationSO gen2;
@@ -34,10 +35,12 @@ public class EnhanceSystemTests
         inventory = Add<InventorySystem>("InventoryForEnhance");
         TestDataSystem.Start(inventory);
         gold = Add<GoldSystem>("GoldForEnhance");
+        fragments = Add<FragmentSystem>("FragmentForEnhance");
         enhance = Add<EnhanceSystem>("EnhanceSystemTest");
         SerializedObject so = new(enhance);
         so.FindProperty("inventory").objectReferenceValue = inventory;
         so.FindProperty("gold").objectReferenceValue = gold;
+        so.FindProperty("fragments").objectReferenceValue = fragments;
         so.ApplyModifiedPropertiesWithoutUndo();
         TestLifecycle.Enable(enhance);
     }
@@ -333,5 +336,48 @@ public class EnhanceSystemTests
         enhance.RequestSell(item);
 
         Assert.IsNull(enhance.Target);
+    }
+
+    //분해
+    [Test]
+    public void 유물을_분해하면_조각을_받고_아이템이_빠지며_골드는_그대로다()
+    {
+        ItemInstance relicItem = Give(relic);
+        int dismantled = 0;
+        enhance.OnDismantled += (_, amount) => dismantled = amount;
+
+        Assert.IsTrue(enhance.RequestDismantle(relicItem));
+
+        Assert.AreEqual(10, fragments.Fragments);
+        Assert.AreEqual(10, dismantled);
+        Assert.AreEqual(0, gold.Gold);
+        Assert.IsFalse(inventory.Contains(relicItem));
+    }
+
+    [Test]
+    public void 무기는_분해할_수_없다()
+    {
+        ItemInstance item = Give(bow, gen1);
+
+        Assert.IsFalse(enhance.RequestDismantle(item));
+
+        Assert.AreEqual(0, fragments.Fragments);
+        Assert.IsTrue(inventory.Contains(item));
+    }
+
+    [Test]
+    public void 분해도_확인_팝업이_있으면_확인해야_분해된다()
+    {
+        ConfirmPopupUI popup = MakePopup();
+        ItemInstance relicItem = Give(relic);
+
+        enhance.RequestDismantle(relicItem);
+        Assert.IsTrue(popup.IsOpen);
+        StringAssert.Contains("10개", popup.Message);
+        Assert.AreEqual(0, fragments.Fragments);
+
+        popup.Confirm();
+        Assert.AreEqual(10, fragments.Fragments);
+        Assert.IsFalse(inventory.Contains(relicItem));
     }
 }

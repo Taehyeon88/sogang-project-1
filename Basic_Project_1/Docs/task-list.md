@@ -34,6 +34,7 @@
 | (미지정) | 인벤토리 닫힘 시 창 영역 자르기 (2026-12-09) | `WindowShapeSystem`·`WindowRegionRule`·`NativeWindow.SetWindowRegion` | F20 | 03 | 닫힘에서 보이는 UI 밖 투명 영역의 뒤 앱을 클릭할 수 있고, 열면 창 전체로 복귀 | (구현됨: 씬 연결·빌드 확인 전) |
 | F21 | HUD 자동 숨김 (2026-12-06) | `HudRevealSystem`·`HudRevealRule`·`HudRevealState`, `NativeWindow.TryGetCursorPosition`, `SlideHideUI`, 인벤토리 버튼·창고 배지를 `StageHudUI`로 이동 | F09, F16, F20 | 03 | 인벤토리가 열려 있으면 HUD가 위쪽에 항상 보인다. 닫히면 HUD가 전투 영역 위(ClosedSlot)로 내려와 숨고, 커서를 그 영역에 대면 나타난다 (2026-12-06) | (구현됨: Play/빌드 확인 전) |
 | F22 | 효과음 SFX (2026-12-06) | `SfxLibrarySO`·`SfxSystem`·`SfxRules`·`SfxMaterialType`·`DropOutcomeType`, `DragDropSystem` 알림 이벤트(`OnPickedUp`·`OnRotated`·`OnDropped`), 설정 창 사운드 슬라이더·백그라운드 토글 | F06, F09, F12, F17 | 15 | 아이템 집기·놓기(재질별)·회전·무효·창고·직접 빙고·판매·강화·창 토글·버튼 클릭에 소리가 난다. 설정 창에서 볼륨과 백그라운드 재생을 바꾼다 | (구현됨: Play 확인 전. 에셋 생성·씬 연결은 사용자) |
+| F23 | 칸 해금 (2026-12-12) | `GridModel.Unlock`, `CellUnlockRules`(비용 50 + 70 × 해금 횟수), `FragmentSystem.TrySpend`, `InventorySystem.UnlockCell`, `CellUnlockSystem`, `CellUnlockPopupUI`, 호버 툴팁 3줄·열린 자물쇠, `GridUI` 해금 연출, `CellUnlockSpriteImporter` | F18 | 16 | 잠긴 칸 클릭 → 팝업(모달) → 예로 조각 차감·그 칸만 열림, 부족 시 예 비활성, 연타해도 1회 차감, 해금한 칸에 배치 가능 | (구현됨: 프리팹·UGUI·스프라이트 임포트·씬 연결은 사용자, Play 확인 전. 저장 제외, 효과음 없음) |
 
 ## 권장 진행 순서
 

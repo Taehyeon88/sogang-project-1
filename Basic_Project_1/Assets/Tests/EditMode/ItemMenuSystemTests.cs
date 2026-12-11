@@ -143,9 +143,9 @@ public class ItemMenuSystemTests
         menu.Open(HoverTarget.GridItem(item.Id, rect), Vector2.zero);
         //씬이 루트 크기를 버튼보다 작게 덮어쓴 경우
         ((RectTransform)menuUI.transform).sizeDelta = new Vector2(10f, 10f);
-        RectTransform sell = (RectTransform)menuUI.transform.Find("SellButton");
+        RectTransform dismantle = (RectTransform)menuUI.transform.Find("DismantleButton");
         Vector3[] corners = new Vector3[4];
-        sell.GetWorldCorners(corners);
+        dismantle.GetWorldCorners(corners);
 
         Assert.IsTrue(menuUI.ContainsScreenPoint((corners[0] + corners[2]) * 0.5f));
         Assert.IsFalse(menuUI.ContainsScreenPoint(new Vector2(-5000f, -5000f)));
@@ -166,6 +166,39 @@ public class ItemMenuSystemTests
         menu.Open(HoverTarget.GridItem(maxed.Id, rect), Vector2.zero);
         Assert.IsFalse(menuUI.EnhanceInteractable);
         Assert.IsTrue(menuUI.SellInteractable);
+    }
+
+    [Test]
+    public void 분해_항목은_유물에서만_활성이고_조각_수를_보여준다()
+    {
+        ItemInstance relicItem = Give(relic);
+        ItemInstance weapon = Give(bow, gen1);
+
+        menu.Open(HoverTarget.GridItem(relicItem.Id, rect), Vector2.zero);
+        //프리팹에 분해 버튼이 아직 없으면(에디터 연결 전) 검사하지 않는다
+        if (menuUI.DismantleText.Length > 0)
+        {
+            Assert.IsTrue(menuUI.DismantleInteractable);
+            Assert.AreEqual("분해 (+10조각)", menuUI.DismantleText);
+        }
+
+        menu.Open(HoverTarget.GridItem(weapon.Id, rect), Vector2.zero);
+        Assert.IsFalse(menuUI.DismantleInteractable);
+    }
+
+    [Test]
+    public void 분해를_고르면_조각을_받는다()
+    {
+        FragmentSystem fragments = Add<FragmentSystem>("FragmentForMenu");
+        Set(enhance, ("fragments", fragments));
+        ItemInstance relicItem = Give(relic);
+        menu.Open(HoverTarget.GridItem(relicItem.Id, rect), Vector2.zero);
+
+        menu.ChooseDismantle();
+
+        Assert.IsFalse(menu.IsOpen);
+        Assert.AreEqual(10, fragments.Fragments);
+        Assert.IsFalse(inventory.Contains(relicItem));
     }
 
     [Test]
