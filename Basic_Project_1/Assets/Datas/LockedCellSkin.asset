@@ -29,8 +29,8 @@ MonoBehaviour:
   <RejectOutline>k__BackingField: {r: 0.478, g: 0.227, b: 0.196, a: 1}
   <RejectIcon>k__BackingField: {r: 0.753, g: 0.4, b: 0.353, a: 1}
   <HatchAlpha>k__BackingField: 0.043
-  <HatchTileSize>k__BackingField: 24
-  <LockHeight>k__BackingField: 28
+  <HatchTileSize>k__BackingField: 19
+  <LockHeight>k__BackingField: 22
   <TooltipTitle>k__BackingField: "\uC7A0\uAE34 \uCE78 \xB7 1\uCE78 \uD574\uAE08"
   <TooltipCostLabel>k__BackingField: "\uBE44\uC6A9:"
   <TooltipCostFormat>k__BackingField: "\uC720\uBB3C \uC870\uAC01 {0}"

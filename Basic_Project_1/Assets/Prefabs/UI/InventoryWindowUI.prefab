@@ -351,7 +351,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 756, y: 756}
+  m_SizeDelta: {x: 606, y: 606}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &397474742177623481
 MonoBehaviour:
@@ -365,7 +365,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c16cc4584d7bd74787dc4abe39c178a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::GridUI
-  cellSize: 72
+  cellSize: 57
   spacing: 4
   emptyColor: {r: 0.0431, g: 0.0392, b: 0.0353, a: 1}
   defaultItemColor: {r: 1, g: 1, b: 1, a: 1}
@@ -374,7 +374,7 @@ MonoBehaviour:
   labelColor: {r: 0, g: 0, b: 0, a: 1}
   zeroHeadcountIconTint: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   lockedSkin: {fileID: 11400000, guid: 5fc851756c65c1c4abd53e0fec2eaa41, type: 2}
-  labelFontSize: 20
+  labelFontSize: 16
   labelMinFontSize: 10
   labelFont: {fileID: 12800000, guid: 913d5226bac4aa54ca67ae2bc9376e5a, type: 3}
   blinkInterval: 0.5
@@ -500,7 +500,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 100}
-  m_SizeDelta: {x: 836, y: 872}
+  m_SizeDelta: {x: 700, y: 720}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8675182012949150659
 CanvasRenderer:
@@ -592,8 +592,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 24}
-  m_SizeDelta: {x: 796, y: 796}
+  m_AnchoredPosition: {x: 0, y: 26}
+  m_SizeDelta: {x: 646, y: 646}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8177324580348132077
 CanvasRenderer:
@@ -667,7 +667,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 756, y: 756}
+  m_SizeDelta: {x: 606, y: 606}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &4563543263384442695
 MonoBehaviour:
@@ -691,7 +691,7 @@ MonoBehaviour:
   markerMinusColor: {r: 0.7529, g: 0.1882, b: 0.1647, a: 1}
   markerNoEffectColor: {r: 0.4314, g: 0.4039, b: 0.3608, a: 0.8}
   ghostAlpha: 0.55
-  markerFontSize: 36
+  markerFontSize: 28
   labelFont: {fileID: 12800000, guid: 913d5226bac4aa54ca67ae2bc9376e5a, type: 3}
   outlineThickness: 6
   ghostSortingOrder: 100
@@ -781,7 +781,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 756, y: 756}
+  m_SizeDelta: {x: 606, y: 606}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &5967666547591734074
 MonoBehaviour:
@@ -993,7 +993,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 430, y: -202}
+  m_AnchoredPosition: {x: 362, y: -202}
   m_SizeDelta: {x: 500, y: 300}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &6060491096426177689

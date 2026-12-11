@@ -1528,7 +1528,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::ToastSystem
   inventory: {fileID: 627000964}
   enhance: {fileID: 651645283}
-  window: {fileID: 0}
+  window: {fileID: 733959154}
   toastUI: {fileID: 2087092359}
 --- !u!224 &770883829 stripped
 RectTransform:
@@ -3940,11 +3940,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1021141792834092484, guid: 310e0c4c6ad70d64bae88629e8a86d51, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 836
+      value: 700
       objectReference: {fileID: 0}
     - target: {fileID: 1021141792834092484, guid: 310e0c4c6ad70d64bae88629e8a86d51, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 872
+      value: 720
       objectReference: {fileID: 0}
     - target: {fileID: 1021141792834092484, guid: 310e0c4c6ad70d64bae88629e8a86d51, type: 3}
       propertyPath: m_LocalPosition.x
@@ -3980,7 +3980,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1021141792834092484, guid: 310e0c4c6ad70d64bae88629e8a86d51, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 35
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: 1021141792834092484, guid: 310e0c4c6ad70d64bae88629e8a86d51, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -4117,7 +4117,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1927829553180826253, guid: 387cbad8340d64148b0e4a6c8b175ecb, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -430
+      value: -362
       objectReference: {fileID: 0}
     - target: {fileID: 1927829553180826253, guid: 387cbad8340d64148b0e4a6c8b175ecb, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -4218,7 +4218,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4139682755461472013, guid: 023cd6c105f186241ba23e8b2fb623b4, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 430
+      value: 362
       objectReference: {fileID: 0}
     - target: {fileID: 4139682755461472013, guid: 023cd6c105f186241ba23e8b2fb623b4, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -4319,7 +4319,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4454246545466670764, guid: eb91ef787851504418f46825001a0be3, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -430
+      value: -362
       objectReference: {fileID: 0}
     - target: {fileID: 4454246545466670764, guid: eb91ef787851504418f46825001a0be3, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -4479,6 +4479,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1074214325}
     m_Modifications:
+    - target: {fileID: 298227390184103945, guid: cbcce2a7efe57874fb9145e0d487fb33, type: 3}
+      propertyPath: topMargin
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 298227390184103945, guid: cbcce2a7efe57874fb9145e0d487fb33, type: 3}
       propertyPath: toastCreator
       value: 
