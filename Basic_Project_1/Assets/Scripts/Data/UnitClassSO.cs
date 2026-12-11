@@ -12,7 +12,7 @@ public class UnitClassSO : ScriptableObject
     [field: SerializeField, Tooltip("이동 중 반복 재생하는 프레임. 비우면 Sprite를 그대로 쓴다")] public Sprite[] WalkFrames { get; private set; }
     [field: SerializeField, Tooltip("공격할 때 한 번 재생하는 프레임. 비우면 Sprite를 그대로 쓴다")] public Sprite[] AttackFrames { get; private set; }
     [field: SerializeField, Tooltip("Spine 스켈레톤. 지정하면 Sprite·WalkFrames·AttackFrames 대신 Spine 애니메이션(idle·walk·attack)으로 그린다. 비우면 스프라이트 방식")] public SkeletonDataAsset Skeleton { get; private set; }
-    [field: SerializeField, Tooltip("Spine 스켈레톤 크기 배율(SkeletonData 임포트 배율 0.01 적용 뒤의 크기에 곱함, 1 = 높이 240 → 2.4). Skeleton을 지정했을 때만 쓴다. 0.8 = 높이 1.92")] public float SkeletonScale { get; private set; } = 0.8f;
+    [field: SerializeField, Tooltip("Spine 스켈레톤 크기 배율(SkeletonData 임포트 배율 0.01 적용 뒤의 크기에 곱함, 1 = 높이 240 → 2.4). Skeleton을 지정했을 때만 쓴다. 0.6 = 캐릭터 높이 약 1.35(다른 직업 스프라이트와 비슷)")] public float SkeletonScale { get; private set; } = 0.6f;
 
     [Header("스탯")]
     [field: SerializeField, Tooltip("기본 공격력. 세대가 있는 무기는 세대 공격력 곡선 값으로 대체된다")] public float Attack { get; private set; }

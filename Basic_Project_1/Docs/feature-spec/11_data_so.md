@@ -22,7 +22,7 @@
 모든 필드는 `[field: SerializeField] public X Prop { get; private set; }`.
 
 ### UnitClassSO (직업)
-`ClassName`, `BodyColor`, `Sprite`(선택), `WalkFrames`·`AttackFrames`(Sprite[], 선택, 2026-12-06 임시 애니메이션), `Skeleton`(SkeletonDataAsset, 선택)·`SkeletonScale`(기본 0.8 = 임포트 배율 0.01 적용 뒤 높이 1.92, 2026-12-12 — 지정하면 스프라이트 대신 Spine `idle`·`walk`·`attack`으로 그리고 이동 방향으로 좌우 반전. 현재 검사만 사용, Spine 유닛은 호버 외곽선 없음), `AttackRange`, `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `MoveSpeed`, `DefaultAttackMode`(AttackModeSO, 무기가 방향별 방식을 정하지 않았을 때 사용), `CritChance`(기본 0, %), `CritDamage`(기본 100 = 치명타 시 추가 +100%)(F15), `AttackMultiplier`(기본 1, 세대 곡선 공격력에 곱하는 무기별 배율).
+`ClassName`, `BodyColor`, `Sprite`(선택), `WalkFrames`·`AttackFrames`(Sprite[], 선택, 2026-12-06 임시 애니메이션), `Skeleton`(SkeletonDataAsset, 선택)·`SkeletonScale`(기본 0.6 = 임포트 배율 0.01 적용 뒤 캐릭터 높이 약 1.35 — 다른 직업 스프라이트의 실제 캐릭터 1.32~1.44에 맞춤(2026-12-12), 2026-12-12 — 지정하면 스프라이트 대신 Spine `idle`·`walk`·`attack`으로 그리고 이동 방향으로 좌우 반전. 현재 검사만 사용, Spine 유닛은 호버 외곽선 없음), `AttackRange`, `Attack`, `MaxHP`, `Defense`, `AttackSpeed`, `MoveSpeed`, `DefaultAttackMode`(AttackModeSO, 무기가 방향별 방식을 정하지 않았을 때 사용), `CritChance`(기본 0, %), `CritDamage`(기본 100 = 치명타 시 추가 +100%)(F15), `AttackMultiplier`(기본 1, 세대 곡선 공격력에 곱하는 무기별 배율).
 - 기획서의 `dps`는 SO에서 제외한다(SO는 데이터만). 필요하면 Logic에서 `Attack × AttackSpeed`로 계산한다.
 
 ### AttackModeSO (공격 방식)
