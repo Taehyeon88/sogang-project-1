@@ -1,0 +1,75 @@
+hook.png
+size: 256,256
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+weapon
+  rotate: false
+  xy: 4, 4
+  size: 39, 87
+  orig: 39, 87
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 47, 4
+  size: 91, 84
+  orig: 91, 84
+  offset: 0, 0
+  index: -1
+frontHand
+  rotate: false
+  xy: 142, 4
+  size: 53, 78
+  orig: 53, 78
+  offset: 0, 0
+  index: -1
+torso
+  rotate: false
+  xy: 199, 4
+  size: 32, 66
+  orig: 32, 66
+  offset: 0, 0
+  index: -1
+frontThigh
+  rotate: false
+  xy: 4, 95
+  size: 28, 52
+  orig: 28, 52
+  offset: 0, 0
+  index: -1
+backThigh
+  rotate: false
+  xy: 36, 95
+  size: 44, 51
+  orig: 44, 51
+  offset: 0, 0
+  index: -1
+frontShin
+  rotate: false
+  xy: 84, 95
+  size: 43, 48
+  orig: 43, 48
+  offset: 0, 0
+  index: -1
+backShin
+  rotate: false
+  xy: 131, 95
+  size: 44, 45
+  orig: 44, 45
+  offset: 0, 0
+  index: -1
+backHand
+  rotate: false
+  xy: 179, 95
+  size: 61, 43
+  orig: 61, 43
+  offset: 0, 0
+  index: -1
+rope
+  rotate: false
+  xy: 4, 151
+  size: 57, 7
+  orig: 57, 7
+  offset: 0, 0
+  index: -1

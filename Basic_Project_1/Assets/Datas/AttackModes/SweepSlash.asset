@@ -18,3 +18,5 @@ MonoBehaviour:
   <AttackSpeedMultiplier>k__BackingField: 1
   <MaxTargets>k__BackingField: 3
   <UseProjectile>k__BackingField: 0
+  <HitTimeRatio>k__BackingField: 0.43
+  <SpineAnimation>k__BackingField: attack

@@ -1,0 +1,96 @@
+archer.png
+size: 512,256
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+head
+  rotate: false
+  xy: 4, 4
+  size: 104, 109
+  orig: 104, 109
+  offset: 0, 0
+  index: -1
+torso
+  rotate: false
+  xy: 112, 4
+  size: 42, 79
+  orig: 42, 79
+  offset: 0, 0
+  index: -1
+farArm
+  rotate: false
+  xy: 158, 4
+  size: 45, 69
+  orig: 45, 69
+  offset: 0, 0
+  index: -1
+frontThigh
+  rotate: false
+  xy: 207, 4
+  size: 39, 67
+  orig: 39, 67
+  offset: 0, 0
+  index: -1
+backThigh
+  rotate: false
+  xy: 250, 4
+  size: 46, 57
+  orig: 46, 57
+  offset: 0, 0
+  index: -1
+bow
+  rotate: false
+  xy: 300, 4
+  size: 90, 56
+  orig: 90, 56
+  offset: 0, 0
+  index: -1
+cloth
+  rotate: false
+  xy: 394, 4
+  size: 65, 55
+  orig: 65, 55
+  offset: 0, 0
+  index: -1
+nearLower
+  rotate: false
+  xy: 463, 4
+  size: 30, 54
+  orig: 30, 54
+  offset: 0, 0
+  index: -1
+backShin
+  rotate: false
+  xy: 4, 117
+  size: 51, 48
+  orig: 51, 48
+  offset: 0, 0
+  index: -1
+frontShin
+  rotate: false
+  xy: 59, 117
+  size: 49, 43
+  orig: 49, 43
+  offset: 0, 0
+  index: -1
+nearUpper
+  rotate: false
+  xy: 112, 117
+  size: 26, 36
+  orig: 26, 36
+  offset: 0, 0
+  index: -1
+arrow
+  rotate: false
+  xy: 142, 117
+  size: 78, 13
+  orig: 78, 13
+  offset: 0, 0
+  index: -1
+string
+  rotate: false
+  xy: 224, 117
+  size: 100, 3
+  orig: 100, 3
+  offset: 0, 0
+  index: -1

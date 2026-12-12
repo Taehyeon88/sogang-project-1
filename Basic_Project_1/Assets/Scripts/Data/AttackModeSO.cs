@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//공격 방식 데이터. 한 번에 맞히는 대상 수, 피해 배율, 공속 배율을 정의한다(이름·형태는 연출용).
+//공격 방식 데이터. 한 번에 맞히는 대상 수, 피해 배율, 공속 배율을 정의한다(이름·형태·Spine 애니메이션은 연출용).
 [CreateAssetMenu(menuName = "Data/AttackMode")]
 public class AttackModeSO : ScriptableObject
 {
@@ -16,4 +16,8 @@ public class AttackModeSO : ScriptableObject
 
     [Header("투사체")]
     [field: SerializeField, Tooltip("투사체(화살)를 쏘는 공격인지. 켜면 대상마다 투사체가 포물선으로 날아가고 피해는 닿을 때 들어간다")] public bool UseProjectile { get; private set; }
+
+    [Header("연출")]
+    [field: SerializeField, Range(0f, 1f), Tooltip("공격 연출 중 피해가 들어가는(투사체는 발사되는) 시점 비율. 0 = 공격 시작 즉시, 0.5 = 연출 시간의 절반이 지났을 때. Spine 공격 애니메이션의 타격 순간에 맞춘다")] public float HitTimeRatio { get; private set; }
+    [field: SerializeField, Tooltip("이 공격 방식으로 공격할 때 재생할 Spine 애니메이션 이름. 비우거나 스켈레톤에 없으면 UnitView 기본 공격 애니메이션을 재생한다")] public string SpineAnimation { get; private set; }
 }

@@ -6,7 +6,7 @@ using UnityEngine;
 public static class TestSoFactory
 {
     public static AttackModeSO AttackMode(string name, AttackModeType type = AttackModeType.SINGLE, float multiplier = 1f,
-        int maxTargets = 1, float attackSpeedMultiplier = 1f, bool useProjectile = false)
+        int maxTargets = 1, float attackSpeedMultiplier = 1f, bool useProjectile = false, float hitTimeRatio = 0f)
     {
         AttackModeSO so = ScriptableObject.CreateInstance<AttackModeSO>();
         SerializedObject obj = new(so);
@@ -16,6 +16,7 @@ public static class TestSoFactory
         obj.FindProperty("<MaxTargets>k__BackingField").intValue = maxTargets;
         obj.FindProperty("<AttackSpeedMultiplier>k__BackingField").floatValue = attackSpeedMultiplier;
         obj.FindProperty("<UseProjectile>k__BackingField").boolValue = useProjectile;
+        obj.FindProperty("<HitTimeRatio>k__BackingField").floatValue = hitTimeRatio;
         obj.ApplyModifiedPropertiesWithoutUndo();
         return so;
     }

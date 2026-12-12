@@ -189,9 +189,23 @@ public class UnitAnimationTests
     }
 
     [Test]
-    public void Spine_공격_연출_시간은_애니메이션_길이와_공격_간격_중_짧은_쪽이다()
+    public void PlayAttack은_타격_시점_비율_곱하기_연출_시간을_지연으로_돌려준다()
     {
-        Assert.AreEqual(0.7f, UnitView.GetSpineAttackSeconds(0.7f, 1f, 0.9f), 0.0001f);
+        UnitView view = MakeUnit(Actor(0f), MakeSprite(), null, MakeSprites(2));
+        Assert.AreEqual(0f, view.PlayAttack(), 0.0001f);
+
+        //공격 속도 1 → 연출 0.3초(간격 0.9초보다 짧음) × 0.5
+        AttackModeSO mode = TestSoFactory.AttackMode("베기", hitTimeRatio: 0.5f);
+        assets.Add(mode);
+        view.SetAttackMode(mode);
+        Assert.AreEqual(0.15f, view.PlayAttack(), 0.0001f);
+    }
+
+    [Test]
+    public void Spine_공격_연출_시간은_공격_간격에_맞춘다()
+    {
+        Assert.AreEqual(1.8f, UnitView.GetSpineAttackSeconds(0.7f, 0.5f, 0.9f), 0.0001f);
+        Assert.AreEqual(0.9f, UnitView.GetSpineAttackSeconds(0.7f, 1f, 0.9f), 0.0001f);
         Assert.AreEqual(0.45f, UnitView.GetSpineAttackSeconds(0.7f, 2f, 0.9f), 0.0001f);
         Assert.AreEqual(0.7f, UnitView.GetSpineAttackSeconds(0.7f, 0f, 0.9f), 0.0001f);
     }

@@ -418,10 +418,10 @@ public class BattleSystemTests
     }
 
     //투사체 공격: 대상마다 한 발, 닿을 때 피해
-    private WeaponItemSO ProjectileBow(int maxTargets = 1)
+    private WeaponItemSO ProjectileBow(int maxTargets = 1, float hitTimeRatio = 0f)
     {
         UnitClassSO archer = TestSoFactory.UnitClass(attackRange: 50f, className: "궁수");
-        AttackModeSO mode = TestSoFactory.AttackMode("화살", maxTargets: maxTargets, useProjectile: true);
+        AttackModeSO mode = TestSoFactory.AttackMode("화살", maxTargets: maxTargets, useProjectile: true, hitTimeRatio: hitTimeRatio);
         return TestSoFactory.Weapon(square2, archer, mode, mode, displayName: "활");
     }
 
@@ -455,6 +455,57 @@ public class BattleSystemTests
         Assert.Less(battle.Enemies[0].Actor.HP, 20f);
         Assert.Greater(battle.WaveDamage, 0f);
         Assert.AreEqual(0, projectiles.ActiveCount);
+    }
+
+    //공속 1.2(기본), 스프라이트 공격 연출 0.3초 × 타격 시점 0.5 → 공격 시작 0.15초 뒤 타격
+    private static WeaponItemSO DelayedBow(bool useProjectile)
+    {
+        UnitClassSO archer = TestSoFactory.UnitClass(attackRange: 50f, className: "궁수");
+        AttackModeSO mode = TestSoFactory.AttackMode("늦은 화살", useProjectile: useProjectile, hitTimeRatio: 0.5f);
+        return TestSoFactory.Weapon(square2, archer, mode, mode, displayName: "활");
+    }
+
+    [Test]
+    public void 타격_시점_비율이_있으면_공격_시작_틱에는_피해가_없고_지연_뒤에_피해가_들어간다()
+    {
+        Setup((DelayedBow(false), new Vector2Int(0, 0), 0));
+        battle.StartWave(wave);
+
+        battle.Tick(0.1f);
+        Assert.AreEqual(1, squad.Units[0].AttackPlayCount);
+        Assert.AreEqual(20f, battle.Enemies[0].Actor.HP, delta);
+
+        battle.Tick(0.1f);
+        Assert.Less(battle.Enemies[0].Actor.HP, 20f);
+    }
+
+    [Test]
+    public void 타격_시점_비율이_있는_투사체는_지연_뒤에_발사된다()
+    {
+        Setup((DelayedBow(true), new Vector2Int(0, 0), 0));
+        ProjectileSystem projectiles = AttachProjectiles();
+        battle.StartWave(wave);
+
+        battle.Tick(0.1f);
+        Assert.AreEqual(0, projectiles.ActiveCount);
+
+        battle.Tick(0.1f);
+        Assert.AreEqual(1, projectiles.ActiveCount);
+        Assert.AreEqual(20f, battle.Enemies[0].Actor.HP, delta);
+    }
+
+    [Test]
+    public void 웨이브를_멈추면_예약된_타격은_사라진다()
+    {
+        Setup((DelayedBow(false), new Vector2Int(0, 0), 0));
+        battle.StartWave(wave);
+        battle.Tick(0.1f);
+
+        battle.Stop();
+        battle.StartWave(wave);
+        battle.Tick(0.06f);
+
+        Assert.AreEqual(20f, battle.Enemies[0].Actor.HP, delta);
     }
 
     [Test]

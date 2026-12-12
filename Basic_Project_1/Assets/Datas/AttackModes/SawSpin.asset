@@ -12,9 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be62dc03b0ba95f41bb9c3879284d089, type: 3}
   m_Name: SawSpin
   m_EditorClassIdentifier: Game::AttackModeSO
-  <DisplayName>k__BackingField: "\ud68c\uc804\ud1b1"
-  <Type>k__BackingField: 2
-  <DamageMultiplier>k__BackingField: 0.6
+  <DisplayName>k__BackingField: "\uc62c\ub824\uce58\uae30"
+  <Type>k__BackingField: 0
+  <DamageMultiplier>k__BackingField: 0.8
   <AttackSpeedMultiplier>k__BackingField: 1
-  <MaxTargets>k__BackingField: 3
+  <MaxTargets>k__BackingField: 1
   <UseProjectile>k__BackingField: 0
+  <HitTimeRatio>k__BackingField: 0.38
+  <SpineAnimation>k__BackingField: throw_up

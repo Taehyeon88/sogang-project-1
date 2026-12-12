@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다(공격 방식의 대상 수만큼 가까운 적부터 함께 때린다). 투사체 공격은 대상마다 ProjectileSystem에 발사를 요청하고 닿을 때 피해를 준다. 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
+//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다(공격 방식의 대상 수만큼 가까운 적부터 함께 때린다). 공격을 시작하면 유닛 연출의 타격 시점까지 기다렸다가(타격 예약) 그때 가까운 적을 다시 골라 피해를 준다. 투사체 공격은 그 시점에 대상마다 ProjectileSystem에 발사를 요청하고(유닛의 화살 위치에서) 닿을 때 피해를 준다. 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
 public class BattleSystem : Singleton<BattleSystem>
 {
     public event Action<int> OnWaveStarted;
@@ -32,6 +32,7 @@ public class BattleSystem : Singleton<BattleSystem>
     private readonly List<CombatActor> enemyActors = new();
     private readonly Dictionary<CombatActor, EnemyView> enemyByActor = new();
     private readonly List<CombatActor> targets = new();
+    private readonly List<PendingStrike> pendingStrikes = new();
     private float elapsed;
     private float waveDamage;
     private WaveSpec wave;
@@ -72,6 +73,16 @@ public class BattleSystem : Singleton<BattleSystem>
         ClearProjectiles();
     }
 
+    //공격 시작 뒤 연출의 타격 시점을 기다리는 타격 한 건. Actor로 유닛이 그 사이 풀에 반납돼 다른 유닛이 됐는지 확인한다
+    private class PendingStrike
+    {
+        public UnitView Unit;
+        public CombatActor Actor;
+        public float Remaining;
+        public bool IsCrit;
+        public bool Buffed;
+    }
+
     //유닛이 없는 동안은 시간도 흐르지 않는다(배치 중 실패 방지). 제한 시간을 넘기면 실패
     public void Tick(float dt)
     {
@@ -83,6 +94,7 @@ public class BattleSystem : Singleton<BattleSystem>
         {
             StepUnit(unit, dt);
         }
+        TickPendingStrikes(dt);
         RefreshViews(units);
 
         if (AllEnemiesDead()) ClearWave(units.Count);
@@ -114,22 +126,55 @@ public class BattleSystem : Singleton<BattleSystem>
         if (targets.Count == 0) return;
 
         if (!actor.TryBeginAttack(dt, targets[0], out bool isCrit)) return;
-        unit.PlayAttack();
-
+        float delay = unit.PlayAttack();
         bool buffed = unit.IsAttackBuffed;
+        if (delay <= 0f)
+        {
+            Strike(unit, isCrit, buffed);
+            return;
+        }
+
+        pendingStrikes.Add(new PendingStrike { Unit = unit, Actor = actor, Remaining = delay, IsCrit = isCrit, Buffed = buffed });
+    }
+
+    //타격 시점이 된 예약을 처리한다. 그 사이 유닛이 부대에서 빠졌거나(풀 반납) 쓰러졌으면 버린다
+    private void TickPendingStrikes(float dt)
+    {
+        for (int i = 0; i < pendingStrikes.Count; i++)
+        {
+            PendingStrike strike = pendingStrikes[i];
+            strike.Remaining -= dt;
+            if (strike.Remaining > 0f) continue;
+
+            pendingStrikes.RemoveAt(i);
+            i--;
+            if (strike.Unit.Actor != strike.Actor || !strike.Actor.IsAlive) continue;
+
+            Strike(strike.Unit, strike.IsCrit, strike.Buffed);
+        }
+    }
+
+    //지금 가장 가까운 적부터 대상 수만큼 피해를 준다(투사체 공격은 대상마다 유닛의 화살 위치에서 발사)
+    private void Strike(UnitView unit, bool isCrit, bool buffed)
+    {
+        CombatActor actor = unit.Actor;
+        TargetSelector.FindNearest(actor, enemyActors, actor.TargetCount, targets);
+        if (targets.Count == 0) return;
+
         bool useProjectile = projectileSystem != null && unit.UsesProjectile;
         foreach (CombatActor target in targets)
         {
             if (useProjectile) LaunchProjectile(unit, target, isCrit, buffed);
             else ApplyHit(buffed, target, actor.HitExtra(target, Balance.MinDamage, isCrit));
         }
+        if (useProjectile) unit.HideProjectileSlot();
     }
 
     //대상 하나에 투사체를 쏜다. 피해는 닿을 때 그 시점 스탯으로 계산하며, 그 전에 대상이 쓰러졌으면 피해가 없다
     private void LaunchProjectile(UnitView unit, CombatActor target, bool isCrit, bool buffed)
     {
         CombatActor actor = unit.Actor;
-        projectileSystem.Launch(unit.BodyCenter, enemyByActor[target].BodyCenter, () =>
+        projectileSystem.Launch(unit.GetProjectileOrigin(), enemyByActor[target].BodyCenter, () =>
         {
             if (State != WaveStateType.ENGAGE) return;
 
@@ -191,9 +236,10 @@ public class BattleSystem : Singleton<BattleSystem>
         foreach (EnemyView enemy in enemies) enemy.Refresh();
     }
 
-    //날아가던 투사체를 모두 없앤다(피해 없음)
+    //날아가던 투사체와 아직 타격 시점이 안 된 예약을 모두 없앤다(피해 없음)
     private void ClearProjectiles()
     {
+        pendingStrikes.Clear();
         if (projectileSystem != null) projectileSystem.Clear();
     }
 

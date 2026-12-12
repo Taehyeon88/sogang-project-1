@@ -25,6 +25,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ac1662546c194c8bbb4d7d59164888df, type: 3}
   - {fileID: 21300000, guid: c0e73a57ae4b4b2caa0033a103905a13, type: 3}
   - {fileID: 21300000, guid: 9b48a6011b8349e681ba86bf70b02176, type: 3}
+  <Skeleton>k__BackingField: {fileID: 11400000, guid: 3821ab0685959cc4ea5d0b4cc51191b1, type: 2}
+  <SkeletonScale>k__BackingField: 0.6
   <Attack>k__BackingField: 12
   <AttackMultiplier>k__BackingField: 0.82
   <MaxHP>k__BackingField: 80

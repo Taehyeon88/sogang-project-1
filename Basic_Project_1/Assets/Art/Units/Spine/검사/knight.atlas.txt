@@ -1,0 +1,96 @@
+knight.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+head
+  rotate: false
+  xy: 4, 4
+  size: 87, 114
+  orig: 87, 114
+  offset: 0, 0
+  index: -1
+frontHand
+  rotate: false
+  xy: 95, 4
+  size: 45, 82
+  orig: 45, 82
+  offset: 0, 0
+  index: -1
+slash2
+  rotate: false
+  xy: 144, 4
+  size: 272, 68
+  orig: 272, 68
+  offset: 0, 0
+  index: -1
+slash3
+  rotate: false
+  xy: 4, 122
+  size: 338, 68
+  orig: 338, 68
+  offset: 0, 0
+  index: -1
+slash4
+  rotate: false
+  xy: 4, 194
+  size: 344, 68
+  orig: 344, 68
+  offset: 0, 0
+  index: -1
+backHand
+  rotate: false
+  xy: 352, 194
+  size: 52, 67
+  orig: 52, 67
+  offset: 0, 0
+  index: -1
+backThigh
+  rotate: false
+  xy: 408, 194
+  size: 42, 62
+  orig: 42, 62
+  offset: 0, 0
+  index: -1
+slash1
+  rotate: false
+  xy: 4, 266
+  size: 151, 59
+  orig: 151, 59
+  offset: 0, 0
+  index: -1
+torso
+  rotate: false
+  xy: 159, 266
+  size: 37, 54
+  orig: 37, 54
+  offset: 0, 0
+  index: -1
+sword
+  rotate: false
+  xy: 200, 266
+  size: 131, 53
+  orig: 131, 53
+  offset: 0, 0
+  index: -1
+frontShin
+  rotate: false
+  xy: 335, 266
+  size: 47, 52
+  orig: 47, 52
+  offset: 0, 0
+  index: -1
+frontThigh
+  rotate: false
+  xy: 386, 266
+  size: 31, 51
+  orig: 31, 51
+  offset: 0, 0
+  index: -1
+backShin
+  rotate: false
+  xy: 421, 266
+  size: 47, 49
+  orig: 47, 49
+  offset: 0, 0
+  index: -1

@@ -104,7 +104,7 @@ public class SquadSystem : Singleton<SquadSystem>
         foreach (SquadUpdate update in updates)
         {
             UnitView view = viewByActor[update.Member.Actor];
-            view.SetUsesProjectile(UsesProjectile(update.Synergy));
+            view.SetAttackMode(update.Synergy.AttackMode);
             if (!update.StatsChanged) continue;
 
             view.Actor.UpdateStats(update.Synergy.FinalStats, update.Synergy.DamageMultiplier, update.Synergy.TargetCount);
@@ -134,17 +134,12 @@ public class SquadSystem : Singleton<SquadSystem>
                 UnitView view = unitCreator.GetUnit();
                 view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);
                 view.SetAttackBuffed(IsAttackBuffed(spawn.Synergy));
-                view.SetUsesProjectile(UsesProjectile(spawn.Synergy));
+                view.SetAttackMode(spawn.Synergy.AttackMode);
                 view.SetHighlighted(highlightedWeaponId >= 0 && view.SourceWeaponId == highlightedWeaponId);
                 units.Add(view);
                 view.PlayChangeGlow();
             }
         }
-    }
-
-    private static bool UsesProjectile(WeaponSynergy synergy)
-    {
-        return synergy.AttackMode != null && synergy.AttackMode.UseProjectile;
     }
 
     //사거리 지점 중심 타원 안에서 자리를 뽑는다. 모든 유닛과 최소 거리를 띄우고, 정지 거리가 최소 정지 거리 아래로 내려가지 않게 dx를 제한한다
