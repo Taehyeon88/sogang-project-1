@@ -211,6 +211,26 @@ public class UnitAnimationTests
     }
 
     [Test]
+    public void Spine_틴트는_흰색과_직업색을_강도만큼_섞고_알파는_1이다()
+    {
+        Color body = new(0.2f, 0.6f, 1f, 0.5f);
+
+        Color none = UnitView.GetSpineTint(body, 0f);
+        Color full = UnitView.GetSpineTint(body, 1f);
+        Color half = UnitView.GetSpineTint(body, 0.5f);
+
+        Assert.AreEqual(1f, none.r, 0.0001f);
+        Assert.AreEqual(1f, none.b, 0.0001f);
+        Assert.AreEqual(0.2f, full.r, 0.0001f);
+        Assert.AreEqual(0.6f, full.g, 0.0001f);
+        Assert.AreEqual(0.6f, half.r, 0.0001f);
+        Assert.AreEqual(0.8f, half.g, 0.0001f);
+        Assert.AreEqual(1f, none.a, 0.0001f);
+        Assert.AreEqual(1f, full.a, 0.0001f);
+        Assert.AreEqual(1f, half.a, 0.0001f);
+    }
+
+    [Test]
     public void 좌우_방향은_이동_방향을_따르고_멈추면_직전_방향을_유지한다()
     {
         Assert.AreEqual(-1f, UnitView.GetFacing(-0.5f, 1f));

@@ -2,7 +2,7 @@ using System.Collections;
 using Spine.Unity;
 using UnityEngine;
 
-//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 직업에 Spine 스켈레톤이 지정돼 있으면 몸체 스프라이트 대신 자식 SkeletonAnimation이 idle·walk·공격을 재생하고 이동 방향으로 좌우를 뒤집는다(이때 호버 외곽선은 그리지 않는다). Spine 공격 애니메이션은 지금 공격 방식(무기 방향)이 정한 것을 쓰고, 공격 간격에 맞춰 재생 속도를 바꾼다. 공격을 시작하면 피해(투사체는 발사)까지의 지연을 알려 주고, 투사체는 Spine 화살 뼈 위치에서 나가며 발사 뒤에는 Spine 화살을 숨긴다. 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 캐릭터 모양을 따라 외곽선이 그려지며(외곽선 셰이더), 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서, 발광·후광·호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
+//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 직업에 Spine 스켈레톤이 지정돼 있으면 몸체 스프라이트 대신 자식 SkeletonAnimation이 idle·walk·공격을 재생하고 이동 방향으로 좌우를 뒤집는다(이때 호버 외곽선은 그리지 않는다). Spine 몸체에는 직업색(BodyColor)을 흰색과 섞은 연한 틴트를 곱해 직업을 구분한다. Spine 공격 애니메이션은 지금 공격 방식(무기 방향)이 정한 것을 쓰고, 공격 간격에 맞춰 재생 속도를 바꾼다. 공격을 시작하면 피해(투사체는 발사)까지의 지연을 알려 주고, 투사체는 Spine 화살 뼈 위치에서 나가며 발사 뒤에는 Spine 화살을 숨긴다. 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 캐릭터 모양을 따라 외곽선이 그려지며(외곽선 셰이더), 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서, 발광·후광·호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
 public class UnitView : CombatantView
 {
     public int SourceWeaponId { get; private set; } = -1;
@@ -39,6 +39,7 @@ public class UnitView : CombatantView
     [SerializeField, Tooltip("정지 중 반복 재생하는 Spine 애니메이션 이름")] private string idleAnimation = "idle";
     [SerializeField, Tooltip("이동 중 반복 재생하는 Spine 애니메이션 이름")] private string walkAnimation = "walk";
     [SerializeField, Tooltip("공격할 때 한 번 재생하는 Spine 애니메이션 이름. 공격 방식이 정한 애니메이션이 없거나 스켈레톤에 없을 때 쓴다")] private string attackAnimation = "attack";
+    [SerializeField, Range(0f, 1f), Tooltip("Spine 몸체에 직업색(UnitClassSO.BodyColor)을 섞는 강도. 0 = 원래 색, 1 = 직업색 그대로 곱함")] private float spineTintStrength = 0.45f;
     [SerializeField, Tooltip("투사체가 나가는 Spine 뼈 이름. 스켈레톤에 없으면 몸통 가운데에서 나간다")] private string projectileBone = "arrow";
     [SerializeField, Tooltip("투사체를 쏜 뒤 숨기는 Spine 슬롯 이름(애니메이션 속 화살이 투사체와 겹쳐 보이지 않게)")] private string projectileSlot = "arrow";
 
@@ -131,6 +132,14 @@ public class UnitView : CombatantView
     {
         if (attackSpeed <= 0f) return animationLength;
         return intervalRatio / attackSpeed;
+    }
+
+    //Spine 몸체 틴트: 흰색과 직업색을 강도만큼 섞는다(알파는 항상 1)
+    public static Color GetSpineTint(Color bodyColor, float strength)
+    {
+        Color tint = Color.Lerp(Color.white, bodyColor, strength);
+        tint.a = 1f;
+        return tint;
     }
 
     //좌우 방향: 움직였으면 이동 방향(+1 오른쪽/−1 왼쪽), 거의 안 움직였으면 직전 방향 유지
@@ -300,6 +309,8 @@ public class UnitView : CombatantView
         spine.skeletonDataAsset = unitClass.Skeleton;
         spine.transform.localScale = Vector3.one * unitClass.SkeletonScale;
         spine.Initialize(true);
+        Color tint = GetSpineTint(unitClass.BodyColor, spineTintStrength);
+        spine.Skeleton.SetColor(tint.r, tint.g, tint.b, tint.a);
         spine.UpdateLocal -= OnSpineUpdateLocal;
         spine.UpdateLocal += OnSpineUpdateLocal;
         spine.Skeleton.ScaleX = spineFacing;
