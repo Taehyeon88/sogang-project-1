@@ -1,0 +1,75 @@
+spearman.png
+size: 256,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+weapon
+  rotate: false
+  xy: 4, 4
+  size: 20, 193
+  orig: 20, 193
+  offset: 0, 0
+  index: -1
+bottomTorso
+  rotate: false
+  xy: 28, 4
+  size: 51, 113
+  orig: 51, 113
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 83, 4
+  size: 91, 97
+  orig: 91, 97
+  offset: 0, 0
+  index: -1
+frontHand
+  rotate: false
+  xy: 178, 4
+  size: 41, 76
+  orig: 41, 76
+  offset: 0, 0
+  index: -1
+backThigh
+  rotate: false
+  xy: 4, 201
+  size: 34, 53
+  orig: 34, 53
+  offset: 0, 0
+  index: -1
+frontThigh
+  rotate: false
+  xy: 42, 201
+  size: 24, 51
+  orig: 24, 51
+  offset: 0, 0
+  index: -1
+frontShin
+  rotate: false
+  xy: 70, 201
+  size: 42, 50
+  orig: 42, 50
+  offset: 0, 0
+  index: -1
+backShin
+  rotate: false
+  xy: 116, 201
+  size: 44, 49
+  orig: 44, 49
+  offset: 0, 0
+  index: -1
+backHand
+  rotate: false
+  xy: 164, 201
+  size: 60, 37
+  orig: 60, 37
+  offset: 0, 0
+  index: -1
+topTorso
+  rotate: false
+  xy: 4, 258
+  size: 65, 37
+  orig: 65, 37
+  offset: 0, 0
+  index: -1
