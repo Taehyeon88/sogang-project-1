@@ -561,12 +561,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::CheatSystem
   inventory: {fileID: 627000964}
   weapons:
-  - {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
-  - {fileID: 11400000, guid: aa6cfb6ff6c7d0f469d08651d87a7d9c, type: 2}
-  - {fileID: 11400000, guid: d363c87526353c74fb7db2f594c84fe8, type: 2}
-  - {fileID: 11400000, guid: 257a2594b87cb2a45b4291bf97400b4e, type: 2}
-  - {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
-  weaponGeneration: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+  - <Weapon>k__BackingField: {fileID: 11400000, guid: ff6b0df350f744d499adedfe3ab04741, type: 2}
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+  - <Weapon>k__BackingField: {fileID: 11400000, guid: aa6cfb6ff6c7d0f469d08651d87a7d9c, type: 2}
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+  - <Weapon>k__BackingField: {fileID: 11400000, guid: d363c87526353c74fb7db2f594c84fe8, type: 2}
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+  - <Weapon>k__BackingField: {fileID: 11400000, guid: 257a2594b87cb2a45b4291bf97400b4e, type: 2}
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+  - <Weapon>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
+    <Generation>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
+  - <Weapon>k__BackingField: {fileID: 11400000, guid: 333bcca24c3fc8842b164672b98aa646, type: 2}
+    <Generation>k__BackingField: {fileID: 11400000, guid: a6d8c624f1eda664db1726accaed6d34, type: 2}
   relics:
   - {fileID: 11400000, guid: dc407cb2045bfaa47ae3206fc22e0966, type: 2}
   - {fileID: 11400000, guid: c0880724feaf72343a5dd39a82f2d727, type: 2}
