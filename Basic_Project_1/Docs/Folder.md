@@ -18,19 +18,19 @@ Assets/
 ├─ Datas/            # .asset 인스턴스 — GameBalance, AttackModes/, Units/, Items/ (Weapons·Relics·Supports — 아이템 종류별), Enemies/, Generations/, Stages/ (스테이지 1~5), Drops/ (스테이지 구간별 드랍 테이블)
 ├─ Scenes/
 ├─ Prefabs/
-│  ├─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView, ProjectileView
+│  ├─ Views/         # Creator가 참조하는 공용 월드 View 프리팹(자식까지 미리 구성) — UnitView, EnemyView, DropView, DamageTextView, ProjectileView, AxeProjectileView(회전 도끼, SpinProjectileView)
 │  ├─ Environment/  # 씬에 직접 두는 배경 프리팹 — BattleGround(임시 탑다운 땅: Fill·Edge 타일 SpriteRenderer, Order −3000)
 │  └─ UI/            # Canvas 아래 창 프리팹(이름 = 컴포넌트명 ~UI) — BattleWindowUI, InventoryWindowUI, SquadPanelUI, TrayPanelUI, ItemPopupUI, ItemMenuUI, EnhanceWindowUI, ConfirmPopupUI, SettingsWindowUI, ToastUI, StageHudUI, StatsOverlayUI. (2026-12-06: `BattleWindowUI` 프리팹은 더 이상 씬에 따로 두지 않는다 — 인벤토리 버튼·창고 배지는 `StageHudUI`로 옮겼고, 컴포넌트는 `StageHudUI` 프리팹 루트에 있다)
 │     └─ Elements/   # 창이 여러 개 만들어 쓰는 반복 요소 — TraySlotUI, SquadRowUI, ToastMessageUI(ToastCreator가 풀링)
 ├─ Art/              # 임시 에셋 → 아트 팀원 리소스로 교체 (PPU 100, 피벗 하단 중앙)
-│  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조. Spine/<무기>/ = 직업별 Spine 에셋(검사·창·활·갈고리: json·atlas.txt·png + 자동 생성 SkeletonData·Atlas·Material, preview.html은 웹 미리보기) — UnitClassSO.Skeleton이 참조. Swordsman/Spine/ = 예전 검사 Spine(현재 참조 없음)
+│  ├─ Units/         # 직업별 몸체 스프라이트 — UnitClassSO.Sprite가 참조. Spine/<무기>/ = 직업별 Spine 에셋(검사·검사2(2세대 검)·창·활·갈고리·도끼: json·atlas.txt·png + 자동 생성 SkeletonData·Atlas·Material, preview.html은 웹 미리보기) — UnitClassSO.Skeleton이 참조. Swordsman/Spine/ = 예전 검사 Spine(현재 참조 없음)
 │  ├─ Enemies/       # 적별 몸체 스프라이트 — EnemyDataSO.Sprite가 참조 (크기·색은 이미지가 담당)
 │  ├─ Relics/        # 유물타일.png(아트 원본 시트) → 모양별 석판 스프라이트 RelicShape_{가로}x{세로}_{줄별 칸 유무}.png(Tools/유물 석판 굽기로 생성·덮어쓰기, 인벤토리 1칸 = 96px = 48px 쿼터 2×2, 유물별 아이콘의 바탕)
 │  │  ├─ Icons/      # 유물별 아이콘 Relic~.png = 모양 석판 + RelicItemSO.Runes 합성(Tools/유물 석판 굽기로 생성, RelicItemSO.Icon이 참조)
 │  │  └─ Runes/      # 앵글로색슨 룬 28자 아트 팩(AngloSaxonRunes). Sprites/Glow/{White·Blue·Red} = 등급별 룬(일반·희귀·에픽), Sprite로 임포트
 │  ├─ weaponPNG/     # 아트 팀 무기·깃발 원본({키}{Normal|Rare|Epic}.png)
 │  │  └─ Baked/      # Tools/무기 아이콘 굽기로 생성·덮어쓰기. Grid/ = 격자용(칸당 96px), Slot/ = 한 칸용(256×256). RarityIcons가 참조
-│  ├─ Projectiles/   # 투사체 스프라이트(Arrow.png = 임시 화살, 오른쪽이 앞·피벗 중앙) — ProjectileView 프리팹이 참조
+│  ├─ Projectiles/   # 투사체 스프라이트(Arrow.png = 임시 화살, 오른쪽이 앞·피벗 중앙 — ProjectileView 프리팹이 참조. Axe.png = 도끼 Spine 아틀라스의 frontWeapon을 잘라 낸 던지는 도끼, 167 PPU로 손에 든 크기와 맞춤 — AxeProjectileView가 참조)
 │  ├─ UI/            # UI 프레임 9-slice 스프라이트 UiPanel·UiSlot·UiButton(·Pressed·Blood)·UiTooltip·UiDivider·UiVignette (Tools/UI 프레임 굽기로 생성·덮어쓰기, 색을 직접 구움 → Image.color 흰색)
 │  ├─ Fonts/         # UI 글꼴 — 나눔명조 Regular·Bold(SIL OFL 1.1, OFL.txt 동봉). 모든 UI 프리팹 Text의 Font, GridUI·PlacementPreviewUI의 labelFont가 Regular를 참조(StageHudUI 글자는 작은 화면에서 흐려 보여 2026-12-06 Bold로 변경, Canvas Pixel Perfect 켬)
 │  ├─ Ground/        # 임시 탑다운 땅 타일 GroundTile(32px 반복)·GroundEdge(윗단 풀) — PPU 33.33(유닛과 같은 1px = 0.03단위), 피벗 중앙, Full Rect·Repeat

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-//ProjectileView 검증. 포물선 중간 높이, 도착 위치·도착 판정, 진행 방향 기울기, 풀 반납 시 상태 초기화를 확인한다.
+//ProjectileView 검증. 포물선 중간 높이, 도착 위치·도착 판정, 진행 방향 기울기, 풀 반납 시 상태 초기화, 회전 투사체(SpinProjectileView)의 던진 방향별 회전을 확인한다.
 public class ProjectileViewTests
 {
     private const float delta = 0.001f;
@@ -71,5 +71,29 @@ public class ProjectileViewTests
         Assert.IsFalse(view.IsFlying);
         Assert.IsFalse(view.IsArrived);
         Assert.AreEqual(before, view.transform.position);
+    }
+
+    [Test]
+    public void 회전_투사체는_오른쪽으로_던지면_시계_방향_왼쪽이면_반시계로_돈다()
+    {
+        Assert.AreEqual(-360f, SpinProjectileView.GetSpinAngle(Vector3.zero, Vector3.right, 0.5f, 720f), delta);
+        Assert.AreEqual(360f, SpinProjectileView.GetSpinAngle(Vector3.zero, Vector3.left, 0.5f, 720f), delta);
+        Assert.AreEqual(0f, SpinProjectileView.GetSpinAngle(Vector3.zero, Vector3.right, 0f, 720f), delta);
+    }
+
+    [Test]
+    public void 회전_투사체도_같은_포물선으로_날아간다()
+    {
+        GameObject go = new("SpinForTest");
+        created.Add(go);
+        SpinProjectileView view = go.AddComponent<SpinProjectileView>();
+
+        view.Launch(Vector3.zero, new Vector3(4f, 0f, 0f), 1f, 1f);
+        view.Tick(0.5f);
+        Assert.AreEqual(2f, view.transform.position.x, delta);
+        Assert.AreEqual(1f, view.transform.position.y, delta);
+
+        view.Tick(0.125f);
+        Assert.AreEqual(-90f, Mathf.DeltaAngle(0f, view.transform.eulerAngles.z), 0.01f);
     }
 }

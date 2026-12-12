@@ -1,0 +1,75 @@
+axe.png
+size: 256,256
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+head
+  rotate: false
+  xy: 4, 4
+  size: 95, 115
+  orig: 95, 115
+  offset: 0, 0
+  index: -1
+frontHand
+  rotate: false
+  xy: 103, 4
+  size: 47, 85
+  orig: 47, 85
+  offset: 0, 0
+  index: -1
+backHand
+  rotate: false
+  xy: 154, 4
+  size: 34, 72
+  orig: 34, 72
+  offset: 0, 0
+  index: -1
+backWeapon
+  rotate: false
+  xy: 4, 123
+  size: 94, 65
+  orig: 94, 65
+  offset: 0, 0
+  index: -1
+torso
+  rotate: false
+  xy: 102, 123
+  size: 28, 56
+  orig: 28, 56
+  offset: 0, 0
+  index: -1
+frontShin
+  rotate: false
+  xy: 134, 123
+  size: 53, 54
+  orig: 53, 54
+  offset: 0, 0
+  index: -1
+backThigh
+  rotate: false
+  xy: 191, 123
+  size: 38, 52
+  orig: 38, 52
+  offset: 0, 0
+  index: -1
+frontThigh
+  rotate: false
+  xy: 4, 192
+  size: 30, 52
+  orig: 30, 52
+  offset: 0, 0
+  index: -1
+backShin
+  rotate: false
+  xy: 38, 192
+  size: 48, 49
+  orig: 48, 49
+  offset: 0, 0
+  index: -1
+frontWeapon
+  rotate: false
+  xy: 90, 192
+  size: 100, 44
+  orig: 100, 44
+  offset: 0, 0
+  index: -1

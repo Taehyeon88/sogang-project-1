@@ -97,7 +97,7 @@ public static class TestSoFactory
 
     //무기에 세대별 외형 한 항목을 추가한다. rarityIcon이 있으면 그 외형의 등급별 아이콘도 넣는다
     public static WeaponItemSO WithVariant(WeaponItemSO weapon, GenerationSO generation, Sprite icon,
-        RarityType rarity = RarityType.COMMON, Sprite gridIcon = null, Sprite slotIcon = null)
+        RarityType rarity = RarityType.COMMON, Sprite gridIcon = null, Sprite slotIcon = null, Object skeleton = null)
     {
         SerializedObject obj = new(weapon);
         SerializedProperty list = obj.FindProperty("<Variants>k__BackingField");
@@ -105,6 +105,7 @@ public static class TestSoFactory
         SerializedProperty element = list.GetArrayElementAtIndex(list.arraySize - 1);
         element.FindPropertyRelative("<Generation>k__BackingField").objectReferenceValue = generation;
         element.FindPropertyRelative("<Icon>k__BackingField").objectReferenceValue = icon;
+        element.FindPropertyRelative("<Skeleton>k__BackingField").objectReferenceValue = skeleton;
         if (gridIcon != null || slotIcon != null)
         {
             FillRarityIcon(element.FindPropertyRelative("<RarityIcons>k__BackingField"), rarity, gridIcon, slotIcon);

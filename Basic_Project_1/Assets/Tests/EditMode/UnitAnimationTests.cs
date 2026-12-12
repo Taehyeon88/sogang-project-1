@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-//UnitView 스프라이트 프레임 애니메이션 검증. TickAnimation을 직접 호출해 걷기 반복·공격 1회·기본 스프라이트 복귀를 확인한다.
+//UnitView 스프라이트 프레임 애니메이션 검증. TickAnimation을 직접 호출해 걷기 반복·공격 1회·기본 스프라이트 복귀와, 타격 순서별 투사체 뼈·슬롯 이름 고르기를 확인한다.
 public class UnitAnimationTests
 {
     private readonly List<GameObject> created = new();
@@ -192,13 +192,13 @@ public class UnitAnimationTests
     public void PlayAttack은_타격_시점_비율_곱하기_연출_시간을_지연으로_돌려준다()
     {
         UnitView view = MakeUnit(Actor(0f), MakeSprite(), null, MakeSprites(2));
-        Assert.AreEqual(0f, view.PlayAttack(), 0.0001f);
+        Assert.AreEqual(0f, view.PlayAttack()[0], 0.0001f);
 
         //공격 속도 1 → 연출 0.3초(간격 0.9초보다 짧음) × 0.5
         AttackModeSO mode = TestSoFactory.AttackMode("베기", hitTimeRatio: 0.5f);
         assets.Add(mode);
         view.SetAttackMode(mode);
-        Assert.AreEqual(0.15f, view.PlayAttack(), 0.0001f);
+        Assert.AreEqual(0.15f, view.PlayAttack()[0], 0.0001f);
     }
 
     [Test]
@@ -208,6 +208,56 @@ public class UnitAnimationTests
         Assert.AreEqual(0.9f, UnitView.GetSpineAttackSeconds(0.7f, 1f, 0.9f), 0.0001f);
         Assert.AreEqual(0.45f, UnitView.GetSpineAttackSeconds(0.7f, 2f, 0.9f), 0.0001f);
         Assert.AreEqual(0.7f, UnitView.GetSpineAttackSeconds(0.7f, 0f, 0.9f), 0.0001f);
+    }
+
+    [Test]
+    public void 타격_이벤트가_하나면_일정한_속도_기준_시점이고_구간_재생은_없다()
+    {
+        List<float> hits = new();
+        List<Vector2> warp = new();
+
+        //길이 0.8초 중 0.3초 이벤트, 연출 1.6초 → 0.6초
+        UnitView.GetSpineHitTiming(0.8f, new List<float> { 0.3f }, 1.6f, 2f, hits, warp);
+
+        Assert.AreEqual(1, hits.Count);
+        Assert.AreEqual(0.6f, hits[0], 0.0001f);
+        Assert.AreEqual(0, warp.Count);
+    }
+
+    [Test]
+    public void 타격_이벤트가_여럿이면_타격_간격이_공격_간격_나누기_개수로_일정하다()
+    {
+        List<float> hits = new();
+        List<Vector2> warp = new();
+
+        //도끼: 길이 1.35초, 이벤트 0.275·0.59초, 공격 간격 1초, 연출 0.9초
+        UnitView.GetSpineHitTiming(1.35f, new List<float> { 0.275f, 0.59f }, 0.9f, 1f, hits, warp);
+
+        Assert.AreEqual(2, hits.Count);
+        Assert.AreEqual(0.5f, hits[1] - hits[0], 0.0001f);
+        //첫 타격 전 구간과 마지막 타격 뒤 구간의 재생 속도가 같다
+        float headSpeed = 0.275f / hits[0];
+        float tailSpeed = (1.35f - 0.59f) / (0.9f - hits[1]);
+        Assert.AreEqual(headSpeed, tailSpeed, 0.0001f);
+        //구간 재생: 타격 순간에 애니메이션이 정확히 이벤트 시간에 있다
+        Assert.AreEqual(0.275f, UnitView.WarpAnimationTime(warp, hits[0]), 0.0001f);
+        Assert.AreEqual(0.59f, UnitView.WarpAnimationTime(warp, hits[1]), 0.0001f);
+        Assert.AreEqual(1.35f, UnitView.WarpAnimationTime(warp, 0.9f), 0.0001f);
+        Assert.AreEqual(0f, UnitView.WarpAnimationTime(warp, 0f), 0.0001f);
+    }
+
+    [Test]
+    public void 연출_시간에_일정한_간격을_담을_수_없으면_일정한_속도_기준으로_돌아간다()
+    {
+        List<float> hits = new();
+        List<Vector2> warp = new();
+
+        //간격 2초 ÷ 2 = 1초인데 연출이 0.9초뿐
+        UnitView.GetSpineHitTiming(1.35f, new List<float> { 0.275f, 0.59f }, 0.9f, 2f, hits, warp);
+
+        Assert.AreEqual(0, warp.Count);
+        Assert.AreEqual(0.275f / 1.35f * 0.9f, hits[0], 0.0001f);
+        Assert.AreEqual(0.59f / 1.35f * 0.9f, hits[1], 0.0001f);
     }
 
     [Test]
@@ -249,5 +299,18 @@ public class UnitAnimationTests
 
         Assert.AreEqual(0, view.AttackPlayCount);
         Assert.DoesNotThrow(() => view.TickAnimation(0.1f));
+    }
+
+    [Test]
+    public void 타격_순서별_이름은_넘치면_마지막_비면_기본값을_쓴다()
+    {
+        string[] names = { "back-axe", "front-axe" };
+
+        Assert.AreEqual("back-axe", UnitView.PickName(names, 0, "arrow"));
+        Assert.AreEqual("front-axe", UnitView.PickName(names, 1, "arrow"));
+        Assert.AreEqual("front-axe", UnitView.PickName(names, 5, "arrow"));
+        Assert.AreEqual("arrow", UnitView.PickName(null, 0, "arrow"));
+        Assert.AreEqual("arrow", UnitView.PickName(new string[0], 1, "arrow"));
+        Assert.AreEqual("arrow", UnitView.PickName(new[] { "" }, 0, "arrow"));
     }
 }

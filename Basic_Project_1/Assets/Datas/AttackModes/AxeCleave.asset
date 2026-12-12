@@ -17,4 +17,15 @@ MonoBehaviour:
   <DamageMultiplier>k__BackingField: 0.8
   <AttackSpeedMultiplier>k__BackingField: 1
   <MaxTargets>k__BackingField: 2
-  <UseProjectile>k__BackingField: 0
+  <UseProjectile>k__BackingField: 1
+  <ProjectilePrefab>k__BackingField: {fileID: 1856524979553108196, guid: 5ba3895e037946978fa9b857328b2d52, type: 3}
+  <ProjectileBones>k__BackingField:
+  - back-axe
+  - front-axe
+  <ProjectileSlots>k__BackingField:
+  - backWeapon
+  - frontWeapon
+  <HitEvents>k__BackingField:
+  - throw_back
+  - throw_front
+  <SpineAnimation>k__BackingField: attack

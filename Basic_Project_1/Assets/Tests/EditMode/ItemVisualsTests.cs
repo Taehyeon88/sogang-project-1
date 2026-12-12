@@ -1,7 +1,8 @@
 using NUnit.Framework;
+using Spine.Unity;
 using UnityEngine;
 
-//ItemVisuals 아이콘 조회 검증. 격자용(GetIcon)·한 칸용(GetSlotIcon)의 등급·세대 외형 우선순위와 대체 순서를 확인한다.
+//ItemVisuals 아이콘 조회 검증. 격자용(GetIcon)·한 칸용(GetSlotIcon)의 등급·세대 외형 우선순위와 대체 순서, 세대별 유닛 스켈레톤 선택을 확인한다.
 public class ItemVisualsTests
 {
     private static Vector2Int[] shape = { new Vector2Int(0, 0), new Vector2Int(0, 1) };
@@ -11,6 +12,19 @@ public class ItemVisualsTests
     private static WeaponItemSO NewWeapon() => TestSoFactory.Weapon(shape, TestSoFactory.UnitClass());
 
     private static GenerationSO NewGeneration(int number) => TestSoFactory.Generation(number, 1, 10, 10f, 0f, 0f);
+
+    [Test]
+    public void 세대_외형에_스켈레톤이_있으면_그_세대_유닛은_그것을_쓰고_아니면_직업_스켈레톤이다()
+    {
+        GenerationSO gen1 = NewGeneration(1), gen2 = NewGeneration(2);
+        SkeletonDataAsset gen2Skeleton = ScriptableObject.CreateInstance<SkeletonDataAsset>();
+        WeaponItemSO weapon = TestSoFactory.WithVariant(NewWeapon(), gen2, null, skeleton: gen2Skeleton);
+
+        Assert.AreSame(gen2Skeleton, ItemVisuals.GetSkeleton(weapon, gen2));
+        Assert.IsNull(ItemVisuals.GetSkeleton(weapon, gen1));
+        Assert.IsNull(ItemVisuals.GetSkeleton(weapon, null));
+        Object.DestroyImmediate(gen2Skeleton);
+    }
 
     [Test]
     public void 등급이_맞는_GridIcon이_기본_Icon보다_우선한다()

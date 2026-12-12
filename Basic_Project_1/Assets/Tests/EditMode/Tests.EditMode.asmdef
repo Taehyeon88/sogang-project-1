@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "Game",
+        "spine-unity",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

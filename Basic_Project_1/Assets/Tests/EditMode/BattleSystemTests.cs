@@ -495,6 +495,32 @@ public class BattleSystemTests
     }
 
     [Test]
+    public void 여러_번_때리는_공격은_타격마다_대상을_하나씩_나누고_마지막_타격이_나머지를_맡는다()
+    {
+        CombatActor a = new(10f, 0f, 0f, 0f, 0f, 0f, 1f, 1f);
+        CombatActor b = new(10f, 0f, 0f, 0f, 0f, 0f, 1f, 2f);
+        CombatActor c = new(10f, 0f, 0f, 0f, 0f, 0f, 1f, 3f);
+        List<CombatActor> group = new() { a, b, c };
+        List<CombatActor> results = new();
+
+        BattleSystem.PickGroupTargets(group, 0, 2, results);
+        CollectionAssert.AreEqual(new[] { a }, results);
+
+        BattleSystem.PickGroupTargets(group, 1, 2, results);
+        CollectionAssert.AreEqual(new[] { b, c }, results);
+
+        //대상이 하나뿐이면 두 타격 모두 그 대상을 때린다
+        BattleSystem.PickGroupTargets(new List<CombatActor> { a }, 0, 2, results);
+        CollectionAssert.AreEqual(new[] { a }, results);
+        BattleSystem.PickGroupTargets(new List<CombatActor> { a }, 1, 2, results);
+        CollectionAssert.AreEqual(new[] { a }, results);
+
+        //대상이 없으면 맡을 대상도 없다
+        BattleSystem.PickGroupTargets(new List<CombatActor>(), 1, 2, results);
+        Assert.AreEqual(0, results.Count);
+    }
+
+    [Test]
     public void 웨이브를_멈추면_예약된_타격은_사라진다()
     {
         Setup((DelayedBow(false), new Vector2Int(0, 0), 0));

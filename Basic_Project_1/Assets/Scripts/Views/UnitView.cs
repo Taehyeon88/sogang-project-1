@@ -1,8 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using Spine.Unity;
 using UnityEngine;
 
-//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 직업에 Spine 스켈레톤이 지정돼 있으면 몸체 스프라이트 대신 자식 SkeletonAnimation이 idle·walk·공격을 재생하고 이동 방향으로 좌우를 뒤집는다(이때 호버 외곽선은 그리지 않는다). Spine 몸체에는 직업색(BodyColor)을 흰색과 섞은 연한 틴트를 곱해 직업을 구분한다. Spine 공격 애니메이션은 지금 공격 방식(무기 방향)이 정한 것을 쓰고, 공격 간격에 맞춰 재생 속도를 바꾼다. 공격을 시작하면 피해(투사체는 발사)까지의 지연을 알려 주고, 투사체는 Spine 화살 뼈 위치에서 나가며 발사 뒤에는 Spine 화살을 숨긴다. 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 캐릭터 모양을 따라 외곽선이 그려지며(외곽선 셰이더), 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서, 발광·후광·호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
+//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 직업에 Spine 스켈레톤이 지정돼 있으면 몸체 스프라이트 대신 자식 SkeletonAnimation이 idle·walk·공격을 재생하고 이동 방향으로 좌우를 뒤집는다(이때 호버 외곽선은 그리지 않는다). Spine 몸체에는 직업색(BodyColor)을 흰색과 섞은 연한 틴트를 곱해 직업을 구분한다. Spine 공격 애니메이션은 지금 공격 방식(무기 방향)이 정한 것을 쓰고, 공격 간격에 맞춰 재생 속도를 바꾼다. 공격을 시작하면 피해(투사체는 발사)까지의 지연을 알려 주고(공격 방식의 타격 이벤트가 애니메이션에 있으면 그 시점, 여러 개면 타격 간격이 일정하도록 구간별 재생 속도를 바꾼다), 투사체는 Spine 화살 뼈(공격 방식이 타격 순서별 뼈를 정하면 그 뼈 — 쌍도끼는 던지는 손의 도끼) 위치에서 나가며, 발사 뒤에는 애니메이션 속 그 무기 슬롯을 애니메이션이 스스로 비울 때까지(없으면 다음 공격까지) 숨긴다. 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 캐릭터 모양을 따라 외곽선이 그려지며(외곽선 셰이더), 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서, 발광·후광·호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
 public class UnitView : CombatantView
 {
     public int SourceWeaponId { get; private set; } = -1;
@@ -12,6 +13,7 @@ public class UnitView : CombatantView
     public bool IsHighlighted => highlight != null && highlight.gameObject.activeSelf;
     public bool IsAttackBuffed { get; private set; }
     public bool UsesProjectile { get; private set; }
+    public ProjectileView ProjectilePrefab { get; private set; }
     public int AttackPlayCount { get; private set; }
 
     //Spine이면 스켈레톤 크기, 아니면 스프라이트 크기
@@ -66,15 +68,25 @@ public class UnitView : CombatantView
     private string spineLoop;
     private string modeAttackAnimation;
     private float modeHitTimeRatio;
-    private bool projectileSlotHidden;
+    private string[] modeHitEvents;
+    private string[] modeProjectileBones;
+    private string[] modeProjectileSlots;
+    private Spine.TrackEntry attackEntry;
+    private readonly List<float> hitDelays = new();
+    private readonly List<float> eventTimes = new();
+    //여러 번 때리는 공격의 구간별 재생: (실제 경과 시간, 애니메이션 시간) 꺾은선. 비어 있으면 일정한 속도로 재생
+    private readonly List<Vector2> spineWarp = new();
+    //발사 뒤 숨기는 중인 슬롯 이름들
+    private readonly List<string> hiddenSlots = new();
 
     private const float moveEpsilon = 0.0001f;
 
-    public void Initialize(CombatActor actor, UnitClassSO unitClass, float groundY, int sourceWeaponId = -1)
+    //skeleton: 이 유닛을 그릴 Spine 스켈레톤(무기 세대 외형). null이면 직업 기본 스켈레톤
+    public void Initialize(CombatActor actor, UnitClassSO unitClass, float groundY, int sourceWeaponId = -1, SkeletonDataAsset skeleton = null)
     {
         SourceWeaponId = sourceWeaponId;
         UnitClass = unitClass;
-        SetupSpine(unitClass);
+        SetupSpine(unitClass, skeleton != null ? skeleton : unitClass.Skeleton);
         Build(actor, unitClass.ClassName, unitClass.Sprite, groundY);
         if (!spineActive) FitHighlight();
 
@@ -91,40 +103,124 @@ public class UnitView : CombatantView
     }
 
     //Publics
-    //공격 연출을 처음부터 재생하고(재생 중이면 다시 시작), 피해(투사체는 발사)가 들어갈 때까지의 지연(초)을 돌려준다 = 타격 시점 비율 × 이번 연출 시간
-    public float PlayAttack()
+    //공격 연출을 처음부터 재생하고(재생 중이면 다시 시작), 타격마다 피해(투사체는 발사)가 들어갈 때까지의 지연(초)을 순서대로 돌려준다(보통 1개).
+    //타격 이벤트가 애니메이션에 있으면 그 시점, 없으면 타격 시점 비율 × 이번 연출 시간. 돌려준 목록은 다음 PlayAttack까지만 유효하다
+    public IReadOnlyList<float> PlayAttack()
     {
         AttackPlayCount++;
         attacking = true;
         attackElapsed = 0f;
-        projectileSlotHidden = false;
+        hiddenSlots.Clear();
+        hitDelays.Clear();
+        spineWarp.Clear();
+        attackEntry = null;
 
-        if (Actor == null) return 0f;
-        if (!spineActive) return modeHitTimeRatio * GetAttackDuration();
+        if (Actor == null)
+        {
+            hitDelays.Add(0f);
+            return hitDelays;
+        }
+        if (!spineActive)
+        {
+            hitDelays.Add(modeHitTimeRatio * GetAttackDuration());
+            return hitDelays;
+        }
 
-        Spine.TrackEntry entry = spine.AnimationState.SetAnimation(0, GetSpineAttackAnimation(), false);
-        float length = entry.Animation.Duration;
+        attackEntry = spine.AnimationState.SetAnimation(0, GetSpineAttackAnimation(), false);
+        float length = attackEntry.Animation.Duration;
         spineAttackSeconds = GetSpineAttackSeconds(length, Actor.AttackSpeed, attackIntervalRatio);
-        entry.TimeScale = length / spineAttackSeconds;
+        attackEntry.TimeScale = length / spineAttackSeconds;
         spineLoop = null;
-        return modeHitTimeRatio * spineAttackSeconds;
+
+        CollectEventTimes(attackEntry.Animation, modeHitEvents, eventTimes);
+        if (eventTimes.Count == 0)
+        {
+            hitDelays.Add(modeHitTimeRatio * spineAttackSeconds);
+            return hitDelays;
+        }
+
+        float interval = Actor.AttackSpeed > 0f ? 1f / Actor.AttackSpeed : spineAttackSeconds;
+        GetSpineHitTiming(length, eventTimes, spineAttackSeconds, interval, hitDelays, spineWarp);
+        if (spineWarp.Count > 0) attackEntry.TimeScale = 0f;
+        return hitDelays;
     }
 
-    //투사체가 나가는 월드 좌표: Spine 화살 뼈가 있으면 그 위치, 없으면 몸통 가운데
-    public Vector3 GetProjectileOrigin()
+    //Spine 타격 시점(실제 초). 이벤트가 1개면 일정한 속도 재생 기준(이벤트 시간 ÷ 길이 × 연출 시간).
+    //2개 이상이면 타격 간격을 공격 간격 ÷ 개수로 일정하게 맞추고, 첫 타격 전 구간과 마지막 타격 뒤 구간은 같은 속도가 되게 첫 타격 시점을 정한다.
+    //그 꺾은선(실제 시간, 애니메이션 시간)을 warp에 채운다. 연출 시간 안에 담을 수 없으면 일정한 속도 기준으로 돌아간다(warp 비움)
+    public static void GetSpineHitTiming(float length, IReadOnlyList<float> eventTimes, float displaySeconds, float interval,
+        List<float> hitTimes, List<Vector2> warp)
+    {
+        hitTimes.Clear();
+        warp.Clear();
+        int count = eventTimes.Count;
+        if (count == 0 || length <= 0f) return;
+
+        float step = interval / count;
+        float rest = displaySeconds - (count - 1) * step;
+        float head = eventTimes[0];
+        float tail = length - eventTimes[count - 1];
+        if (count == 1 || rest <= 0f || head + tail <= 0f)
+        {
+            foreach (float time in eventTimes) hitTimes.Add(time / length * displaySeconds);
+            return;
+        }
+
+        float first = head * rest / (head + tail);
+        warp.Add(new Vector2(0f, 0f));
+        for (int i = 0; i < count; i++)
+        {
+            float hit = first + i * step;
+            hitTimes.Add(hit);
+            warp.Add(new Vector2(hit, eventTimes[i]));
+        }
+        warp.Add(new Vector2(displaySeconds, length));
+    }
+
+    //꺾은선(실제 시간 → 애니메이션 시간)에서 실제 경과 시간에 해당하는 애니메이션 시간. 범위 밖은 양 끝 값
+    public static float WarpAnimationTime(IReadOnlyList<Vector2> warp, float realTime)
+    {
+        if (warp.Count == 0) return realTime;
+        if (realTime <= warp[0].x) return warp[0].y;
+
+        for (int i = 1; i < warp.Count; i++)
+        {
+            Vector2 from = warp[i - 1];
+            Vector2 to = warp[i];
+            if (realTime > to.x) continue;
+
+            float span = to.x - from.x;
+            return span <= 0f ? to.y : Mathf.Lerp(from.y, to.y, (realTime - from.x) / span);
+        }
+        return warp[warp.Count - 1].y;
+    }
+
+    //hitIndex번째 타격의 투사체가 나가는 월드 좌표: 공격 방식이 정한 뼈 → 기본 화살 뼈 → 몸통 가운데 순으로 있는 것
+    public Vector3 GetProjectileOrigin(int hitIndex = 0)
     {
         if (!spineActive) return BodyCenter;
 
-        Spine.Bone bone = spine.Skeleton.FindBone(projectileBone);
+        Spine.Bone bone = spine.Skeleton.FindBone(PickName(modeProjectileBones, hitIndex, projectileBone)) ?? spine.Skeleton.FindBone(projectileBone);
         if (bone == null) return BodyCenter;
         return spine.transform.TransformPoint(new Vector3(bone.AppliedPose.WorldX, bone.AppliedPose.WorldY, 0f));
     }
 
-    //투사체를 쐈으니 이번 공격이 끝날 때까지 애니메이션 속 화살을 숨긴다(다음 공격에서 다시 보인다)
-    public void HideProjectileSlot()
+    //hitIndex번째 투사체를 쐈으니 애니메이션 속 그 무기 슬롯을 숨긴다. 애니메이션이 슬롯을 스스로 비우면(던진 도끼가 사라지는 시점) 숨김을 풀어 이후 다시 쥐는 장면이 보이고,
+    //비우지 않으면 다음 공격까지 숨긴다
+    public void HideProjectileSlot(int hitIndex = 0)
     {
-        projectileSlotHidden = true;
-        if (spineActive) ApplyProjectileSlotHidden();
+        string slotName = PickName(modeProjectileSlots, hitIndex, projectileSlot);
+        if (!hiddenSlots.Contains(slotName)) hiddenSlots.Add(slotName);
+        if (spineActive) ApplyHiddenSlots(false);
+    }
+
+    //타격 순서별 이름 목록에서 index번째(넘치면 마지막). 목록이 비었거나 고른 이름이 비었으면 fallback
+    public static string PickName(string[] names, int index, string fallback)
+    {
+        if (names == null || names.Length == 0) return fallback;
+
+        string name = names[Mathf.Clamp(index, 0, names.Length - 1)];
+        return string.IsNullOrEmpty(name) ? fallback : name;
     }
 
     //Spine 공격 연출 시간: 공격 간격(비율 ÷ 공격 속도)에 맞춘다(공속이 낮으면 느리게, 높으면 빠르게). 공격 속도가 0 이하면 애니메이션 원래 길이
@@ -235,6 +331,7 @@ public class UnitView : CombatantView
         UnitClass = null;
         IsAttackBuffed = false;
         UsesProjectile = false;
+        ProjectilePrefab = null;
         GlowPlayCount = 0;
         BuffEffectPlayCount = 0;
         AttackPlayCount = 0;
@@ -247,7 +344,12 @@ public class UnitView : CombatantView
         spineLoop = null;
         modeAttackAnimation = null;
         modeHitTimeRatio = 0f;
-        projectileSlotHidden = false;
+        modeHitEvents = null;
+        modeProjectileBones = null;
+        modeProjectileSlots = null;
+        attackEntry = null;
+        spineWarp.Clear();
+        hiddenSlots.Clear();
         if (spine != null) spine.gameObject.SetActive(false);
         if (Body != null) Body.enabled = true;
     }
@@ -258,12 +360,16 @@ public class UnitView : CombatantView
         IsAttackBuffed = buffed;
     }
 
-    //지금 공격 방식(무기 방향)을 반영한다: 투사체 발사 여부(전투에서 발사 여부를 정한다)와 Spine 공격 애니메이션
+    //지금 공격 방식(무기 방향)을 반영한다: 투사체 발사 여부·프리팹·발사 뼈·숨길 슬롯(전투에서 발사에 쓴다)과 Spine 공격 애니메이션
     public void SetAttackMode(AttackModeSO mode)
     {
         UsesProjectile = mode != null && mode.UseProjectile;
+        ProjectilePrefab = mode != null ? mode.ProjectilePrefab : null;
+        modeProjectileBones = mode != null ? mode.ProjectileBones : null;
+        modeProjectileSlots = mode != null ? mode.ProjectileSlots : null;
         modeAttackAnimation = mode != null ? mode.SpineAnimation : null;
         modeHitTimeRatio = mode != null ? mode.HitTimeRatio : 0f;
+        modeHitEvents = mode != null ? mode.HitEvents : null;
     }
 
     //월드 좌표가 보이는 몸 판정 영역 위인지(호버 판정)
@@ -297,16 +403,16 @@ public class UnitView : CombatantView
     }
 
     //직업에 스켈레톤이 있으면 Spine을 켜고 몸체 스프라이트를 끈다(없으면 반대). 몸 크기는 스켈레톤 크기 × 배율
-    private void SetupSpine(UnitClassSO unitClass)
+    private void SetupSpine(UnitClassSO unitClass, SkeletonDataAsset skeleton)
     {
-        spineActive = spine != null && unitClass.Skeleton != null;
+        spineActive = spine != null && skeleton != null;
         if (spine != null) spine.gameObject.SetActive(spineActive);
         if (Body != null) Body.enabled = !spineActive;
         spineFacing = 1f;
         spineLoop = null;
         if (!spineActive) return;
 
-        spine.skeletonDataAsset = unitClass.Skeleton;
+        spine.skeletonDataAsset = skeleton;
         spine.transform.localScale = Vector3.one * unitClass.SkeletonScale;
         spine.Initialize(true);
         Color tint = GetSpineTint(unitClass.BodyColor, spineTintStrength);
@@ -315,7 +421,7 @@ public class UnitView : CombatantView
         spine.UpdateLocal += OnSpineUpdateLocal;
         spine.Skeleton.ScaleX = spineFacing;
         Spine.SkeletonData data = spine.Skeleton.Data;
-        spineSize = new Vector2(data.Width, data.Height) * unitClass.Skeleton.scale * unitClass.SkeletonScale;
+        spineSize = new Vector2(data.Width, data.Height) * skeleton.scale * unitClass.SkeletonScale;
         SetSpineLoop(idleAnimation);
     }
 
@@ -330,27 +436,57 @@ public class UnitView : CombatantView
         if (attacking)
         {
             attackElapsed += dt;
-            if (attackElapsed < spineAttackSeconds) return;
+            if (attackElapsed < spineAttackSeconds)
+            {
+                if (spineWarp.Count > 0 && attackEntry != null) attackEntry.TrackTime = WarpAnimationTime(spineWarp, attackElapsed);
+                return;
+            }
             attacking = false;
         }
 
         SetSpineLoop(Mathf.Abs(deltaX) > moveEpsilon ? walkAnimation : idleAnimation);
     }
 
-    //애니메이션이 슬롯 attachment를 매 프레임 다시 켜므로, 숨김 중이면 애니메이션 적용 직후(월드 변환 전)마다 다시 끈다
-    private void OnSpineUpdateLocal(ISkeletonRenderer skeletonRenderer)
+    //애니메이션 속 이벤트 가운데 이름이 names에 있는 것의 시간을 오름차순으로 모은다
+    private static void CollectEventTimes(Spine.Animation animation, string[] names, List<float> times)
     {
-        if (projectileSlotHidden) ApplyProjectileSlotHidden();
+        times.Clear();
+        if (names == null || names.Length == 0) return;
+
+        foreach (Spine.Timeline timeline in animation.Timelines)
+        {
+            if (timeline is not Spine.EventTimeline eventTimeline) continue;
+
+            foreach (Spine.Event spineEvent in eventTimeline.Events)
+            {
+                if (System.Array.IndexOf(names, spineEvent.Data.Name) >= 0) times.Add(spineEvent.Time);
+            }
+        }
+        times.Sort();
     }
 
-    //이번 프레임 렌더(AppliedPose)와 다음 갱신(Pose) 모두에서 화살 attachment를 끈다
-    private void ApplyProjectileSlotHidden()
+    //애니메이션이 슬롯 attachment를 매 프레임 다시 켜므로, 숨김 중이면 애니메이션 적용 직후(월드 변환 전)마다 다시 끈다.
+    //이때 애니메이션이 이미 비운 슬롯은 숨김을 푼다
+    private void OnSpineUpdateLocal(ISkeletonRenderer skeletonRenderer)
     {
-        Spine.Slot slot = spine.Skeleton.FindSlot(projectileSlot);
-        if (slot == null) return;
+        if (hiddenSlots.Count > 0) ApplyHiddenSlots(true);
+    }
 
-        slot.Pose.Attachment = null;
-        slot.AppliedPose.Attachment = null;
+    //이번 프레임 렌더(AppliedPose)와 다음 갱신(Pose) 모두에서 숨길 슬롯의 attachment를 끈다. releaseCleared면 애니메이션이 비운 슬롯·없는 슬롯은 목록에서 뺀다
+    private void ApplyHiddenSlots(bool releaseCleared)
+    {
+        for (int i = hiddenSlots.Count - 1; i >= 0; i--)
+        {
+            Spine.Slot slot = spine.Skeleton.FindSlot(hiddenSlots[i]);
+            if (slot == null || (releaseCleared && slot.Pose.Attachment == null))
+            {
+                hiddenSlots.RemoveAt(i);
+                continue;
+            }
+
+            slot.Pose.Attachment = null;
+            slot.AppliedPose.Attachment = null;
+        }
     }
 
     //공격 방식이 정한 애니메이션이 스켈레톤에 있으면 그것, 없으면 기본 공격 애니메이션

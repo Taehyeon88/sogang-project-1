@@ -1,10 +1,14 @@
 using UnityEngine;
 
-//투사체(화살) 표시. 출발점에서 도착점까지 정해진 시간 동안 포물선으로 날아가며 진행 방향으로 기운다. 시간은 ProjectileSystem이 흘려 주고, 도착 여부만 알려 준다(피해·반납은 하지 않는다).
+//투사체(화살) 표시. 출발점에서 도착점까지 정해진 시간 동안 포물선으로 날아가며 진행 방향으로 기운다(기울이는 방식은 하위 클래스가 바꿀 수 있다 — 회전 도끼는 SpinProjectileView). 시간은 ProjectileSystem이 흘려 주고, 도착 여부만 알려 준다(피해·반납은 하지 않는다).
 public class ProjectileView : MonoBehaviour
 {
     public bool IsFlying { get; private set; }
     public bool IsArrived => IsFlying && elapsed >= duration;
+
+    protected Vector3 LaunchFrom => start;
+    protected Vector3 LaunchTo => target;
+    protected float Elapsed => elapsed;
 
     private Vector3 start;
     private Vector3 target;
@@ -43,14 +47,20 @@ public class ProjectileView : MonoBehaviour
     }
 
     //Privates
-    //위치 = 직선 보간 + 4·h·t·(1−t), 기울기 = 그 지점의 진행 방향
+    //위치 = 직선 보간 + 4·h·t·(1−t), 기울기 = GetRotation(그 지점의 진행 방향)
     private void Apply()
     {
         float t = elapsed / duration;
         transform.position = Vector3.Lerp(start, target, t) + Vector3.up * (4f * arcHeight * t * (1f - t));
 
         Vector3 direction = (target - start) + Vector3.up * (4f * arcHeight * (1f - 2f * t));
+        transform.rotation = GetRotation(direction);
+    }
+
+    //기본: 진행 방향으로 기운다
+    protected virtual Quaternion GetRotation(Vector3 direction)
+    {
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        return Quaternion.Euler(0f, 0f, angle);
     }
 }

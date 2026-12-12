@@ -23,8 +23,8 @@ public class ProjectileSystem : Singleton<ProjectileSystem>
     }
 
     //Publics
-    //from에서 to로 투사체 한 발을 쏜다. 닿으면 onArrived를 한 번 부른다(Clear로 사라지면 부르지 않는다)
-    public void Launch(Vector3 from, Vector3 to, Action onArrived)
+    //from에서 to로 투사체 한 발을 쏜다. 닿으면 onArrived를 한 번 부른다(Clear로 사라지면 부르지 않는다). prefab이 null이면 기본 투사체(화살)
+    public void Launch(Vector3 from, Vector3 to, Action onArrived, ProjectileView prefab = null)
     {
         if (projectileCreator == null || DataSystem.Instance == null)
         {
@@ -32,7 +32,7 @@ public class ProjectileSystem : Singleton<ProjectileSystem>
             return;
         }
 
-        ProjectileView view = projectileCreator.GetProjectile();
+        ProjectileView view = projectileCreator.GetProjectile(prefab);
         view.Launch(from, to, arcHeight, DataSystem.Instance.Balance.ProjectileFlightTime);
         flights.Add((view, onArrived));
     }

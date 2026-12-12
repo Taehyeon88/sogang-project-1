@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다(공격 방식의 대상 수만큼 가까운 적부터 함께 때린다). 공격을 시작하면 유닛 연출의 타격 시점까지 기다렸다가(타격 예약) 그때 가까운 적을 다시 골라 피해를 준다. 투사체 공격은 그 시점에 대상마다 ProjectileSystem에 발사를 요청하고(유닛의 화살 위치에서) 닿을 때 피해를 준다. 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
+//전투 시스템. 요청받은 웨이브(WaveSpec)로 적을 만들고, 부대(SquadSystem)의 유닛이 매 틱 타깃팅·이동·공격을 진행한다(공격 방식의 대상 수만큼 가까운 적부터 함께 때린다). 공격을 시작하면 유닛 연출의 타격 시점까지 기다렸다가(타격 예약) 그때 가까운 적을 다시 골라 피해를 준다. 한 공격에 타격이 여러 번이면(쌍도끼 번갈아 던지기) 첫 타격 때 고른 대상들을 앞에서부터 한 타격에 하나씩 나눠 때리고(대상이 타격 수보다 적으면 처음부터 다시 — 적이 1명이면 모든 타격이 그 적), 맡은 대상이 그 사이 쓰러졌으면 지금 가장 가까운 적을 때린다. 투사체 공격은 그 시점에 대상마다 ProjectileSystem에 발사를 요청하고(공격 방식의 투사체 프리팹으로, 유닛의 그 타격 순서 발사 뼈 위치에서 — 쌍도끼는 던지는 손의 도끼) 닿을 때 피해를 준다. 전멸하면 총 피해량·처치 시간을 기록해 클리어를 알리고(NEXT), 제한 시간 안에 못 부수면 실패를 알린다(FAILED). 다음 웨이브 진행은 StageSystem이 정한다.
 public class BattleSystem : Singleton<BattleSystem>
 {
     public event Action<int> OnWaveStarted;
@@ -33,6 +33,7 @@ public class BattleSystem : Singleton<BattleSystem>
     private readonly Dictionary<CombatActor, EnemyView> enemyByActor = new();
     private readonly List<CombatActor> targets = new();
     private readonly List<PendingStrike> pendingStrikes = new();
+    private readonly List<CombatActor> hitTargets = new();
     private float elapsed;
     private float waveDamage;
     private WaveSpec wave;
@@ -74,6 +75,7 @@ public class BattleSystem : Singleton<BattleSystem>
     }
 
     //공격 시작 뒤 연출의 타격 시점을 기다리는 타격 한 건. Actor로 유닛이 그 사이 풀에 반납돼 다른 유닛이 됐는지 확인한다
+    //HitIndex/HitCount: 한 공격의 몇 번째 타격인지. 여러 번이면 Group이 첫 타격 때 고른 대상을 나눠 갖는다
     private class PendingStrike
     {
         public UnitView Unit;
@@ -81,6 +83,15 @@ public class BattleSystem : Singleton<BattleSystem>
         public float Remaining;
         public bool IsCrit;
         public bool Buffed;
+        public int HitIndex;
+        public int HitCount;
+        public StrikeGroup Group;
+    }
+
+    //여러 번 때리는 공격 한 번이 공유하는 대상 목록(첫 타격 때 정한다)
+    private class StrikeGroup
+    {
+        public List<CombatActor> Targets;
     }
 
     //유닛이 없는 동안은 시간도 흐르지 않는다(배치 중 실패 방지). 제한 시간을 넘기면 실패
@@ -126,15 +137,17 @@ public class BattleSystem : Singleton<BattleSystem>
         if (targets.Count == 0) return;
 
         if (!actor.TryBeginAttack(dt, targets[0], out bool isCrit)) return;
-        float delay = unit.PlayAttack();
+        IReadOnlyList<float> delays = unit.PlayAttack();
         bool buffed = unit.IsAttackBuffed;
-        if (delay <= 0f)
+        int hitCount = delays.Count;
+        StrikeGroup group = hitCount > 1 ? new StrikeGroup() : null;
+        for (int i = 0; i < hitCount; i++)
         {
-            Strike(unit, isCrit, buffed);
-            return;
+            PendingStrike strike = new() { Unit = unit, Actor = actor, Remaining = delays[i], IsCrit = isCrit, Buffed = buffed,
+                HitIndex = i, HitCount = hitCount, Group = group };
+            if (strike.Remaining <= 0f) ResolveStrike(strike);
+            else pendingStrikes.Add(strike);
         }
-
-        pendingStrikes.Add(new PendingStrike { Unit = unit, Actor = actor, Remaining = delay, IsCrit = isCrit, Buffed = buffed });
     }
 
     //타격 시점이 된 예약을 처리한다. 그 사이 유닛이 부대에서 빠졌거나(풀 반납) 쓰러졌으면 버린다
@@ -148,38 +161,76 @@ public class BattleSystem : Singleton<BattleSystem>
 
             pendingStrikes.RemoveAt(i);
             i--;
-            if (strike.Unit.Actor != strike.Actor || !strike.Actor.IsAlive) continue;
-
-            Strike(strike.Unit, strike.IsCrit, strike.Buffed);
+            ResolveStrike(strike);
         }
     }
 
-    //지금 가장 가까운 적부터 대상 수만큼 피해를 준다(투사체 공격은 대상마다 유닛의 화살 위치에서 발사)
-    private void Strike(UnitView unit, bool isCrit, bool buffed)
+    //타격 하나를 처리한다. 그 사이 유닛이 부대에서 빠졌거나(풀 반납) 쓰러졌으면 버린다.
+    //타격이 한 번이면 지금 가장 가까운 적부터 대상 수만큼, 여러 번이면 첫 타격 때 고른 대상 중 이 타격 순서의 대상 하나(마지막 타격은 남은 대상까지)를 때리고,
+    //맡은 대상이 모두 쓰러졌으면 지금 가장 가까운 적 하나를 때린다(던질 도끼가 헛나가지 않게). 투사체를 하나라도 쐈을 때만 애니메이션 속 무기를 숨긴다
+    private void ResolveStrike(PendingStrike strike)
     {
-        CombatActor actor = unit.Actor;
-        TargetSelector.FindNearest(actor, enemyActors, actor.TargetCount, targets);
-        if (targets.Count == 0) return;
+        UnitView unit = strike.Unit;
+        CombatActor actor = strike.Actor;
+        if (unit.Actor != actor || !actor.IsAlive) return;
+
+        hitTargets.Clear();
+        if (strike.Group == null)
+        {
+            TargetSelector.FindNearest(actor, enemyActors, actor.TargetCount, hitTargets);
+        }
+        else
+        {
+            if (strike.Group.Targets == null)
+            {
+                strike.Group.Targets = new List<CombatActor>();
+                TargetSelector.FindNearest(actor, enemyActors, actor.TargetCount, strike.Group.Targets);
+            }
+            PickGroupTargets(strike.Group.Targets, strike.HitIndex, strike.HitCount, hitTargets);
+            hitTargets.RemoveAll(target => !target.IsAlive);
+            if (hitTargets.Count == 0) TargetSelector.FindNearest(actor, enemyActors, 1, hitTargets);
+        }
+        if (hitTargets.Count == 0) return;
 
         bool useProjectile = projectileSystem != null && unit.UsesProjectile;
-        foreach (CombatActor target in targets)
+        bool launched = false;
+        foreach (CombatActor target in hitTargets)
         {
-            if (useProjectile) LaunchProjectile(unit, target, isCrit, buffed);
-            else ApplyHit(buffed, target, actor.HitExtra(target, Balance.MinDamage, isCrit));
+            if (!target.IsAlive) continue;
+
+            if (useProjectile)
+            {
+                LaunchProjectile(unit, strike.HitIndex, target, strike.IsCrit, strike.Buffed);
+                launched = true;
+            }
+            else ApplyHit(strike.Buffed, target, actor.HitExtra(target, Balance.MinDamage, strike.IsCrit));
         }
-        if (useProjectile) unit.HideProjectileSlot();
+        if (launched) unit.HideProjectileSlot(strike.HitIndex);
     }
 
-    //대상 하나에 투사체를 쏜다. 피해는 닿을 때 그 시점 스탯으로 계산하며, 그 전에 대상이 쓰러졌으면 피해가 없다
-    private void LaunchProjectile(UnitView unit, CombatActor target, bool isCrit, bool buffed)
+    //여러 번 때리는 공격에서 hitIndex번째 타격이 맡는 대상: 같은 순서의 대상 하나(대상이 타격 수보다 적으면 처음부터 다시 — 1명이면 모든 타격이 그 대상),
+    //마지막 타격은 타격 수를 넘는 나머지 대상까지
+    public static void PickGroupTargets(IReadOnlyList<CombatActor> groupTargets, int hitIndex, int hitCount, List<CombatActor> results)
+    {
+        results.Clear();
+        if (groupTargets.Count == 0) return;
+
+        results.Add(groupTargets[hitIndex % groupTargets.Count]);
+        if (hitIndex != hitCount - 1) return;
+
+        for (int i = hitCount; i < groupTargets.Count; i++) results.Add(groupTargets[i]);
+    }
+
+    //대상 하나에 hitIndex번째 타격의 투사체를 쏜다. 피해는 닿을 때 그 시점 스탯으로 계산하며, 그 전에 대상이 쓰러졌으면 피해가 없다
+    private void LaunchProjectile(UnitView unit, int hitIndex, CombatActor target, bool isCrit, bool buffed)
     {
         CombatActor actor = unit.Actor;
-        projectileSystem.Launch(unit.GetProjectileOrigin(), enemyByActor[target].BodyCenter, () =>
+        projectileSystem.Launch(unit.GetProjectileOrigin(hitIndex), enemyByActor[target].BodyCenter, () =>
         {
             if (State != WaveStateType.ENGAGE) return;
 
             ApplyHit(buffed, target, actor.HitExtra(target, Balance.MinDamage, isCrit));
-        });
+        }, unit.ProjectilePrefab);
     }
 
     //공격 한 대상의 결과를 통계·연출·처치 이벤트에 반영한다(buffed: 공격한 유닛이 공격력 버프를 받았는지)

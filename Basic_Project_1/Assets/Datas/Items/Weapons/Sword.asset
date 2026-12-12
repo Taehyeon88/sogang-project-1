@@ -58,3 +58,4 @@ MonoBehaviour:
     - <Rarity>k__BackingField: 4
       <GridIcon>k__BackingField: {fileID: 21300000, guid: 75c530093ed36f3489c73dc525ee0a67, type: 3}
       <SlotIcon>k__BackingField: {fileID: 21300000, guid: 6015eed0b47f6104bb3601ea4d4cfec4, type: 3}
+    <Skeleton>k__BackingField: {fileID: 11400000, guid: 12e140b43a2b92b4aa986a06413ab102, type: 2}

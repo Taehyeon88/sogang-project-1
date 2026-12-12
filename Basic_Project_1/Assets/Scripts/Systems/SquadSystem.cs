@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Spine.Unity;
 using UnityEngine;
 
 //부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 새 유닛은 사거리 지점 중심 원 안의 자리(같은 직업끼리 최소 거리)를 받는다. 바뀐 유닛은 발광시키고, 호버 강조·빙고 완성 버프 효과를 유닛에 전달하며, 공격력 버프 여부와 투사체 사용 여부를 유닛에 기록한다.
@@ -132,7 +133,8 @@ public class SquadSystem : Singleton<SquadSystem>
                 PlaceInFormation(actor);
 
                 UnitView view = unitCreator.GetUnit();
-                view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId);
+                SkeletonDataAsset skeleton = ItemVisuals.GetSkeleton(weapon, spawn.Synergy.Weapon.Item?.Generation);
+                view.Initialize(actor, weapon.UnitClass, groundY, spawn.Synergy.Weapon.InstanceId, skeleton);
                 view.SetAttackBuffed(IsAttackBuffed(spawn.Synergy));
                 view.SetAttackMode(spawn.Synergy.AttackMode);
                 view.SetHighlighted(highlightedWeaponId >= 0 && view.SourceWeaponId == highlightedWeaponId);

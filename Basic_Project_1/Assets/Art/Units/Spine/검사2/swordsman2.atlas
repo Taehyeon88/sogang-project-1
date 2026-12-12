@@ -1,0 +1,124 @@
+swordsman2.png
+size: 1024,1024
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+slashV4
+  rotate: false
+  xy: 4, 4
+  size: 321, 303
+  orig: 321, 303
+  offset: 0, 0
+  index: -1
+slashV3
+  rotate: false
+  xy: 329, 4
+  size: 321, 294
+  orig: 321, 294
+  offset: 0, 0
+  index: -1
+slashV2
+  rotate: false
+  xy: 654, 4
+  size: 321, 250
+  orig: 321, 250
+  offset: 0, 0
+  index: -1
+slashV1
+  rotate: false
+  xy: 4, 311
+  size: 266, 118
+  orig: 266, 118
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 274, 311
+  size: 95, 114
+  orig: 95, 114
+  offset: 0, 0
+  index: -1
+frontHand
+  rotate: false
+  xy: 373, 311
+  size: 45, 82
+  orig: 45, 82
+  offset: 0, 0
+  index: -1
+backHand
+  rotate: false
+  xy: 422, 311
+  size: 52, 67
+  orig: 52, 67
+  offset: 0, 0
+  index: -1
+frontShin
+  rotate: false
+  xy: 478, 311
+  size: 55, 65
+  orig: 55, 65
+  offset: 0, 0
+  index: -1
+slashH2
+  rotate: false
+  xy: 537, 311
+  size: 251, 65
+  orig: 251, 65
+  offset: 0, 0
+  index: -1
+slashH3
+  rotate: false
+  xy: 4, 433
+  size: 340, 65
+  orig: 340, 65
+  offset: 0, 0
+  index: -1
+slashH4
+  rotate: false
+  xy: 348, 433
+  size: 351, 65
+  orig: 351, 65
+  offset: 0, 0
+  index: -1
+backShin
+  rotate: false
+  xy: 703, 433
+  size: 51, 63
+  orig: 51, 63
+  offset: 0, 0
+  index: -1
+sword
+  rotate: false
+  xy: 758, 433
+  size: 131, 58
+  orig: 131, 58
+  offset: 0, 0
+  index: -1
+slashH1
+  rotate: false
+  xy: 4, 502
+  size: 136, 55
+  orig: 136, 55
+  offset: 0, 0
+  index: -1
+torso
+  rotate: false
+  xy: 144, 502
+  size: 37, 54
+  orig: 37, 54
+  offset: 0, 0
+  index: -1
+backThigh
+  rotate: false
+  xy: 185, 502
+  size: 35, 45
+  orig: 35, 45
+  offset: 0, 0
+  index: -1
+frontThigh
+  rotate: false
+  xy: 224, 502
+  size: 24, 44
+  orig: 24, 44
+  offset: 0, 0
+  index: -1
