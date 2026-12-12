@@ -42,4 +42,8 @@ MonoBehaviour:
     <Percent>k__BackingField: 15
   - <Stat>k__BackingField: 3
     <Percent>k__BackingField: 15
-  <Variants>k__BackingField: []
+  <Variants>k__BackingField:
+  - <Generation>k__BackingField: {fileID: 11400000, guid: a6d8c624f1eda664db1726accaed6d34, type: 2}
+    <Icon>k__BackingField: {fileID: 0}
+    <RarityIcons>k__BackingField: []
+    <Skeleton>k__BackingField: {fileID: 11400000, guid: 8e3a4ee0956a35f43830a296d7ffae3b, type: 2}
