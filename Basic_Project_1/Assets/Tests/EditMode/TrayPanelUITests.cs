@@ -118,7 +118,7 @@ public class TrayPanelUITests
 
         Assert.AreEqual(6, panel.SlotCount);
         Assert.AreEqual(string.Empty, panel.GetSlotText(0));
-        Assert.AreEqual(4 + 6, panel.transform.childCount);
+        Assert.AreEqual(6 + 6, panel.transform.childCount); //고정 자식(Backing·Board·Title·PrevButton·PageText·NextButton) + 칸 6
     }
 
     [Test]
