@@ -132,6 +132,22 @@ public class HighlightSystemTests
     }
 
     [Test]
+    public void 설정_창이_열려_있으면_호버할_수_없고_닫으면_할_수_있다()
+    {
+        window.OpenInventory();
+        GameObject settingsObject = new("SettingsForHighlight");
+        created.Add(settingsObject);
+        SerializedObject highlightSo = new(highlight);
+        highlightSo.FindProperty("settingsWindow").objectReferenceValue = settingsObject.AddComponent<SettingsWindowUI>();
+        highlightSo.ApplyModifiedPropertiesWithoutUndo();
+
+        Assert.IsFalse(highlight.CanHover);
+
+        settingsObject.SetActive(false);
+        Assert.IsTrue(highlight.CanHover);
+    }
+
+    [Test]
     public void 창을_닫으면_호버_대상이_없음으로_해제된다()
     {
         window.OpenInventory();

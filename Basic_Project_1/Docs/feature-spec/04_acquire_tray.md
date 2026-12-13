@@ -15,7 +15,7 @@
 - **창고(대기 슬롯)**: `GameBalanceSO.TrayCapacity`(18)칸, 한 칸에 아이템 하나(모양 크기와 무관). 새로 얻은 유물(항상)과 자동 배치에 실패한 무기·지원이 첫 빈 칸에 들어간다. 가득 차 있으면 새 아이템은 **들어오지 않고 사라진다**(자동 판매 없음).
 - **알림(토스트)**: 배치·창고 둘 다 `검 획득!`, 가득 참 `창고가 가득 차 활을 얻지 못했습니다`(받침에 따라 을/를, 한글이 아니면 `을(를)`, 조사는 색 태그 밖). 이름은 `RarityTableSO` 등급 색의 `<color>` 태그로 감싼다(표가 없으면 흰색, 2026-12-06). 인벤토리 창은 자동으로 열리지 않는다. 최대 4개, 약 2.5초, unscaled time.
 - **창고 배지**: 전투 창 인벤토리 버튼 옆에 `창고 N`(0이면 숨김). `GameBalanceSO.TrayWarningCount`(5) 이상이면 경고색(`BattleWindowUI.warningBadgeColor` #C07A22, 평소 #B8B0A2 (2026-12-06 다크 UI 리스킨)).
-- **창고 패널**: 인벤토리 창의 [창고] 버튼으로 열고 닫는다(부속 패널 규칙은 [03_windows_pause.md](03_windows_pause.md)). `WindowSystem.TrayOpen`(기본 열림)에 상태를 저장하고, 창을 닫았다 열면 복원한다. 내용은 창고 칸(아이템 색·이름)이며, 한 화면 칸 수(`TrayPanelUI.slotsPerPage`, 기본 6 = 2열×3행, 칸은 140×140 정사각형, 패널 330×530)만큼 **페이지**로 나눈다(18칸이면 6 / 6 / 6칸의 3페이지, 2026-12-06 사용자 결정). 이전·다음 버튼과 `1 / 3` 표시는 `prevButton`·`nextButton`·`pageText`(인스펙터 연결, 비어 있으면 첫 페이지만 보인다). 슬롯 번호는 페이지와 무관하게 전체 기준이다.
+- **창고 패널**: 인벤토리 창의 [창고] 버튼으로 열고 닫는다(부속 패널 규칙은 [03_windows_pause.md](03_windows_pause.md)). `WindowSystem.TrayOpen`(기본 열림)에 상태를 저장하고, 창을 닫았다 열면 복원한다. 내용은 창고 칸(아이템 색·이름)이며, 한 화면 칸 수(`TrayPanelUI.slotsPerPage`, 기본 6 = 2열×3행, 칸은 96×96 정사각형, 패널 311×434 — 2026-12-13 창고 판 그림 `ui_stock` 기준)만큼 **페이지**로 나눈다(18칸이면 6 / 6 / 6칸의 3페이지, 2026-12-06 사용자 결정). 이전·다음 버튼과 `1 / 3` 표시는 `prevButton`·`nextButton`·`pageText`(인스펙터 연결, 비어 있으면 첫 페이지만 보인다). 슬롯 번호는 페이지와 무관하게 전체 기준이다.
 - 획득은 어떤 경우에도 전투를 멈추지 않는다.
 
 ## 구성
@@ -110,7 +110,7 @@
 - **남긴 것**: `Prefabs/UI/Elements/TrashSlotUI.prefab`도 삭제했다. `AcquireOutcomeType.DISCARDED`는 "창고가 가득 차 사라짐"의 뜻으로 계속 쓴다. `TrayWarningCount`(5)는 기획에 새 값이 없어 그대로 두었다 `(결정 필요: 18칸 기준 경고 개수)`.
 - **격자 표시**(`GridUI`): 인원 0명인 무기는 등급 색에서 색을 뺀 **흑백**으로 그린다. 조건을 어겨 효과가 꺼진 유물(`RelicRules.IsActive` 거짓)은 `blinkInterval`(0.5초, unscaled)마다 밝기를 번갈아 **깜빡인다**(`blinkDim`만큼 빈칸 색 쪽으로).
 - **창고 칸 아이콘(2026-12-05)**: `TrayPanelUI`가 `ItemVisuals.GetSlotIcon`(한 칸용, 2026-12-06 — 이전에는 `GetIcon`) 결과를 `TraySlotUI.SetContent`에 넘긴다. 아이콘이 있으면 비율을 유지한 아이콘만 보이고(`preserveAspect`) 배경은 빈 칸 색, 이름은 숨긴다. 칸 프리팹의 `icon`이 비어 있으면 아이콘이 있어도 색과 이름으로 표시한다. 격자 쪽 규칙은 [02_drag_drop.md](02_drag_drop.md) 표시 규칙 참고.
-- **페이지 버튼**: `TrayPanelUI.prefab`의 제목 줄 오른쪽에 `PrevButton`(<)·`PageText`(`1 / 3`)·`NextButton`(>)을 두고 `TrayPanelUI`에 연결했다(패널 아래 여백이 20px뿐이라 제목 줄에 배치, 임시 모양).
+- **페이지 버튼**: `TrayPanelUI.prefab`의 제목 줄 오른쪽에 `PrevButton`(<)·`PageText`(`1 / 3`)·`NextButton`(>)을 두고 `TrayPanelUI`에 연결했다(패널 아래 여백이 20px뿐이라 제목 줄에 배치, 임시 모양). **2026-12-13 아트 교체**: 패널 배경은 창고 판 그림 `ui_stock`(칸 구멍 2×3이 그려져 있음, 원본 크기 311×434)이고, 칸은 그림의 구멍에 맞춰 `padding 55`·`titleHeight 0`·`cellSize 96`·`cellGap 20`으로 놓는다. 빈 칸 색(`emptySlotColor`)은 투명이라 그림의 검은 구멍이 그대로 보인다. 프레임 색은 그림을 흑백(밝기)으로 바꿔 두고 패널 `Image.color`(녹슨 갈색 (0.735, 0.392, 0.22), 2026-12-13 사용자 선택)로 입힌다 — 색을 바꿀 땐 이 값만 고친다. 제목·페이지 버튼은 그림 위쪽 바깥에 두고, 버튼은 `ui_buttonArrow`(왼쪽 화살표)를 쓰며 다음 버튼은 좌우 반전(scale x -1)한다.
 - 검증: EditMode 724개 통과, Console 에러 0. **Play 모드 확인은 하지 않았다**(페이지 넘김, 외곽선·흑백·깜빡임 모양).
 
 ## 미결·후속

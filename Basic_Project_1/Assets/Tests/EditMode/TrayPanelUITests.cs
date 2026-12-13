@@ -168,14 +168,14 @@ public class TrayPanelUITests
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(330f, 530f);
+        rect.sizeDelta = new Vector2(311f, 434f);
     }
 
-    //슬롯 i의 중심 화면 좌표(패딩 20, 제목 50, 칸 140×140 정사각형, 간격 10, 2열)
+    //슬롯 i의 중심 화면 좌표(창고 판 그림 기준: 패딩 55, 제목 0, 칸 96×96 정사각형, 간격 20, 2열)
     private static Vector2 SlotCenter(int index)
     {
-        float x = 20f + (index % 2) * 150f + 70f;
-        float yFromTop = 20f + 50f + (index / 2) * 150f + 70f;
+        float x = 55f + (index % 2) * 116f + 48f;
+        float yFromTop = 55f + (index / 2) * 116f + 48f;
         return new Vector2(x, -yFromTop);
     }
 

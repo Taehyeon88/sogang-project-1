@@ -330,4 +330,162 @@ public class GridUITests
         Assert.AreEqual(1, ui.ActiveIconCount);
         Assert.AreEqual(1, ui.GetComponentsInChildren<Image>(true).Length - 64);
     }
+
+    //칸 타일(GridCellSkinSO)
+    private static readonly string[] skinFields = { "LightInner", "LightLeftEdge", "LightCorner", "DarkInner", "DarkLeftEdge", "DarkCorner" };
+
+    private GridCellSkinSO MakeSkin()
+    {
+        GridCellSkinSO skin = ScriptableObject.CreateInstance<GridCellSkinSO>();
+        SerializedObject so = new(skin);
+        foreach (string field in skinFields)
+        {
+            Texture2D texture = new(4, 4);
+            so.FindProperty($"<{field}>k__BackingField").objectReferenceValue = Sprite.Create(texture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return skin;
+    }
+
+    private GridUI MakeSkinnedGridUI(out GridCellSkinSO skin)
+    {
+        GridUI ui = MakeGridUI();
+        skin = MakeSkin();
+        SerializedObject so = new(ui);
+        so.FindProperty("cellSkin").objectReferenceValue = skin;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return ui;
+    }
+
+    [Test]
+    public void 칸_스킨이_있으면_Tiles_아래에_칸마다_타일이_만들어진다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out _);
+
+        ui.Initialize(4, 3);
+
+        Transform tiles = ui.transform.Find("Tiles");
+        Assert.IsNotNull(tiles);
+        Assert.AreEqual(0, tiles.GetSiblingIndex(), "셀 아래에 그리도록 첫 자식");
+        Assert.AreEqual(12, tiles.childCount);
+        Assert.AreEqual(12, tiles.GetComponentsInChildren<Image>().Length);
+        Assert.IsFalse(ui.GetTileImage(new Vector2Int(1, 1)).raycastTarget);
+    }
+
+    [Test]
+    public void 왼쪽_위_칸은_밝은_모서리_타일이고_회전이_없다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out GridCellSkinSO skin);
+        ui.Initialize(5, 5);
+
+        Image corner = ui.GetTileImage(new Vector2Int(0, 4));
+
+        Assert.AreSame(skin.LightCorner, corner.sprite);
+        Assert.AreEqual(0f, corner.rectTransform.localEulerAngles.z, 0.01f);
+    }
+
+    [Test]
+    public void 윗줄은_왼쪽_선_타일을_시계_방향_90도_돌려_쓴다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out GridCellSkinSO skin);
+        ui.Initialize(5, 5);
+
+        Image top = ui.GetTileImage(new Vector2Int(1, 4));
+        Image topLight = ui.GetTileImage(new Vector2Int(2, 4));
+
+        Assert.AreSame(skin.DarkLeftEdge, top.sprite);
+        Assert.AreEqual(270f, top.rectTransform.localEulerAngles.z, 0.01f);
+        Assert.AreSame(skin.LightLeftEdge, topLight.sprite);
+        Assert.AreEqual(270f, topLight.rectTransform.localEulerAngles.z, 0.01f);
+    }
+
+    [Test]
+    public void 왼쪽_열은_왼쪽_선_타일이고_체스판_무늬가_왼쪽_위부터_센다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out GridCellSkinSO skin);
+        ui.Initialize(5, 5);
+
+        Image bottom = ui.GetTileImage(new Vector2Int(0, 0));
+        Image above = ui.GetTileImage(new Vector2Int(0, 1));
+
+        //(0,0): 0 + (4-0) = 4 짝수 = 밝음, (0,1): 3 = 어두움
+        Assert.AreSame(skin.LightLeftEdge, bottom.sprite);
+        Assert.AreEqual(0f, bottom.rectTransform.localEulerAngles.z, 0.01f);
+        Assert.AreSame(skin.DarkLeftEdge, above.sprite);
+        Assert.AreEqual(0f, above.rectTransform.localEulerAngles.z, 0.01f);
+    }
+
+    [Test]
+    public void 안쪽_칸은_선_없는_타일이고_이웃과_밝기가_엇갈린다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out GridCellSkinSO skin);
+        ui.Initialize(5, 5);
+
+        Image a = ui.GetTileImage(new Vector2Int(2, 2));
+        Image b = ui.GetTileImage(new Vector2Int(3, 2));
+        Image c = ui.GetTileImage(new Vector2Int(2, 3));
+
+        //(2,2): 2+2 = 4 밝음
+        Assert.AreSame(skin.LightInner, a.sprite);
+        Assert.AreSame(skin.DarkInner, b.sprite);
+        Assert.AreSame(skin.DarkInner, c.sprite);
+        Assert.AreEqual(0f, a.rectTransform.localEulerAngles.z, 0.01f);
+    }
+
+    [Test]
+    public void 타일은_칸_중심에_칸_크기로_놓인다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out _);
+        ui.Initialize(5, 5);
+        Vector2Int cell = new(3, 2);
+
+        RectTransform rect = ui.GetTileImage(cell).rectTransform;
+
+        Assert.AreEqual(new Vector2(ui.CellSize, ui.CellSize), rect.sizeDelta);
+        Assert.AreEqual(ui.CellToAnchoredPosition(cell) + new Vector2(ui.CellSize, ui.CellSize) / 2f, rect.anchoredPosition);
+    }
+
+    [Test]
+    public void 칸_스킨이_있으면_열린_빈칸은_투명하고_외곽선이_꺼진다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out _);
+        GridModel grid = new(8, 8);
+
+        ui.Render(Snapshot(grid));
+
+        Vector2Int cell = new(3, 3);
+        Assert.AreEqual(Color.clear, ui.GetCellImage(cell).color);
+        Assert.IsFalse(ui.GetCellImage(cell).GetComponent<Outline>().enabled);
+    }
+
+    [Test]
+    public void 칸_스킨이_있어도_잠긴_칸은_외곽선이_켜져_있다()
+    {
+        GridUI ui = MakeSkinnedGridUI(out _);
+        SerializedObject so = new(ui);
+        so.FindProperty("lockedSkin").objectReferenceValue = ScriptableObject.CreateInstance<LockedCellSkinSO>();
+        so.ApplyModifiedPropertiesWithoutUndo();
+        GridModel grid = new(10, 10, cell => cell.x >= 1 && cell.x <= 8 && cell.y >= 1 && cell.y <= 8);
+
+        ui.Render(Snapshot(grid));
+
+        Assert.IsTrue(ui.IsLockedCell(new Vector2Int(0, 5)));
+        Assert.IsTrue(ui.GetCellImage(new Vector2Int(0, 5)).GetComponent<Outline>().enabled);
+        Assert.IsFalse(ui.GetCellImage(new Vector2Int(4, 4)).GetComponent<Outline>().enabled);
+    }
+
+    [Test]
+    public void 칸_스킨이_없으면_타일을_만들지_않고_빈칸_색과_외곽선은_그대로다()
+    {
+        GridUI ui = MakeGridUI();
+        GridModel grid = new(8, 8);
+
+        ui.Render(Snapshot(grid));
+
+        Assert.IsNull(ui.GetTileImage(new Vector2Int(0, 0)));
+        Assert.IsNull(ui.transform.Find("Tiles"));
+        Assert.AreEqual(64, ui.transform.childCount);
+        Assert.AreNotEqual(Color.clear, ui.GetCellImage(new Vector2Int(3, 3)).color);
+        Assert.IsTrue(ui.GetCellImage(new Vector2Int(3, 3)).GetComponent<Outline>().enabled);
+    }
 }

@@ -10,12 +10,13 @@ public class HighlightSystem : Singleton<HighlightSystem>
     public event Action<IReadOnlyList<BingoLine>> OnBingoCompleted;
     public HoverTarget Current { get; private set; } = HoverTarget.None;
 
-    //호버 판정을 해도 되는 상태인지: 창이 열려 있고, 드래그·확인 팝업 중이 아님
+    //호버 판정을 해도 되는 상태인지: 창이 열려 있고, 드래그·확인 팝업·설정 창이 없음
     public bool CanHover
     {
         get
         {
             if (suppressed || window == null || !window.IsInventoryOpen) return false;
+            if (settingsWindow != null && settingsWindow.IsOpen) return false;
             return dragDrop == null || (!dragDrop.IsDragging && !dragDrop.IsConfirmOpen);
         }
     }
@@ -28,6 +29,7 @@ public class HighlightSystem : Singleton<HighlightSystem>
     [SerializeField] private TrayPanelUI trayPanel;
     [SerializeField] private SquadPanelUI squadPanel;
     [SerializeField] private SquadSystem squad;
+    [SerializeField] private SettingsWindowUI settingsWindow;
     [SerializeField] private Camera worldCamera;
 
     private InventorySystem subscribedInventory;

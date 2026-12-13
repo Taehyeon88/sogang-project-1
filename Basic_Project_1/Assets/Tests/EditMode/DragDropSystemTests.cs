@@ -347,6 +347,22 @@ public class DragDropSystemTests
     }
 
     [Test]
+    public void 설정_창이_열려_있는_동안만_IsSettingsOpen이_참이다()
+    {
+        GameObject settingsObject = new("SettingsForDrag");
+        created.Add(settingsObject);
+        SettingsWindowUI settings = settingsObject.AddComponent<SettingsWindowUI>();
+        SerializedObject dragSo = new(drag);
+        dragSo.FindProperty("settingsWindow").objectReferenceValue = settings;
+        dragSo.ApplyModifiedPropertiesWithoutUndo();
+
+        Assert.IsTrue(drag.IsSettingsOpen);
+
+        settingsObject.SetActive(false);
+        Assert.IsFalse(drag.IsSettingsOpen);
+    }
+
+    [Test]
     public void 놓을_곳이_바뀌면_대상_이벤트가_발행된다()
     {
         List<(DropTarget target, bool valid)> events = new();

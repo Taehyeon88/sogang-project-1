@@ -138,6 +138,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `CellUnlockPopupUI` | `CellUnlockSystem` | `ConfirmUnlock / ClosePopup` | 예·아니요·X·바깥 클릭 입력 전달 (F23) |
 | `CellUnlockSystem` | `FragmentSystem` / `InventorySystem` / `HighlightSystem` | `TrySpend` / `UnlockCell` / `Suppress` | 조각 차감 → 칸 열기 요청, 팝업 열림 동안 호버 억제 (F23) |
 | `DragDropSystem`·`WindowSystem` | `CellUnlockSystem` | `IsPopupOpen` 조회 / `ClosePopup` | 팝업 열림 중 드래그 입력 차단, ESC·창 닫힘 때 팝업 닫기 (F23) |
+| `DragDropSystem`·`HighlightSystem`·`LockedCellHoverSystem` | `SettingsWindowUI` | `IsOpen` 조회 | 설정 창이 열려 있는 동안 격자 입력(드래그·호버·잠긴 칸 해금) 차단 (2026-12-13) |
 | `StageHudUI` | `StageSystem` | `ToggleStageLock` | "고정" 토글 입력 전달 (F19) |
 | `SettingsWindowUI` | `TopmostSystem` | `ToggleTopmost` | "항상 위" 토글 입력 전달 (F20, 2026-12-06 HUD에서 설정 창으로 옮김) |
 | `StageHudUI` | `SettingsWindowUI` | `Toggle` | [설정] 버튼으로 설정 창 열고 닫기 |

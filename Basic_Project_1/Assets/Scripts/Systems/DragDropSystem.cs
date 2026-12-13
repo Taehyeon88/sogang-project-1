@@ -17,6 +17,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
     public bool InputEnabled { get; private set; } = true;
     public bool IsConfirmOpen => popup != null && popup.IsOpen;
     public bool IsMenuOpen => itemMenu != null && itemMenu.IsOpen;
+    public bool IsSettingsOpen => settingsWindow != null && settingsWindow.IsOpen;
     public int SourceSlotIndex => session != null && session.Source == DragSourceType.TRAY ? session.SlotIndex : -1;
 
     [SerializeField] private InventorySystem inventory;
@@ -27,6 +28,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
     [SerializeField] private EnhanceWindowUI enhanceWindow;
     [SerializeField] private EnhanceSystem enhance;
     [SerializeField] private CellUnlockSystem cellUnlock;
+    [SerializeField] private SettingsWindowUI settingsWindow;
 
     private DragSession session;
     private DropTarget target;
@@ -214,7 +216,7 @@ public class DragDropSystem : Singleton<DragDropSystem>
 
     private void ReadInput()
     {
-        if (!InputEnabled || IsConfirmOpen || IsMenuOpen || (cellUnlock != null && cellUnlock.IsPopupOpen)) return;
+        if (!InputEnabled || IsConfirmOpen || IsMenuOpen || IsSettingsOpen || (cellUnlock != null && cellUnlock.IsPopupOpen)) return;
 
         Mouse mouse = Mouse.current;
         if (mouse == null || gridUI == null) return;

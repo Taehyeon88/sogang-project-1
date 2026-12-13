@@ -15,7 +15,7 @@ Canvas에 8×8 격자와 아이템을 그리는 읽기 전용 화면. 입력·�
 
 ### 표시 규칙
 - 좌표 (0,0)은 왼쪽 아래, x는 오른쪽, y는 위로 증가한다. `GridUI.CellToAnchoredPosition(cell)`은 셀의 **왼쪽 아래 모서리** 위치를 돌려준다(F06 드래그에서 재사용).
-- 셀 색: 빈칸(`GridUI.emptyColor` #0B0A09 (2026-12-06 다크 UI 리스킨)) / 아이템 칸(아이콘이 있으면 칸은 빈칸 색 그대로 두고 아이콘 한 장, 없으면 등급 색 `RarityTableSO.TileColor`). `TintColor`는 F15에서 제거됐다.
+- 셀 색: 빈칸(`GridUI.emptyColor` #0B0A09 (2026-12-06 다크 UI 리스킨)) / 아이템 칸(아이콘이 있으면 칸은 빈칸 색 그대로 두고 아이콘 한 장, 없으면 등급 색 `RarityTableSO.TileColor`). `TintColor`는 F15에서 제거됐다. **칸 타일(2026-12-13)**: `GridUI.cellSkin`(`GridCellSkinSO`)을 지정하면 열린 칸 아래에 아트 타일 층(`Tiles`)을 깔고 빈칸 색은 투명이 된다(열린 칸의 외곽선도 끈다). 타일은 전체 10×10 격자 기준으로 고른다 — 왼쪽 위부터 체스판 무늬(밝음/어두움), 왼쪽 열 = 왼쪽 선 타일, 윗줄 = 왼쪽 선 타일을 시계 방향 90° 돌린 것, 왼쪽 위 = 모서리 타일. 바깥 줄 타일은 그 줄의 잠긴 칸이 열렸을 때만 보인다. 비우면 예전처럼 빈칸 색으로 칠한다.
 - 아이템당 라벨 1개를 점유 셀 중 가장 아래, 같다면 가장 왼쪽 셀에 붙인다. 문구는 `DisplayName`, 비어 있으면 `Id`. 폰트는 내장 `Text`(한글 표시 확인됨). 긴 이름은 최소 글자 크기까지 줄여 셀 안에 맞춘다.
 - **격자용 / 한 칸용 아이콘(2026-12-06)**: 아이콘은 두 종류다. 격자용(`ItemVisuals.GetIcon(data, generation, rarity)`)은 회전 0 블록 사각 영역 비율의 그림으로 격자·드래그 미리보기가 쓰고, 한 칸용(`ItemVisuals.GetSlotIcon`)은 정사각형 한 칸 그림으로 창고·강화 칸·필드 드랍이 쓴다. 격자용 조회 순서: 세대 외형(`GenerationVariant`)의 같은 등급 `GridIcon` → 그 외형의 `Icon` → `ItemDataSO.RarityIcons`의 같은 등급 `GridIcon` → `ItemDataSO.Icon`(null은 건너뜀). 한 칸용: 세대 외형의 같은 등급 `SlotIcon` → 그 외형의 같은 등급 `GridIcon` → 그 외형의 `Icon` → 아이템의 같은 등급 `SlotIcon` → 없으면 격자용 결과(세대 외형이 있으면 다른 세대 그림보다 먼저 쓴다). 등급은 개체(`PlacedItem.Item.Rarity`, 개체가 없으면 일반)의 값이다.
 - **아이콘 표시(2026-12-05)**: `ItemVisuals.GetIcon`이 스프라이트를 돌려주는 아이템(현재 유물 15종)은 칸 색과 라벨을 그리지 않고(칸은 빈칸 색) **아이콘 한 장**을 모양 위에 올린다. 배치 계산은 `GridUI.PlaceItemIcon(rect, shape, position, rotation)` 한 곳에서 한다.

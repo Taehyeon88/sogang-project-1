@@ -58,7 +58,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.7216, g: 0.6902, b: 0.6353, a: 1}
+  m_Color: {r: 0.1098, g: 0.0784, b: 0.0549, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -66,8 +66,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 12800000, guid: 913d5226bac4aa54ca67ae2bc9376e5a, type: 3}
-    m_FontSize: 22
+    m_Font: {fileID: 12800000, guid: 97ad426d99e379c48bff76d8f8c517d3, type: 3}
+    m_FontSize: 24
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -137,7 +137,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.7216, g: 0.6902, b: 0.6353, a: 1}
+  m_Color: {r: 0.1098, g: 0.0784, b: 0.0549, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -145,8 +145,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 12800000, guid: 913d5226bac4aa54ca67ae2bc9376e5a, type: 3}
-    m_FontSize: 22
+    m_Font: {fileID: 12800000, guid: 97ad426d99e379c48bff76d8f8c517d3, type: 3}
+    m_FontSize: 24
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -198,7 +198,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -362, y: 60}
-  m_SizeDelta: {x: 440, y: 500}
+  m_SizeDelta: {x: 510, y: 550}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!222 &8803671376104186727
 CanvasRenderer:
@@ -228,7 +228,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 3f988f07dbc48f54ab08f34faba8b0ef, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 7781e2377642a214a929befa2825b768, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -237,7 +237,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.5
 --- !u!114 &739945378490476434
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -257,8 +257,8 @@ MonoBehaviour:
   supportText: {fileID: 515752328340470837}
   bingoText: {fileID: 6055417908439479102}
   availableCellsText: {fileID: 7763793581032240386}
-  padding: 20
-  titleHeight: 50
+  padding: 58
+  titleHeight: 66
   rowHeight: 46
   increaseColor: '#5f9a4c'
   decreaseColor: '#c0302a'
@@ -320,7 +320,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.7216, g: 0.6902, b: 0.6353, a: 1}
+  m_Color: {r: 0.1098, g: 0.0784, b: 0.0549, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -328,8 +328,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 12800000, guid: 913d5226bac4aa54ca67ae2bc9376e5a, type: 3}
-    m_FontSize: 22
+    m_Font: {fileID: 12800000, guid: 97ad426d99e379c48bff76d8f8c517d3, type: 3}
+    m_FontSize: 24
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -375,7 +375,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 20, y: -20}
+  m_AnchoredPosition: {x: 58, y: -74}
   m_SizeDelta: {x: 400, y: 50}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &6315052580855052316
@@ -399,7 +399,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.6275, g: 0.5255, b: 0.3451, a: 1}
+  m_Color: {r: 0.2745, g: 0.1176, b: 0.0588, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -408,7 +408,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 913d5226bac4aa54ca67ae2bc9376e5a, type: 3}
-    m_FontSize: 30
+    m_FontSize: 32
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10

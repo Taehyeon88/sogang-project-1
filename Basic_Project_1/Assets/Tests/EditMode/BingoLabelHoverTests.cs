@@ -30,7 +30,7 @@ public class BingoLabelHoverTests
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(440f, 500f);
+        rect.sizeDelta = new Vector2(510f, 550f);
 
         GridModel grid = new(8, 8);
         WeaponItemSO bow = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(className: "궁수"), displayName: "활");
@@ -60,13 +60,13 @@ public class BingoLabelHoverTests
     {
         SquadPanelUI panel = MakePanel();
 
-        Assert.IsTrue(panel.TryGetBingoLabelAtScreenPoint(new Vector2(100f, -256f), out Rect labelRect));
-        Assert.AreEqual(20f, labelRect.xMin, 0.01f);
-        Assert.AreEqual(-238f, labelRect.yMax, 0.01f);
-        Assert.IsFalse(panel.TryGetBingoLabelAtScreenPoint(new Vector2(100f, -90f), out _));
+        Assert.IsTrue(panel.TryGetBingoLabelAtScreenPoint(new Vector2(100f, -310f), out Rect labelRect));
+        Assert.AreEqual(58f, labelRect.xMin, 0.01f);
+        Assert.AreEqual(-292f, labelRect.yMax, 0.01f);
+        Assert.IsFalse(panel.TryGetBingoLabelAtScreenPoint(new Vector2(120f, -147f), out _));
 
         panel.SetVisible(false);
-        Assert.IsFalse(panel.TryGetBingoLabelAtScreenPoint(new Vector2(100f, -256f), out _));
+        Assert.IsFalse(panel.TryGetBingoLabelAtScreenPoint(new Vector2(100f, -310f), out _));
     }
 
     [Test]
@@ -80,8 +80,8 @@ public class BingoLabelHoverTests
         so.FindProperty("squadPanel").objectReferenceValue = panel;
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        HoverTarget label = highlight.Resolve(new Vector2(100f, -256f));
-        HoverTarget row = highlight.Resolve(new Vector2(100f, -90f));
+        HoverTarget label = highlight.Resolve(new Vector2(100f, -310f));
+        HoverTarget row = highlight.Resolve(new Vector2(120f, -147f));
         HoverTarget none = highlight.Resolve(new Vector2(100f, -400f));
 
         Assert.AreEqual(HoverTargetType.BINGO_LABEL, label.Type);

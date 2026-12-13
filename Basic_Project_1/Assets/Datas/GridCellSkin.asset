@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5387581f8b0152a4c8a278cb173c0426, type: 3}
+  m_Name: GridCellSkin
+  m_EditorClassIdentifier: Game::GridCellSkinSO
+  <LightInner>k__BackingField: {fileID: 21300000, guid: 02784182cb12b0a468d5ce82eae3d019, type: 3}
+  <LightLeftEdge>k__BackingField: {fileID: 21300000, guid: f62e23e2dc94bc44992fbdcb330af144, type: 3}
+  <LightCorner>k__BackingField: {fileID: 21300000, guid: ffdcfc5f57b32a44c879bf0a3b02ff45, type: 3}
+  <DarkInner>k__BackingField: {fileID: 21300000, guid: 5b75d1f39e41f594bb9879961b8406ea, type: 3}
+  <DarkLeftEdge>k__BackingField: {fileID: 21300000, guid: 9212ca252aad90040b8c30da360ee239, type: 3}
+  <DarkCorner>k__BackingField: {fileID: 21300000, guid: 31b43e4054f25764c97a1e9a08dfed21, type: 3}

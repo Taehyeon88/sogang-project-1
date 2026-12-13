@@ -398,6 +398,24 @@ public class CellUnlockTests
     }
 
     [Test]
+    public void 설정_창이_열려_있으면_잠긴_칸_호버를_하지_않고_닫으면_다시_한다()
+    {
+        CellUnlockSystem system = MakeSystem(50, out InventorySystem inventory, out _);
+        LockedCellHoverSystem hover = MakeHover(system, inventory, ScriptableObject.CreateInstance<LockedCellSkinSO>(), out GridUI ui, out _);
+        GameObject settingsObject = new("SettingsForUnlock");
+        created.Add(settingsObject);
+        SetObject(hover, "settingsWindow", settingsObject.AddComponent<SettingsWindowUI>());
+        Vector2 point = CenterOf(ui, new Vector2Int(0, 5));
+
+        hover.Refresh(point);
+        Assert.IsFalse(hover.IsHovering);
+
+        settingsObject.SetActive(false);
+        hover.Refresh(point);
+        Assert.IsTrue(hover.IsHovering);
+    }
+
+    [Test]
     public void 해금_가능한_호버만_열린_자물쇠를_쓰고_부족하면_닫힌_자물쇠다()
     {
         CellUnlockSystem system = MakeSystem(10, out InventorySystem inventory, out FragmentSystem fragments);

@@ -83,7 +83,7 @@
 | `StatsOverlayUI` | `UI/` | 배경 + 본문 `Text`. 이벤트와 `Update`로 본문을 갱신(글이 같으면 건드리지 않음). 컴포넌트는 항상 켜진 루트에 두고 `Panel`만 켜고 꺼서 토글 중에도 구독이 유지된다 |
 
 ### 씬
-`Canvas` › `StatsOverlay`(`StatsOverlayUI`, 2026-12-06부터 **부대 패널 바로 아래·전투 영역 위**(중앙 앵커, 피벗 왼쪽 위, 위치 (-802, -92), 크기 440×160, 본문 16pt — 부대 패널과 왼쪽 끝·폭을 맞춤), 자식 `Panel`(반투명 배경 `Image`) › `Body`(`Text`), 입력 차단 없음, `ToastUI` 바로 아래) / `--- SYSTEMS ---` › `StatsSystem`(`BattleSystem`·`InventorySystem`·`StageSystem`(2026-12-06)·`GameBalanceSO` 참조). 계획서는 오른쪽 위였으나 인벤토리 창을 열면 오른쪽의 정보 문구(`PreviewInfoText`)와 겹쳐 왼쪽 위로 옮겼다(부대 패널·창·토스트와 겹치지 않음). `GameBalance.asset`에 `StatsHistoryCount` 5 기록.
+`Canvas` › `StatsOverlay`(`StatsOverlayUI`, 2026-12-06부터 **부대 패널 바로 아래·전투 영역 위**(중앙 앵커, 피벗 왼쪽 위, 위치 (-872, -92), 크기 510×160 (2026-12-13 부대 패널 두루마리 교체로 폭 510에 맞춤), 본문 16pt — 부대 패널과 왼쪽 끝·폭을 맞춤), 자식 `Panel`(반투명 배경 `Image`) › `Body`(`Text`), 입력 차단 없음, `ToastUI` 바로 아래) / `--- SYSTEMS ---` › `StatsSystem`(`BattleSystem`·`InventorySystem`·`StageSystem`(2026-12-06)·`GameBalanceSO` 참조). 계획서는 오른쪽 위였으나 인벤토리 창을 열면 오른쪽의 정보 문구(`PreviewInfoText`)와 겹쳐 왼쪽 위로 옮겼다(부대 패널·창·토스트와 겹치지 않음). `GameBalance.asset`에 `StatsHistoryCount` 5 기록.
 
 ### 검증 결과 (F13)
 - EditMode 테스트 31개 추가(`WaveStatsLog` 8, `WaveStatsFormatter` 6, `StatsSystem` 8, `StatsOverlayUI` 6, `BattleSystem` 진행 중 통계 3), 전체 **507개 통과**, Console 에러 0.

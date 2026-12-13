@@ -58,15 +58,15 @@ public class HoverHitTests
     public void 대기_슬롯의_화면_사각형을_돌려주고_범위_밖은_빈_사각형이다()
     {
         TrayPanelUI panel = TestPrefabs.Instantiate<TrayPanelUI>(TestPrefabs.TrayPanel, created);
-        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(330f, 530f));
+        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(311f, 434f));
         panel.Render(new ItemInstance[7]);
 
         Rect rect = panel.GetSlotScreenRect(0);
 
-        Assert.AreEqual(20f, rect.xMin, delta);
-        Assert.AreEqual(160f, rect.xMax, delta);
-        Assert.AreEqual(-210f, rect.yMin, delta);
-        Assert.AreEqual(-70f, rect.yMax, delta);
+        Assert.AreEqual(55f, rect.xMin, delta);
+        Assert.AreEqual(151f, rect.xMax, delta);
+        Assert.AreEqual(-151f, rect.yMin, delta);
+        Assert.AreEqual(-55f, rect.yMax, delta);
         Assert.AreEqual(0f, panel.GetSlotScreenRect(99).width);
     }
 
@@ -74,7 +74,7 @@ public class HoverHitTests
     private SquadPanelUI MakeSquadPanel(out LayoutSnapshot snapshot)
     {
         SquadPanelUI panel = TestPrefabs.Instantiate<SquadPanelUI>(TestPrefabs.SquadPanel, created);
-        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(440f, 500f));
+        PlaceAtOrigin((RectTransform)panel.transform, new Vector2(510f, 550f));
 
         GridModel grid = new(8, 8);
         WeaponItemSO bow = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(className: "궁수"), displayName: "활");
@@ -92,13 +92,13 @@ public class HoverHitTests
     {
         SquadPanelUI panel = MakeSquadPanel(out _);
 
-        //첫 줄: x 58~418, y −116~−70 / 둘째 줄: y −162~−116
-        Assert.IsTrue(panel.TryGetWeaponAtScreenPoint(new Vector2(100f, -90f), out int firstId, out Rect firstRect));
-        Assert.IsTrue(panel.TryGetWeaponAtScreenPoint(new Vector2(100f, -140f), out int secondId, out _));
+        //첫 줄: x 96~456, y −170~−124 / 둘째 줄: y −216~−170 (두루마리 패널: 패딩 58, 제목 66)
+        Assert.IsTrue(panel.TryGetWeaponAtScreenPoint(new Vector2(120f, -147f), out int firstId, out Rect firstRect));
+        Assert.IsTrue(panel.TryGetWeaponAtScreenPoint(new Vector2(120f, -193f), out int secondId, out _));
 
         Assert.AreNotEqual(firstId, secondId);
-        Assert.AreEqual(58f, firstRect.xMin, delta);
-        Assert.AreEqual(-70f, firstRect.yMax, delta);
+        Assert.AreEqual(96f, firstRect.xMin, delta);
+        Assert.AreEqual(-124f, firstRect.yMax, delta);
     }
 
     [Test]

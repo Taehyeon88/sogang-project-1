@@ -366,13 +366,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::GridUI
   cellSize: 57
-  spacing: 4
+  spacing: 0
   emptyColor: {r: 0.0431, g: 0.0392, b: 0.0353, a: 1}
   defaultItemColor: {r: 1, g: 1, b: 1, a: 1}
   outlineColor: {r: 0.6, g: 0.6, b: 0.65, a: 1}
   outlineWidth: 2
   labelColor: {r: 0, g: 0, b: 0, a: 1}
   zeroHeadcountIconTint: {r: 0.4, g: 0.4, b: 0.4, a: 1}
+  cellSkin: {fileID: 11400000, guid: e5f179dfb60776d41bdc94595069f69c, type: 2}
   lockedSkin: {fileID: 11400000, guid: 5fc851756c65c1c4abd53e0fec2eaa41, type: 2}
   labelFontSize: 16
   labelMinFontSize: 10

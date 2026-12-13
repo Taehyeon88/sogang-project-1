@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/등급 색 아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 아이콘이 있는 아이템은 칸 색·라벨 대신 모양 전체를 덮는 아이콘 한 장을 그린다. 0명이 된 무기는 흑백으로, 조건을 어겨 효과가 꺼진 유물은 깜빡이게 표시한다. 잠겼던 칸이 열리면 그 칸 위에 해금 연출(자물쇠 열림·빛·바탕 전환)을 겹쳐 재생한다. 계산 없이 표시만 한다.
+//격자 화면. 레이아웃 스냅샷을 받아 8×8 셀(빈칸/등급 색 아이템 칸)과 아이템 이름 라벨을 Canvas에 그린다. 아이콘이 있는 아이템은 칸 색·라벨 대신 모양 전체를 덮는 아이콘 한 장을 그린다. 0명이 된 무기는 흑백으로, 조건을 어겨 효과가 꺼진 유물은 깜빡이게 표시한다. 잠겼던 칸이 열리면 그 칸 위에 해금 연출(자물쇠 열림·빛·바탕 전환)을 겹쳐 재생한다. 셀 스킨이 있으면 열린 칸 아래에 체스판 무늬 바탕 타일 층을 깐다. 계산 없이 표시만 한다.
 public class GridUI : MonoBehaviour
 {
     public int LabelCount => labels.Count;
@@ -23,6 +23,9 @@ public class GridUI : MonoBehaviour
     [SerializeField] private Color labelColor = Color.black;
     [SerializeField, Tooltip("인원 0명인 무기의 아이콘에 곱하는 색")] private Color zeroHeadcountIconTint = new Color(0.4f, 0.4f, 0.4f, 1f);
 
+    [Header("칸 타일")]
+    [SerializeField, Tooltip("열린 칸 바탕 타일. 비우면 빈칸 색으로 칠한다")] private GridCellSkinSO cellSkin;
+
     [Header("잠긴 칸")]
     [SerializeField, Tooltip("잠긴 칸 외형(스프라이트·색). 비우면 잠긴 칸도 열린 칸처럼 그린다")] private LockedCellSkinSO lockedSkin;
 
@@ -36,6 +39,7 @@ public class GridUI : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float blinkDim = 0.6f;
 
     private Image[,] cells;
+    private Image[,] tiles;
     private Outline[,] outlines;
     private Image[,] hatchImages;
     private Image[,] lockImages;
@@ -81,6 +85,7 @@ public class GridUI : MonoBehaviour
         ClearChildren();
 
         cells = new Image[width, height];
+        tiles = null;
         outlines = new Outline[width, height];
         hatchImages = new Image[width, height];
         lockImages = new Image[width, height];
@@ -90,6 +95,8 @@ public class GridUI : MonoBehaviour
         float pitch = cellSize + spacing;
         RectTransform root = (RectTransform)transform;
         root.sizeDelta = new Vector2(width * pitch - spacing, height * pitch - spacing);
+
+        if (cellSkin != null) CreateTiles(width, height);
 
         for (int x = 0; x < width; x++)
         {
@@ -106,7 +113,7 @@ public class GridUI : MonoBehaviour
                 rect.anchoredPosition = CellToAnchoredPosition(new Vector2Int(x, y));
 
                 cells[x, y] = cellObject.GetComponent<Image>();
-                cells[x, y].color = emptyColor;
+                cells[x, y].color = EmptyColor;
 
                 if (outlineWidth > 0f)
                 {
@@ -114,6 +121,7 @@ public class GridUI : MonoBehaviour
                     outline.effectColor = outlineColor;
                     outline.effectDistance = new Vector2(outlineWidth, outlineWidth);
                     outline.useGraphicAlpha = false;
+                    outline.enabled = cellSkin == null;
                     outlines[x, y] = outline;
                 }
             }
@@ -148,7 +156,7 @@ public class GridUI : MonoBehaviour
             {
                 Vector2Int cell = new(x, y);
                 bool wasLocked = lockedMask[x, y];
-                cells[x, y].color = emptyColor;
+                cells[x, y].color = EmptyColor;
                 lockedMask[x, y] = grid.IsLocked(cell);
                 if (wasLocked && !lockedMask[x, y]) newlyUnlocked.Add(cell);
             }
@@ -290,6 +298,11 @@ public class GridUI : MonoBehaviour
         return lockImages != null && IsInside(cell) ? lockImages[cell.x, cell.y] : null;
     }
 
+    public Image GetTileImage(Vector2Int cell)
+    {
+        return tiles != null && IsInside(cell) ? tiles[cell.x, cell.y] : null;
+    }
+
     public Image GetHatchImage(Vector2Int cell)
     {
         return hatchImages != null && IsInside(cell) ? hatchImages[cell.x, cell.y] : null;
@@ -343,6 +356,63 @@ public class GridUI : MonoBehaviour
     }
 
     //Privates
+    //열린 칸의 빈칸 색. 타일이 바탕을 그리면 투명으로 둔다
+    private Color EmptyColor => cellSkin != null ? Color.clear : emptyColor;
+
+    //셀 아래(첫 자식)에 바탕 타일 층을 만든다. 전체 격자 기준: 왼쪽 위 = 모서리, 왼쪽 열 = 왼쪽 선, 윗줄 = 왼쪽 선을 시계 방향 90° 돌린 것. 왼쪽 위부터 체스판 무늬
+    private void CreateTiles(int width, int height)
+    {
+        GameObject container = new("Tiles", typeof(RectTransform));
+        container.transform.SetParent(transform, false);
+        container.transform.SetAsFirstSibling();
+        StretchFull((RectTransform)container.transform);
+
+        tiles = new Image[width, height];
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                bool light = (x + (height - 1 - y)) % 2 == 0;
+                Sprite sprite;
+                float rotation = 0f;
+                if (x == 0 && y == height - 1)
+                {
+                    sprite = light ? cellSkin.LightCorner : cellSkin.DarkCorner;
+                }
+                else if (x == 0)
+                {
+                    sprite = light ? cellSkin.LightLeftEdge : cellSkin.DarkLeftEdge;
+                }
+                else if (y == height - 1)
+                {
+                    sprite = light ? cellSkin.LightLeftEdge : cellSkin.DarkLeftEdge;
+                    rotation = -90f;
+                }
+                else
+                {
+                    sprite = light ? cellSkin.LightInner : cellSkin.DarkInner;
+                }
+
+                Vector2Int cell = new(x, y);
+                GameObject tileObject = new($"Tile_{x}_{y}", typeof(RectTransform), typeof(Image));
+                tileObject.transform.SetParent(container.transform, false);
+
+                RectTransform rect = (RectTransform)tileObject.transform;
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.zero;
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(cellSize, cellSize);
+                rect.anchoredPosition = CellToAnchoredPosition(cell) + new Vector2(cellSize, cellSize) / 2f;
+                rect.localRotation = Quaternion.Euler(0f, 0f, rotation);
+
+                Image tile = tileObject.GetComponent<Image>();
+                tile.sprite = sprite;
+                tile.raycastTarget = false;
+                tiles[x, y] = tile;
+            }
+        }
+    }
+
     //해금된 칸 위에 연출 오버레이(잠긴 바탕·닫힌 자물쇠·빛)를 겹친다. 오버레이는 칸 상태와 무관한 장식이라 연출 중에도 칸에 아이템을 놓을 수 있다
     private void PlayUnlockEffect(Vector2Int cell)
     {
@@ -461,6 +531,7 @@ public class GridUI : MonoBehaviour
                 bool locked = lockedSkin != null && lockedMask[x, y];
                 if (hatchImages[x, y] != null) hatchImages[x, y].gameObject.SetActive(locked);
                 if (lockImages[x, y] != null) lockImages[x, y].gameObject.SetActive(locked);
+                if (outlines[x, y] != null) outlines[x, y].enabled = locked || cellSkin == null;
                 if (!locked)
                 {
                     if (outlines[x, y] != null) outlines[x, y].effectColor = outlineColor;
@@ -555,11 +626,11 @@ public class GridUI : MonoBehaviour
     {
         foreach ((Vector2Int cell, Color color) in blinkCells)
         {
-            cells[cell.x, cell.y].color = blinkDimmed ? Color.Lerp(color, emptyColor, blinkDim) : color;
+            cells[cell.x, cell.y].color = blinkDimmed ? Color.Lerp(color, EmptyColor, blinkDim) : color;
         }
         foreach ((Image icon, Color color) in blinkIcons)
         {
-            icon.color = blinkDimmed ? Color.Lerp(color, emptyColor, blinkDim) : color;
+            icon.color = blinkDimmed ? Color.Lerp(color, EmptyColor, blinkDim) : color;
         }
     }
 

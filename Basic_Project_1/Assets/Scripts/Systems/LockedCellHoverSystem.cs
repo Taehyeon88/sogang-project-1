@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//잠긴 칸 호버 시스템. 인벤토리 창이 열려 있고 드래그·아이템 메뉴·확인 팝업·해금 팝업이 없을 때, 마우스가 잠긴 칸 위에 있으면 그 칸만 호버 상태로 바꾸고 툴팁을 띄운다.
+//잠긴 칸 호버 시스템. 인벤토리 창이 열려 있고 드래그·아이템 메뉴·확인 팝업·해금 팝업·설정 창이 없을 때, 마우스가 잠긴 칸 위에 있으면 그 칸만 호버 상태로 바꾸고 툴팁을 띄운다.
 //벗어나거나 조건이 깨지면 원래대로 돌린다. 호버 중인 칸을 클릭하면 CellUnlockSystem에 해금 팝업을 요청한다(해금 처리는 그쪽 몫).
 public class LockedCellHoverSystem : Singleton<LockedCellHoverSystem>
 {
@@ -14,6 +14,7 @@ public class LockedCellHoverSystem : Singleton<LockedCellHoverSystem>
     [SerializeField] private GridUI gridUI;
     [SerializeField] private LockedCellTooltipUI tooltip;
     [SerializeField] private CellUnlockSystem cellUnlock;
+    [SerializeField] private SettingsWindowUI settingsWindow;
 
     private Vector2Int? hovered;
     private int hoveredCost;
@@ -68,6 +69,7 @@ public class LockedCellHoverSystem : Singleton<LockedCellHoverSystem>
     {
         if (gridUI == null || window == null || !window.IsInventoryOpen) return false;
         if (cellUnlock != null && cellUnlock.IsPopupOpen) return false;
+        if (settingsWindow != null && settingsWindow.IsOpen) return false;
 
         return dragDrop == null || (!dragDrop.IsDragging && !dragDrop.IsConfirmOpen && !dragDrop.IsMenuOpen);
     }
