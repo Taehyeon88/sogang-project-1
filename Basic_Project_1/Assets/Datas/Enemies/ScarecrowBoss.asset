@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::EnemyDataSO
   <Tier>k__BackingField: 2
   <DisplayName>k__BackingField: "\uBCF4\uC2A4 \uD5C8\uC218\uC544\uBE44"
-  <Sprite>k__BackingField: {fileID: 21300000, guid: cca1ffa25b6f6b74da24fe4127094c6a, type: 3}
+  <Sprite>k__BackingField: {fileID: 21300000, guid: ee616f34b3934f6dba704af9bc4b5c8d, type: 3}

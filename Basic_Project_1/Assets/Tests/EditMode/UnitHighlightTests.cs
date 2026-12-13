@@ -84,17 +84,6 @@ public class UnitHighlightTests
     }
 
     [Test]
-    public void 버프_효과_재생_횟수가_늘어난다()
-    {
-        UnitView view = MakeView();
-
-        view.PlayBuffEffect();
-        view.PlayBuffEffect();
-
-        Assert.AreEqual(2, view.BuffEffectPlayCount);
-    }
-
-    [Test]
     public void 월드_좌표가_보이는_몸_판정_영역_안일_때만_포함된다()
     {
         UnitView view = MakeView();
@@ -281,20 +270,6 @@ public class UnitHighlightTests
         highlight.SetHover(HoverTarget.Unit(weaponId, rect));
 
         Assert.IsTrue(squad.Units[0].IsHighlighted);
-    }
-
-    [Test]
-    public void 빙고_줄이_완성되면_모든_유닛에_버프_효과가_재생된다()
-    {
-        SetupSquad((Bow(), new Vector2Int(3, 3), 0), (Bow(), new Vector2Int(6, 6), 0));
-        Assert.AreEqual(2, squad.Units.Count);
-
-        //줄을 채울 아이템은 유닛을 만들지 않는 지원 아이템으로(무기면 이벤트 뒤에 새 유닛이 생겨 효과를 못 받는다)
-        List<ItemDataSO> items = new();
-        for (int i = 0; i < 8; i++) items.Add(TestSoFactory.Support(cell1, SupportAreaType.ADJACENT));
-        inventory.Acquire(TestSoFactory.Specs(items));
-
-        foreach (UnitView unit in squad.Units) Assert.AreEqual(1, unit.BuffEffectPlayCount);
     }
 
     [Test]

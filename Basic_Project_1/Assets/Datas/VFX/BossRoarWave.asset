@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b45edd77ddef56540858b7a710ccd24d, type: 3}
+  m_Name: BossRoarWave
+  m_EditorClassIdentifier: Game::VfxClipSO
+  <Frames>k__BackingField:
+  - {fileID: -649799399016546861, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -3623090208720444440, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: 970747473577529281, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -8506175410567701044, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -3592554813486862275, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -4059751409777525271, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -6359338998129258326, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -5191944233815434038, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: 1486769743739630528, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -2105013060726777555, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: 5667345409514020567, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -49495827405630959, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: 1357657610132706757, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: 4258367237756465692, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  - {fileID: -8982174267703984322, guid: ed5f414830709a44eb04b435d7f61cb0, type: 3}
+  <FrameSeconds>k__BackingField:
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.07
+  <Loop>k__BackingField: 0

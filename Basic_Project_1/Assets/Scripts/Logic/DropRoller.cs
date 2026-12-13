@@ -19,7 +19,7 @@ public static class DropRoller
         ItemDataSO previous = context.PreviousItem;
         if (table == null) return new DropRollResult(items, pity, previous);
 
-        if (!forceDrop && rng() >= GetDropChance(table, context.MissCount)) return new DropRollResult(items, pity, previous);
+        if (!forceDrop && rng() >= GetDropChance(table, context.MissCount, context.ChanceBonus)) return new DropRollResult(items, pity, previous);
 
         int rolls = forceDrop ? 1 : Mathf.Max(1, table.Rolls);
         for (int i = 0; i < rolls; i++)
@@ -49,11 +49,11 @@ public static class DropRoller
         return ItemCategoryType.SUPPORT;
     }
 
-    //드랍 확률 = 기본 확률 + 증가분 × 연속 미드랍 횟수 (최대 1)
-    public static float GetDropChance(DropTableSO table, int missCount)
+    //드랍 확률 = 기본 확률 + 스테이지 보너스 + 증가분 × 연속 미드랍 횟수 (0~1로 제한)
+    public static float GetDropChance(DropTableSO table, int missCount, float chanceBonus = 0f)
     {
         if (table == null) return 0f;
-        return Mathf.Min(1f, table.DropChance + table.ChanceIncrease * Mathf.Max(0, missCount));
+        return Mathf.Clamp01(table.DropChance + chanceBonus + table.ChanceIncrease * Mathf.Max(0, missCount));
     }
 
     //Privates

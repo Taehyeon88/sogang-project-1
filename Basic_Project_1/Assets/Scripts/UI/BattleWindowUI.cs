@@ -34,6 +34,21 @@ public class BattleWindowUI : MonoBehaviour
         if (inventory != null) inventory.OnTrayChanged -= OnTrayChanged;
     }
 
+    //Publics
+    //인벤토리 버튼의 화면 사각형(회수 점이 날아갈 곳). 버튼이 없으면 빈 사각형
+    public Rect GetInventoryButtonScreenRect()
+    {
+        if (inventoryButton == null) return default(Rect);
+
+        Canvas canvas = inventoryButton.GetComponentInParent<Canvas>();
+        Camera eventCamera = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        Vector3[] corners = new Vector3[4];
+        ((RectTransform)inventoryButton.transform).GetWorldCorners(corners);
+        Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[0]);
+        Vector2 topRight = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[2]);
+        return Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
+    }
+
     //Privates
     private void OnInventoryButtonClicked()
     {

@@ -87,7 +87,6 @@ public class UnitCreatorTests
         view.Initialize(Actor(), unitClass, 0f, 7);
         view.SetHighlighted(true);
         view.SetAttackBuffed(true);
-        view.PlayChangeGlow();
         creator.ReleaseUnit(view);
 
         UnitView reused = creator.GetUnit();
@@ -96,7 +95,6 @@ public class UnitCreatorTests
         Assert.IsFalse(reused.IsHighlighted);
         Assert.IsFalse(reused.IsAttackBuffed);
         Assert.AreEqual(-1, reused.SourceWeaponId);
-        Assert.AreEqual(0, reused.GlowPlayCount);
     }
 
     [Test]

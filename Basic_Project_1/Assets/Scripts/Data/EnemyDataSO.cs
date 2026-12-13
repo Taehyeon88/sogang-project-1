@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Data/Enemy")]
 public class EnemyDataSO : ScriptableObject
 {
-    [field: SerializeField, Tooltip("적 등급(일반·정예·보스). 아직 게임 로직에서 쓰지 않는다")] public EnemyTierType Tier { get; private set; }
+    [field: SerializeField, Tooltip("적 등급(일반·정예·보스). 보스 등급이면 웨이브 시작 전 보스 경고를 띄운다")] public EnemyTierType Tier { get; private set; }
 
     [Header("표시")]
     [field: SerializeField, Tooltip("적 머리 위(체력 바 위)에 표시되는 이름")] public string DisplayName { get; private set; }

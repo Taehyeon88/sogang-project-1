@@ -1,7 +1,6 @@
-using System.Collections;
 using UnityEngine;
 
-//전투 개체의 공통 표시(추상). 프리팹에 미리 만든 몸체·피격 깜빡임·체력 바·이름을 참조해 SO 스프라이트와 이름을 넣고, 체력 바와 쓰러짐을 반영한다. 배치 원 오프셋의 dy만큼 위아래로 서고, 아래에 선 개체가 통째로 앞에 그려지도록 부품마다 Order in Layer를 (프리팹 기본 순서 + 깊이) 로 맞춘다(드랍·피해 숫자보다는 항상 아래). 상태는 CombatActor에서 읽기만 한다.
+//전투 개체의 공통 표시(추상). 프리팹에 미리 만든 몸체·체력 바·이름을 참조해 SO 스프라이트와 이름을 넣고, 체력 바와 쓰러짐을 반영한다. 배치 원 오프셋의 dy만큼 위아래로 서고, 아래에 선 개체가 통째로 앞에 그려지도록 부품마다 Order in Layer를 (프리팹 기본 순서 + 깊이) 로 맞춘다(드랍·피해 숫자보다는 항상 아래). 상태는 CombatActor에서 읽기만 한다.
 public abstract class CombatantView : MonoBehaviour
 {
     public CombatActor Actor { get; private set; }
@@ -25,7 +24,6 @@ public abstract class CombatantView : MonoBehaviour
     private const float hpBarGap = 0.08f;
     private const float nameGap = 0.16f;
     private const float damageTextGap = 0.2f;
-    private const float flashSeconds = 0.1f;
     //깊이 정렬: dy 0.01 단위로 구분, |dy| 1까지. 한 개체 안 부품 순서 폭(−2~3)보다 큰 간격으로 띄우고, 가장 앞이어도 0 이하 + 기본 순서라 드랍(5)·피해 숫자(10) 아래에 남는다
     private const float depthPerUnitY = 100f;
     private const int depthRange = 100;
@@ -38,7 +36,6 @@ public abstract class CombatantView : MonoBehaviour
     [Header("부품")]
     [SerializeField] private Transform visualRoot;
     [SerializeField] private SpriteRenderer body;
-    [SerializeField] private SpriteRenderer hitFlash;
     [SerializeField] private Transform hpBack;
     [SerializeField] private Transform hpFill;
     [SerializeField] private TextMesh nameText;
@@ -71,19 +68,10 @@ public abstract class CombatantView : MonoBehaviour
         return buffed ? buffedDamageColor : damageColor;
     }
 
-    //피격 표시: 0.1초 흰색 깜빡임(재생은 Play 모드에서만)
-    public void PlayHitFlash()
-    {
-        if (!Application.isPlaying) return;
-
-        StartCoroutine(FlashRoutine());
-    }
-
-    //풀 반납 시 진행 중 연출과 깜빡임을 지운다
+    //풀 반납 시 진행 중 연출을 지운다
     public virtual void ResetForReuse()
     {
         StopAllCoroutines();
-        if (hitFlash != null) hitFlash.gameObject.SetActive(false);
     }
 
     //Protecteds
@@ -98,11 +86,6 @@ public abstract class CombatantView : MonoBehaviour
         body.sprite = sprite != null ? sprite : defaultSprite;
 
         Vector2 size = BodySize;
-        if (hitFlash != null)
-        {
-            FitHitFlash();
-            hitFlash.gameObject.SetActive(false);
-        }
         hpBack.localPosition = new Vector3(0f, size.y + hpBarGap, 0f);
 
         nameText.text = label;
@@ -138,23 +121,5 @@ public abstract class CombatantView : MonoBehaviour
     private void SetVisible(bool visible)
     {
         if (visualRoot.gameObject.activeSelf != visible) visualRoot.gameObject.SetActive(visible);
-    }
-
-    //피격 섬광 렌더러를 몸체와 같은 스프라이트·스케일·위치로 맞춘다(실루엣 셰이더가 몸체 모양만큼만 칠한다). 걷기 프레임이 바뀌므로 켤 때마다
-    private void FitHitFlash()
-    {
-        hitFlash.sprite = body.sprite;
-        hitFlash.transform.localScale = body.transform.localScale;
-        hitFlash.transform.localPosition = body.transform.localPosition;
-    }
-
-    private IEnumerator FlashRoutine()
-    {
-        if (hitFlash == null) yield break;
-
-        FitHitFlash();
-        hitFlash.gameObject.SetActive(true);
-        yield return new WaitForSeconds(flashSeconds);
-        hitFlash.gameObject.SetActive(false);
     }
 }

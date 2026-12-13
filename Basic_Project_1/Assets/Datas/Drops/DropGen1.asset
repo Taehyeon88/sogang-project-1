@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 79fce7cc017e21241a0f0b88b2d12019, type: 3}
   m_Name: DropGen1
   m_EditorClassIdentifier: Game::DropTableSO
-  <DropChance>k__BackingField: 0.5
-  <ChanceIncrease>k__BackingField: 0.25
+  <DropChance>k__BackingField: 0.25
+  <ChanceIncrease>k__BackingField: 0.1
   <Rolls>k__BackingField: 1
   <CategoryWeights>k__BackingField:
   - 65

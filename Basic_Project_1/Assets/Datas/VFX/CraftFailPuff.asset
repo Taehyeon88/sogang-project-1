@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b45edd77ddef56540858b7a710ccd24d, type: 3}
+  m_Name: CraftFailPuff
+  m_EditorClassIdentifier: Game::VfxClipSO
+  <Frames>k__BackingField:
+  - {fileID: -3386757547067226776, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: 6309076374337887839, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: 1423875988085477783, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -5910972658105024404, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -1475964552794522547, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: 5488017175182296080, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -6464187218447752832, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -7879072189912177035, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: 5746724224216628228, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: 7656747682913679612, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -6365246409353554944, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: 1730093071269888158, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: 6431896733978059814, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -2000877177376582984, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -9218569704486264925, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  - {fileID: -6614268869788847389, guid: 13a41e3e7d6fb0640bdf5a373fae71a4, type: 3}
+  <FrameSeconds>k__BackingField:
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  <Loop>k__BackingField: 0

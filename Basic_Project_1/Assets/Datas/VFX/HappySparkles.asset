@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b45edd77ddef56540858b7a710ccd24d, type: 3}
+  m_Name: HappySparkles
+  m_EditorClassIdentifier: Game::VfxClipSO
+  <Frames>k__BackingField:
+  - {fileID: 5044359438128423809, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -6463086500252181693, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -4863533155952109565, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -289464518659202631, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -6762013602507000225, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 7070112586857571500, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 4439634740686009923, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 6236764953312821790, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -5318218387232555205, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -8356083511505566789, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 803381342152860831, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 3497271867993222709, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -8979169868959281902, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -3030985957107541717, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 288679724891398491, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -9120277454805563873, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 8988232944282559906, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: -5812456896314498960, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 3465234738869654304, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  - {fileID: 4514443834162693589, guid: 0911e9d27d474584084e4771ccf855c5, type: 3}
+  <FrameSeconds>k__BackingField:
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  <Loop>k__BackingField: 1

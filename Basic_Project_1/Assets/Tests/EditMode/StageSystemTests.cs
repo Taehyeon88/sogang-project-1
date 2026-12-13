@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
-//F16 StageSystem 검증. 스테이지 시작, 웨이브 클리어 보상(골드·경험치·드랍 회수 대기), 다음 웨이브·판 클리어 후 같은 스테이지 반복, 다음 스테이지 잠금, 제한 시간 실패 시 같은 스테이지 즉시 재시작, 진행 이벤트를 확인한다.
+//F16 StageSystem 검증. 스테이지 시작, 웨이브 클리어 보상(골드·경험치·드랍 회수 대기), 다음 웨이브·판 클리어 후 같은 스테이지 반복, 다음 스테이지 잠금, 제한 시간 실패 시 FAILED 상태로 FailRestartDelay 대기 뒤 같은 스테이지 재시작, 판 클리어·실패 이벤트, 진행 이벤트를 확인한다.
 public class StageSystemTests
 {
     private const float delta = 0.001f;
@@ -99,6 +100,16 @@ public class StageSystemTests
         Assert.AreEqual(battle.TimeLimit - battle.WaveElapsed, stage.RemainingTime, delta);
     }
 
+    //WaveDelay·표시·회수 시간을 정한다(Setup 뒤에 호출). 클리어부터 다음 웨이브까지의 간격 = waveDelay
+    private static void SetTimes(float waveDelay, float showDuration, float collectDuration)
+    {
+        SerializedObject so = new(DataSystem.Instance.Balance);
+        so.FindProperty("<WaveDelay>k__BackingField").floatValue = waveDelay;
+        so.FindProperty("<DropShowDuration>k__BackingField").floatValue = showDuration;
+        so.FindProperty("<CollectDuration>k__BackingField").floatValue = collectDuration;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     //웨이브 클리어
     [Test]
     public void 웨이브를_클리어하면_골드를_받고_대기_후_다음_웨이브가_시작된다()
@@ -148,9 +159,74 @@ public class StageSystemTests
         Assert.AreEqual(WaveStateType.COLLECT, stage.State);
         Assert.AreEqual(1, loot.PendingCount);
 
-        loot.Tick(1f);
+        loot.Tick(DataSystem.Instance.Balance.DropShowDuration + 0.01f);
+        Assert.AreEqual(WaveStateType.COLLECT, stage.State);
+        loot.Tick(DataSystem.Instance.Balance.CollectDuration + 0.01f);
 
         Assert.AreEqual(WaveStateType.NEXT, stage.State);
+    }
+
+    [Test]
+    public void 드랍이_없어도_다음_웨이브는_클리어로부터_WaveDelay가_지나야_시작된다()
+    {
+        Setup(Stage(1, Easy(), Easy()));
+        SetTimes(5f, 3f, 0.5f);
+        stage.StartStage(0);
+
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.NEXT));
+        stage.Tick(4.5f);
+        Assert.AreEqual(1, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.NEXT, stage.State);
+
+        stage.Tick(0.6f);
+
+        Assert.AreEqual(2, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+    }
+
+    [Test]
+    public void 드랍이_있으면_표시와_회수_시간을_포함해_클리어로부터_WaveDelay가_지나야_다음_웨이브가_시작된다()
+    {
+        StageSO dropping = TestSoFactory.Stage(1, 10, 5, Table(1f), null, Easy(), Easy());
+        Setup(dropping);
+        SetTimes(5f, 3f, 0.5f);
+        stage.StartStage(0);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.COLLECT));
+
+        loot.Tick(3f);
+        loot.Tick(0.5f);
+        Assert.AreEqual(WaveStateType.NEXT, stage.State);
+        stage.Tick(4f);
+        Assert.AreEqual(1, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.NEXT, stage.State);
+
+        stage.Tick(1f);
+
+        Assert.AreEqual(2, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+    }
+
+    [Test]
+    public void 표시와_회수가_WaveDelay보다_길면_회수가_끝나는_즉시_다음_웨이브가_시작된다()
+    {
+        StageSO dropping = TestSoFactory.Stage(1, 10, 5, Table(1f), null, Easy(), Easy());
+        Setup(dropping);
+        SetTimes(1f, 3f, 0.5f);
+        stage.StartStage(0);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.COLLECT));
+
+        stage.Tick(10f);
+        Assert.AreEqual(1, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.COLLECT, stage.State);
+        loot.Tick(3.01f);
+        loot.Tick(0.51f);
+        Assert.AreEqual(WaveStateType.NEXT, stage.State);
+        Assert.AreEqual(1, stage.WaveNumber);
+
+        stage.Tick(0f);
+
+        Assert.AreEqual(2, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
     }
 
     [Test]
@@ -331,8 +407,15 @@ public class StageSystemTests
     }
 
     //실패
+    private static void SetFailDelay(float seconds)
+    {
+        SerializedObject so = new(DataSystem.Instance.Balance);
+        so.FindProperty("<FailRestartDelay>k__BackingField").floatValue = seconds;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     [Test]
-    public void 제한_시간을_넘기면_같은_스테이지_첫_웨이브부터_바로_다시_시작하고_받은_골드는_남는다()
+    public void 제한_시간을_넘기면_대기_뒤_같은_스테이지_첫_웨이브부터_다시_시작하고_받은_골드는_남는다()
     {
         Setup(Stage(1, Easy(), Tough()));
         int failures = 0;
@@ -342,6 +425,7 @@ public class StageSystemTests
         Assert.AreEqual(10, gold.Gold);
 
         Assert.IsTrue(RunUntil(() => failures == 1, dt: 0.5f));
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.ENGAGE, dt: 0.5f));
 
         Assert.AreEqual(0, stage.StageIndex);
         Assert.AreEqual(1, stage.WaveNumber);
@@ -362,10 +446,141 @@ public class StageSystemTests
         stage.StartStage(1);
 
         Assert.IsTrue(RunUntil(() => failures == 1, dt: 0.5f));
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.ENGAGE, dt: 0.5f));
 
         Assert.AreEqual(1, stage.StageIndex);
         Assert.AreEqual(1, stage.WaveNumber);
         Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+    }
+
+    [Test]
+    public void 실패하면_FAILED_상태로_대기하고_FailRestartDelay가_지나기_전에는_다시_시작하지_않는다()
+    {
+        Setup(Stage(1, Easy(), Tough()));
+        SetFailDelay(2f);
+        stage.StartStage(0);
+        RunUntil(() => stage.WaveNumber == 2);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.FAILED, dt: 0.1f));
+        int before = progressEvents;
+
+        stage.Tick(1.0f);
+
+        Assert.AreEqual(WaveStateType.FAILED, stage.State);
+        Assert.AreEqual(2, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.FAILED, battle.State);
+
+        stage.Tick(1.0f);
+
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+        Assert.AreEqual(1, stage.WaveNumber);
+        Assert.AreEqual(WaveStateType.ENGAGE, battle.State);
+        Assert.Greater(progressEvents, before);
+    }
+
+    [Test]
+    public void 실패가_알려질_때_State는_이미_FAILED이고_진행_이벤트도_함께_온다()
+    {
+        Setup(Stage(1, Tough()));
+        WaveStateType seen = WaveStateType.ENGAGE;
+        int progressAtFail = -1;
+        stage.OnStageFailed += () =>
+        {
+            seen = stage.State;
+            progressAtFail = progressEvents;
+        };
+        int before = progressEvents;
+        stage.StartStage(0);
+        before = progressEvents;
+
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.FAILED, dt: 0.5f));
+
+        Assert.AreEqual(WaveStateType.FAILED, seen);
+        Assert.AreEqual(before + 1, progressAtFail);
+    }
+
+    [Test]
+    public void OnStageFailed는_실패당_한_번만_알린다()
+    {
+        Setup(Stage(1, Tough()));
+        SetFailDelay(2f);
+        int failed = 0;
+        stage.OnStageFailed += () => failed++;
+        stage.StartStage(0);
+
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.FAILED, dt: 0.5f));
+        stage.Tick(1f);
+        stage.Tick(0.5f);
+
+        Assert.AreEqual(1, failed);
+    }
+
+    [Test]
+    public void 실패_대기_중에도_스테이지를_옮길_수_있다()
+    {
+        Setup(Stage(1, Easy()), Stage(2, Tough()));
+        SetFailDelay(2f);
+        stage.StartStage(1);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.FAILED, dt: 0.5f));
+
+        stage.GoPrevious();
+
+        Assert.AreEqual(0, stage.StageIndex);
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+        stage.Tick(10f);
+        Assert.AreEqual(0, stage.StageIndex);
+        Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+    }
+
+    [Test]
+    public void 실패_대기_중에는_웨이브_간격_타이머가_흐르지_않는다()
+    {
+        Setup(Stage(1, Easy(), Easy()), Stage(2, Tough()));
+        SetFailDelay(2f);
+        int warnings = 0;
+        stage.OnBossWarning += () => warnings++;
+        stage.StartStage(1);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.FAILED, dt: 0.5f));
+
+        stage.Tick(1f);
+
+        Assert.AreEqual(0, warnings);
+        Assert.AreEqual(1, stage.StageIndex);
+        Assert.AreEqual(WaveStateType.FAILED, stage.State);
+    }
+
+    //판 클리어 알림
+    [Test]
+    public void OnStageCleared는_마지막_웨이브를_클리어할_때만_한_번_알린다()
+    {
+        Setup(Stage(1, Easy(), Easy(), Easy()));
+        int cleared = 0;
+        stage.OnStageCleared += () => cleared++;
+        stage.StartStage(0);
+
+        Assert.IsTrue(RunUntil(() => stage.WaveNumber == 2 && stage.State == WaveStateType.ENGAGE));
+        Assert.AreEqual(0, cleared);
+        Assert.IsTrue(RunUntil(() => stage.WaveNumber == 3 && stage.State == WaveStateType.ENGAGE));
+        Assert.AreEqual(0, cleared);
+
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.COLLECT || stage.State == WaveStateType.NEXT));
+
+        Assert.AreEqual(1, cleared);
+        Assert.AreEqual(3, stage.WaveNumber);
+    }
+
+    [Test]
+    public void OnStageCleared는_클리어한_순간_알리고_다음_스테이지_시작_전이다()
+    {
+        Setup(Stage(1, Easy()), Stage(2, Easy()));
+        int clearedStageIndex = -1;
+        stage.OnStageCleared += () => clearedStageIndex = stage.StageIndex;
+        stage.StartStage(0);
+
+        Assert.IsTrue(RunUntil(() => clearedStageIndex >= 0));
+
+        Assert.AreEqual(0, clearedStageIndex);
+        Assert.AreNotEqual(WaveStateType.ENGAGE, stage.State);
+        Assert.AreEqual(0, stage.StageIndex);
     }
 
     //예외
@@ -391,5 +606,105 @@ public class StageSystemTests
 
         Assert.AreEqual(0, gold.Gold);
         Assert.AreEqual(WaveStateType.ENGAGE, stage.State);
+    }
+
+    //보스 경고(F24)
+    private static WaveSpec Boss()
+    {
+        return new WaveSpec(TestSoFactory.EnemyData("보스", EnemyTierType.BOSS), 1, 20f, 8f);
+    }
+
+    [Test]
+    public void 다음_웨이브가_보스면_간격의_마지막_BossWarningLead초에_경고가_한_번만_울린다()
+    {
+        Setup(Stage(1, Easy(), Boss()));
+        SetTimes(5f, 3f, 0.5f);
+        int warnings = 0;
+        stage.OnBossWarning += () => warnings++;
+        stage.StartStage(0);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.NEXT));
+
+        stage.Tick(2.5f);
+        Assert.AreEqual(0, warnings);
+        stage.Tick(0.6f);
+        Assert.AreEqual(1, warnings);
+        stage.Tick(0.5f);
+        Assert.AreEqual(1, warnings);
+    }
+
+    [Test]
+    public void 경고는_회수_중_COLLECT에서도_간격이_기준에_닿으면_울린다()
+    {
+        StageSO dropping = TestSoFactory.Stage(1, 10, 5, Table(1f), null, Easy(), Boss());
+        Setup(dropping);
+        SetTimes(5f, 3f, 0.5f);
+        int warnings = 0;
+        stage.OnBossWarning += () => warnings++;
+        stage.StartStage(0);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.COLLECT));
+
+        stage.Tick(3.5f);
+
+        Assert.AreEqual(WaveStateType.COLLECT, stage.State);
+        Assert.AreEqual(1, warnings);
+    }
+
+    [Test]
+    public void 다음_웨이브가_보스가_아니면_경고가_울리지_않는다()
+    {
+        Setup(Stage(1, Boss(), Easy()));
+        SetTimes(5f, 3f, 0.5f);
+        int warnings = 0;
+        stage.OnBossWarning += () => warnings++;
+        stage.StartStage(0);
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.NEXT));
+
+        stage.Tick(4.9f);
+
+        Assert.AreEqual(0, warnings);
+    }
+
+    [Test]
+    public void 스테이지의_마지막_웨이브_뒤에는_경고가_울리지_않는다()
+    {
+        Setup(Stage(1, Easy(), Easy()), Stage(2, Boss(), Easy()));
+        SetTimes(5f, 3f, 0.5f);
+        int warnings = 0;
+        stage.OnBossWarning += () => warnings++;
+        stage.StartStage(0);
+        Assert.IsTrue(RunUntil(() => stage.WaveNumber == 2));
+        Assert.IsTrue(RunUntil(() => stage.State == WaveStateType.NEXT));
+
+        stage.Tick(4.9f);
+
+        Assert.AreEqual(0, warnings);
+    }
+
+    [Test]
+    public void WaveDelay가_BossWarningLead_이하이면_클리어_즉시_경고가_울린다()
+    {
+        Setup(Stage(1, Easy(), Boss()));
+        SetTimes(1.5f, 0f, 0f);
+        int warnings = 0;
+        stage.OnBossWarning += () => warnings++;
+        stage.StartStage(0);
+
+        Assert.IsTrue(RunUntil(() => stage.State != WaveStateType.ENGAGE));
+
+        Assert.AreEqual(1, warnings);
+    }
+
+    [Test]
+    public void 경고_플래그는_웨이브를_클리어할_때마다_초기화된다()
+    {
+        Setup(Stage(1, Easy(), Boss(), Easy(), Boss()));
+        SetTimes(1.5f, 0f, 0f);
+        int warnings = 0;
+        stage.OnBossWarning += () => warnings++;
+        stage.StartStage(0);
+
+        Assert.IsTrue(RunUntil(() => stage.WaveNumber == 4));
+
+        Assert.AreEqual(2, warnings);
     }
 }

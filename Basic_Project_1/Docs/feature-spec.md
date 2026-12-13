@@ -12,7 +12,7 @@
 | 04 | 04_acquire_tray.md | 획득 큐, 자동 배치, 창고(대기 슬롯) 18칸·페이지, 휴지통 없음(처분은 판매) | `InventorySystem`, `AutoPlacer` | 4장 | F10a·F10b | (구현됨) |
 | 05 | [05_synergy.md](feature-spec/05_synergy.md) | 계산 순서, 유물 표식(인접)·유물 등급·조건(F18), 지원 아이템, 인원 공식·상한·0명 무기, `SynergyResult` | `SynergyResolver`, `RelicRules` | 6.1~6.2, 7장, 별도 기획 「유물」 | F03, F14, F18 | (구현됨: 빙고 제외) |
 | 06 | [06_bingo.md](feature-spec/06_bingo.md) | 18줄 판정, 완성 줄 수별 전체 버프 | `BingoEvaluator`, `BingoRuleSO` | 7.4 | F04 | (구현됨) |
-| 07 | [07_squad_unit.md](feature-spec/07_squad_unit.md) | 부대 재구성(스폰·제거·스탯 갱신), 유닛 표시, 발광 | `SquadSystem`, `UnitView` | 6.3~6.4, 8.2 | F08 | (일부 구현됨: F08 범위, 부대 패널은 F09) |
+| 07 | [07_squad_unit.md](feature-spec/07_squad_unit.md) | 부대 재구성(스폰·제거·스탯 갱신), 유닛 표시 | `SquadSystem`, `UnitView` | 6.3~6.4, 8.2 | F08 | (일부 구현됨: F08 범위, 부대 패널은 F09) |
 | 08 | 08_battle.md | 웨이브 상태 머신, 타깃팅·이동, 공격 방식(대상 수·피해 배율·공속 배율), 피해 계산, 허수아비 | `BattleSystem`, `DamageCalculator`, `EnemyView`, `StatsSystem` | 8장 | F07, F13, F14 | (구현됨: F07·F13·F14의 방향별 공격 방식) |
 | 09 | [09_loot.md](feature-spec/09_loot.md) | 4단계 드랍 굴림, 천장·보정, 회수 연출 | `LootSystem`, `DropRoller`, `DropView` | 10장 | F11 | (구현됨) |
 | 10 | [10_popup_highlight.md](feature-spec/10_popup_highlight.md) | 아이템 팝업(효과 출처 줄 단위), 격자·유닛·부대 패널 3자 강조, 빙고 완성 연출, 버프 피해 색 (토스트는 F10a) | `PopupSystem`, `HighlightSystem` | 1.1, 4.4, 5.6, 6.4 | F12 | (구현됨) |
@@ -22,6 +22,7 @@
 | 14 | [14_enhance_gold.md](feature-spec/14_enhance_gold.md) | 강화(성공률·재료 등급 보너스·비용·단계당 공격력)·판매가, 우클릭 아이템 메뉴, 강화 창, 드래그로 강화 칸 지정 | `EnhanceSystem`, `ItemMenuSystem`, `EnhanceCalculator`, `EnhanceWindowUI`, `ItemMenuUI` | 별도 기획 「강화·골드 경제」 | F17 | (구현됨) |
 | 15 | [15_sfx.md](feature-spec/15_sfx.md) | 효과음: 집기·놓기(재질별)·회전·무효·창고·빙고(피치)·판매·강화·창 토글·버튼 클릭, 볼륨·백그라운드 설정 | `SfxSystem`, `SfxRules`, `SfxLibrarySO` | 별도 요청(F22) | F22 | (구현됨: Play 확인 전) |
 | 16 | [16_cell_unlock.md](feature-spec/16_cell_unlock.md) | 잠긴 칸 해금: 유물 조각 비용(50 + 70 × 해금 횟수), 호버 툴팁·해금 팝업(모달)·해금 연출, 저장 제외 | `CellUnlockSystem`, `CellUnlockPopupUI`, `LockedCellHoverSystem` | 별도 요청(F23) | F23 | (구현됨: 프리팹·씬 연결은 사용자, Play 확인 전) |
+| 17 | [17_vfx.md](feature-spec/17_vfx.md) | 시각 이펙트: PVFX Foundry 대응표(빙고 완성·빙고 줄 테두리 빛·강화 성공/실패·유닛 소환·드랍·적 처치·보스 등장·스테이지 클리어/실패), 에디터 업스케일 | (미정) | 별도 요청(F24) | F24 | (미구현: 대응표 가안 확정) |
 
 > 챕터 파일은 해당 기능을 구현하기 직전에 만든다. 계산 순서 고정: 기본 스탯 → 방향 → 인원 → 지원 버프 → 빙고 버프 → 최종 스탯.
 > 미결 사항 목록은 [system-architecture.md](system-architecture.md) 6절.

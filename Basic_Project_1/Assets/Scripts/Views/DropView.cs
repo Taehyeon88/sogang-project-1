@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//드랍 아이콘 표시. 적이 쓰러진 자리에 등급 색 아이콘과 아이템 이름을 띄우고, 회수가 시작되면 목표(부대) 쪽으로 정해진 시간 동안 이동한다. 아이콘·이름은 프리팹에 미리 만든 자식을 쓴다.
+//드랍 아이콘 표시. 적이 쓰러진 자리에 등급 색 아이콘(등급 빛기둥이 있으면 빛기둥)만 띄우고(무슨 아이템인지는 회수 뒤 인벤토리에서 보인다), 회수가 시작되면 목표(부대) 쪽으로 정해진 시간 동안 이동한다. 아이콘·이름은 프리팹에 미리 만든 자식을 쓴다.
 public class DropView : MonoBehaviour
 {
     public ItemDataSO Item { get; private set; }
@@ -11,6 +11,7 @@ public class DropView : MonoBehaviour
     [Header("부품")]
     [SerializeField] private SpriteRenderer icon;
     [SerializeField] private TextMesh label;
+    [SerializeField] private SpriteFrameAnimator beam;
 
     private Sprite defaultIcon;
     private Vector3 start;
@@ -19,8 +20,8 @@ public class DropView : MonoBehaviour
     private float elapsed;
 
     //Publics
-    //아이템 아이콘(세대별 외형, 없으면 프리팹 기본 아이콘)·등급 색·이름을 넣고 위치를 잡는다
-    public void Initialize(ItemDataSO item, Sprite itemIcon, Color color, Vector3 position)
+    //아이콘(비우면 프리팹 기본 아이콘)·등급 색을 넣고 위치를 잡는다. 이름은 표시하지 않는다
+    public void Initialize(ItemDataSO item, Sprite itemIcon, Color color, Vector3 position, VfxClipSO beamClip = null)
     {
         Item = item;
         transform.position = position;
@@ -28,7 +29,13 @@ public class DropView : MonoBehaviour
         if (defaultIcon == null) defaultIcon = icon.sprite;
         icon.sprite = itemIcon != null ? itemIcon : defaultIcon;
         icon.color = color;
-        label.text = item == null ? "?" : string.IsNullOrEmpty(item.DisplayName) ? item.Id : item.DisplayName;
+        label.text = string.Empty;
+
+        // 빛기둥이 있으면 네모 아이콘은 숨기고 빛기둥만 보인다(IconColor는 회수 점 색으로 계속 쓴다)
+        bool showBeam = beamClip != null && beam != null;
+        icon.enabled = !showBeam;
+        if (showBeam) beam.Play(beamClip);
+        else if (beam != null) beam.Stop();
     }
 
     //풀 반납 시 회수 진행 상태와 이전 아이템 참조를 지운다
@@ -38,6 +45,8 @@ public class DropView : MonoBehaviour
         IsCollecting = false;
         elapsed = 0f;
         duration = 0f;
+        if (beam != null) beam.Stop();
+        if (icon != null) icon.enabled = true;
     }
 
     public void StartCollect(Vector3 targetPosition, float seconds)

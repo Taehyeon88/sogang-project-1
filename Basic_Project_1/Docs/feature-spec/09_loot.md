@@ -15,9 +15,9 @@
 - **연속 방지**: 직전에 나온 아이템은 가중치 ×`RepeatItemMultiplier`(0.5). 웨이브를 넘어 유지하며, 한 적의 여러 굴림 사이에도 적용된다.
 - **풀 대체(구현 시 정한 기본값)**: 고른 종류에 아이템이 없으면 풀 전체에서 고른다. 풀이 아예 비면 드랍 없음 + `Debug.LogError`. (F15에서 등급이 아이템과 독립이 되어 희귀도별 대체는 없어졌다)
 - **웨이브 보장(10.4)** — F16에서 삭제(스테이지 기획의 오르는 확률과 충돌): 정상 굴림에서도 웨이브 전체에 드랍이 하나도 없으면, **마지막 적**이 1개를 확정 드랍한다(드랍 확률 판정 생략, 그 적의 테이블). 정상 굴림 결과가 있으면 추가하지 않는다. (구현 중 발견한 버그: 보장을 "마지막 적이면 항상 1회 굴림"으로 처리하면 보스의 2개 드랍이 1개로 줄어든다. 정상 굴림을 먼저 하고 결과가 비었을 때만 보장하도록 고쳤다.)
-- **회수 흐름(10.5)**: 적이 죽으면 굴림 결과가 있을 때 그 자리에 등급 색(`RarityTableSO`) **드랍 아이콘**(정사각형 + 아이템 이름)이 생긴다. 웨이브가 끝나면(`OnWaveCleared`) 아이콘이 부대 첫 유닛 쪽으로 `CollectDuration`(0.5초) 동안 이동하고, 끝나면 보관한 아이템을 **한 번에 `Acquire`**(희귀도순 → 자동 배치 → 대기 → 버림, [04_acquire_tray.md](04_acquire_tray.md))한 뒤 다음 웨이브로 넘어간다. 웨이브 도중에는 인벤토리를 바꾸지 않는다. 회수 연출은 scaled time이며, 인벤토리 창이 열려 있어도 진행된다(드래그 중이면 미리보기가 새 격자로 갱신된다, [03_windows_pause.md](03_windows_pause.md)). 드랍이 없으면 회수 연출 없이 즉시 끝난다.
+- **회수 흐름(10.5)**: 적이 죽으면 굴림 결과가 있을 때 그 자리에 등급 색(`RarityTableSO`) **드랍 아이콘**(정사각형, 등급 색만. F24: `RarityEntry.DropBeam`이 지정돼 있고 `DropView`에 빛기둥 자식이 연결돼 있으면 네모 대신 등급별 반복 빛기둥을 보인다, [17_vfx.md](17_vfx.md). 무슨 아이템인지는 회수 뒤 인벤토리에서 보인다 — 2026-12-13 사용자 결정)이 생긴다. 웨이브가 끝나면(`OnWaveCleared`) 아이콘은 `DropShowDuration`(3초, 2026-12-13 변경) 동안 **그 자리에 머문다**(아직 획득 전). 표시가 끝나면 보관한 아이템을 **한 번에 `Acquire`**(희귀도순 → 자동 배치 → 대기 → 버림, [04_acquire_tray.md](04_acquire_tray.md))해 도착지를 확정하고, 아이콘을 치우며 `OnCollectStarted(IReadOnlyList<CollectFlight>)`를 알린다(아이템마다 드랍의 월드 시작 위치·`AcquireResult`·등급 색; 획득 결과는 희귀도순이라 드랍 순서와 다르므로 같은 아이템의 드랍과 짝지음). `CollectFlightUI`가 등급 색 **점**을 드랍 화면 위치에서 도착지까지 `CollectDuration`(0.5초) 동안 가속 이동시킨다(도착지: 인벤토리 창이 열려 있으면 격자 아이템 영역·창고 칸, 닫혀 있으면 인벤토리 버튼; 소멸(DISCARDED)은 제자리에서 위로 뜨며 옅어짐; 날아가는 동안 도착지의 새 아이템은 숨김). `CollectDuration`이 지나면 `OnCollectFinished`. 다음 웨이브는 클리어부터 `WaveDelay`(5초, 표시·회수 포함)가 지난 뒤 시작하며, 표시+회수가 더 길면 회수가 끝나는 즉시 시작한다. (이전: 아이콘이 부대 쪽으로 이동하던 연출은 `DropView.StartCollect`로 코드만 남고 `LootSystem`은 더 부르지 않는다.) 웨이브 도중에는 인벤토리를 바꾸지 않는다. 회수 연출은 scaled time이며, 인벤토리 창이 열려 있어도 진행된다(드래그 중이면 미리보기가 새 격자로 갱신된다, [03_windows_pause.md](03_windows_pause.md)). 드랍이 없으면 회수 연출 없이 즉시 끝난다(다음 웨이브는 그래도 클리어부터 `WaveDelay`가 지나야 시작). 표시 중 `Clear()`는 획득 없이 정리하고, 회수 연출 중 `Clear()`는 이미 획득한 뒤라 타이머만 멈춘다(완료 알림 없음). `InventorySystem.Acquire`는 처리한 순서대로 `IReadOnlyList<AcquireResult>`를 돌려준다.
 - **웨이브 상태**: `ENGAGE → COLLECT → NEXT(WaveDelay) → ENGAGE`. `BattleSystem.loot`가 비어 있으면 기존처럼 `ENGAGE → NEXT`. 새 웨이브가 시작되면(`OnWaveStarted`) 회수하지 못한 잔여 드랍은 정리한다.
-- **기획서와의 차이**: architecture 초안의 `SPAWN`/`CLEAR`는 만들지 않았다(현재 코드에서 즉시 지나가는 순간이라 상태로 둘 이유가 없다). 기획서 10.5는 "큐 처리가 끝나면 바로 다음 웨이브"인데 `WaveDelay`(1초)를 그대로 두어 COLLECT 뒤에 NEXT 대기를 둔다(`WaveDelay`를 0으로 두면 기획서대로).
+- **기획서와의 차이**: architecture 초안의 `SPAWN`/`CLEAR`는 만들지 않았다(현재 코드에서 즉시 지나가는 순간이라 상태로 둘 이유가 없다). 기획서 10.5는 "큐 처리가 끝나면 바로 다음 웨이브"인데 `WaveDelay`(5초, 2026-12-13 1초→5초: 드랍 등급 확인·보스 경고 시간)를 그대로 두어 COLLECT 뒤에 NEXT 대기를 둔다(`WaveDelay`를 0으로 두면 기획서대로).
 
 ## 구성
 | 타입 | 위치 | 역할 |
@@ -26,13 +26,13 @@
 | `WaveStateType` (확장) | `Enums/` | `COLLECT` 추가 |
 | `DropTableSO`, `DropPoolEntry` | `Data/` | 드랍 확률·개수, 종류·희귀도 가중치 목록, 풀(아이템+가중치) |
 | `EnemyDataSO` (확장) | `Data/` | `Tier` (`DropTable`은 F16에서 `StageSO`로 이동) |
-| `GameBalanceSO` (확장) | `Data/` | `CollectDuration`, `WeaponBoostMaxCount`, `WeaponBoostMultiplier`, `RelicOverWeaponMultiplier`, `RepeatItemMultiplier` (`PityThreshold`는 기존) |
+| `GameBalanceSO` (확장) | `Data/` | `DropShowDuration`(2026-12-13), `CollectDuration`, `WeaponBoostMaxCount`, `WeaponBoostMultiplier`, `RelicOverWeaponMultiplier`, `RepeatItemMultiplier` (`PityThreshold`는 기존) |
 | `WeightedPicker` | `Logic/` | 가중치 선택(0 이하 제외) |
 | `DropContext`, `DropRules`, `DropRollResult` | `Logic/` | 굴림 입력 상태 / 보정 수치(`DropRules.From(GameBalanceSO)`) / 결과 |
 | `DropRoller` | `Logic/` | 순수 함수 `Roll(table, context, rules, forceDrop, rng)`. 난수는 `Func<float>`로 주입. F16: 드랍 여부는 `GetDropChance(table, context.MissCount)`, `forceDrop`은 게임에서 쓰지 않음 |
-| `LootSystem` | `Systems/` | `OnEnemyKilled`로 굴림·아이콘 생성, `OnWaveCleared`로 회수, `OnWaveStarted`로 정리. 이벤트 `OnCollectFinished`. 테스트용 `SetRandom`. 드랍 아이콘 색은 `InventorySystem.RarityTable`의 등급 색, 아이콘은 세대별 외형(F15) |
+| `LootSystem` | `Systems/` | `OnEnemyKilled`로 굴림·아이콘 생성, `OnWaveCleared`로 회수, `OnWaveStarted`로 정리. 이벤트 `OnCollectFinished`. 테스트용 `SetRandom`. 드랍 아이콘 색은 `InventorySystem.RarityTable`의 등급 색, 아이콘은 프리팹 기본 정사각형(아이템 외형·이름은 보이지 않음, 2026-12-13) |
 | `BattleSystem` (확장) | `Systems/` | 선택 참조 `loot`. 이벤트 `OnWaveStarted(int)`. `COLLECT` 상태와 `OnCollectFinished` 대기 |
-| `DropView` | `Views/` | 아이콘·이름 표시, `StartCollect(target, seconds)`·`Tick(dt)` 이동. 아트 교체 시 스프라이트만 바꾸면 된다 |
+| `DropView` | `Views/` | 등급 색 아이콘 표시(이름 칸은 비움), `StartCollect(target, seconds)`·`Tick(dt)` 이동. 아트 교체 시 스프라이트만 바꾸면 된다 |
 | `EnemyView` (확장) | `Views/` | `Data`(드랍 테이블을 읽기 위해) |
 
 - 통신(F16에서 변경: `StageSystem` → `LootSystem.DropWave`/`Clear` 직접 호출, `OnCollectFinished`는 `StageSystem`이 구독. 아래는 F11 당시): `BattleSystem`이 `OnEnemyKilled`·`OnWaveCleared`·`OnWaveStarted`의 단일 발행자이고 `LootSystem`이 구독한다. `LootSystem`은 `InventorySystem.Acquire`를 직접 호출하고(아래 방향 요청), 회수가 끝나면 `OnCollectFinished`를 발행해 `BattleSystem`이 `NEXT`로 넘어간다(두 시스템은 직렬화 참조를 서로 갖지만 호출은 이벤트로만 오간다). 구독은 `OnEnable`/`OnDisable` 대칭.

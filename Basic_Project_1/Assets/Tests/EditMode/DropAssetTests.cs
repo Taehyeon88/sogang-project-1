@@ -37,10 +37,10 @@ public class DropAssetTests
         DropTableSO gen1 = Load<DropTableSO>("Drops/DropGen1.asset");
         DropTableSO gen2 = Load<DropTableSO>("Drops/DropGen2.asset");
 
-        Assert.AreEqual(0.5f, gen1.DropChance, delta);
-        Assert.AreEqual(0.25f, gen1.ChanceIncrease, delta);
+        Assert.AreEqual(0.25f, gen1.DropChance, delta);
+        Assert.AreEqual(0.1f, gen1.ChanceIncrease, delta);
         Assert.AreEqual(0.2f, gen2.DropChance, delta);
-        Assert.AreEqual(0.2f, gen2.ChanceIncrease, delta);
+        Assert.AreEqual(0.1f, gen2.ChanceIncrease, delta);
         foreach (DropTableSO table in new[] { gen1, gen2 })
         {
             Assert.AreEqual(1, table.Rolls);
@@ -129,6 +129,7 @@ public class DropAssetTests
         GameBalanceSO balance = Load<GameBalanceSO>("GameBalance.asset");
 
         Assert.AreEqual(15, balance.PityThreshold);
+        Assert.AreEqual(3f, balance.DropShowDuration, delta);
         Assert.AreEqual(0.5f, balance.CollectDuration, delta);
         Assert.AreEqual(2, balance.WeaponBoostMaxCount);
         Assert.AreEqual(2f, balance.WeaponBoostMultiplier, delta);

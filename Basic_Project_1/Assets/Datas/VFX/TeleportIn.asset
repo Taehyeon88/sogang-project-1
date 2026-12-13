@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b45edd77ddef56540858b7a710ccd24d, type: 3}
+  m_Name: TeleportIn
+  m_EditorClassIdentifier: Game::VfxClipSO
+  <Frames>k__BackingField:
+  - {fileID: 4334147599151642670, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 449543409720149894, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: -4443043526421092896, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 1596586912808831214, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: -9004178770686143962, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 9024158647631020813, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: -6996229364422562732, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: -9000470166348207228, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 4857904724471017774, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 350511724103431519, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 395145932250430436, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 1884331213662353862, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 7004099660716366722, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 6565708759073763393, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: -970674818368870801, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: -4800697434997466633, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 6772082924377677808, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: -9160703119604026428, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  - {fileID: 1747237934057639325, guid: 3cf6fe57e5b3af84a92963dd93e784d6, type: 3}
+  <FrameSeconds>k__BackingField:
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  - 0.06
+  <Loop>k__BackingField: 0

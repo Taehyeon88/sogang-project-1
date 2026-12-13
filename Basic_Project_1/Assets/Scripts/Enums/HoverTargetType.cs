@@ -5,5 +5,6 @@ public enum HoverTargetType
     GRID_ITEM,
     TRAY_ITEM,
     UNIT,
-    SQUAD_ROW
+    SQUAD_ROW,
+    BINGO_LABEL
 }

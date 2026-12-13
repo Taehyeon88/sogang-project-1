@@ -9,6 +9,7 @@ public class DropViewTests
     private const float delta = 0.001f;
 
     private readonly List<GameObject> created = new();
+    private readonly List<Object> assets = new();
 
     [TearDown]
     public void TearDown()
@@ -18,6 +19,11 @@ public class DropViewTests
             if (go != null) Object.DestroyImmediate(go);
         }
         created.Clear();
+        foreach (Object asset in assets)
+        {
+            if (asset != null) Object.DestroyImmediate(asset);
+        }
+        assets.Clear();
     }
 
     private DropView Make(Vector3 position, Color color)
@@ -76,5 +82,63 @@ public class DropViewTests
 
         Assert.AreEqual(-4f, view.transform.position.x, delta);
         Assert.AreEqual(1f, view.transform.position.y, delta);
+    }
+
+    private static SpriteRenderer IconOf(DropView view)
+    {
+        return (SpriteRenderer)new UnityEditor.SerializedObject(view).FindProperty("icon").objectReferenceValue;
+    }
+
+    // 프리팹에 빛기둥 자식이 아직 없어도 검증되도록 인스턴스에만 빛기둥 부품을 붙인다
+    private void WireBeam(DropView view)
+    {
+        GameObject child = new("beam");
+        child.transform.SetParent(view.transform);
+        SpriteRenderer renderer = child.AddComponent<SpriteRenderer>();
+        SpriteFrameAnimator animator = child.AddComponent<SpriteFrameAnimator>();
+        UnityEditor.SerializedObject animatorObj = new(animator);
+        animatorObj.FindProperty("target").objectReferenceValue = renderer;
+        animatorObj.ApplyModifiedPropertiesWithoutUndo();
+        UnityEditor.SerializedObject viewObj = new(view);
+        viewObj.FindProperty("beam").objectReferenceValue = animator;
+        viewObj.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private DropView MakeWithBeam(VfxClipSO beamClip, Color color)
+    {
+        WeaponItemSO item = TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "활");
+        DropView view = TestViews.Make<DropView>(created);
+        WireBeam(view);
+        view.Initialize(item, null, color, Vector3.zero, beamClip);
+        return view;
+    }
+
+    [Test]
+    public void 빛기둥이_있으면_아이콘은_숨기고_색은_유지한다()
+    {
+        VfxClipSO clip = TestVfx.Clip(assets, 2, 0.1f, true);
+        DropView view = MakeWithBeam(clip, Color.green);
+
+        Assert.IsFalse(IconOf(view).enabled);
+        Assert.AreEqual(Color.green, view.IconColor);
+    }
+
+    [Test]
+    public void 빛기둥이_없으면_아이콘이_보인다()
+    {
+        DropView view = MakeWithBeam(null, Color.green);
+
+        Assert.IsTrue(IconOf(view).enabled);
+    }
+
+    [Test]
+    public void 반납하면_아이콘이_다시_보인다()
+    {
+        VfxClipSO clip = TestVfx.Clip(assets, 2, 0.1f, true);
+        DropView view = MakeWithBeam(clip, Color.green);
+
+        view.ResetForReuse();
+
+        Assert.IsTrue(IconOf(view).enabled);
     }
 }

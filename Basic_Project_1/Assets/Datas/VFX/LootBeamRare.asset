@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b45edd77ddef56540858b7a710ccd24d, type: 3}
+  m_Name: LootBeamRare
+  m_EditorClassIdentifier: Game::VfxClipSO
+  <Frames>k__BackingField:
+  - {fileID: -8415820689991907694, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: -2694645734416075512, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: -7868113850714303131, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: 7704009207398438575, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: -3251302208788079055, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: 8142884991237260722, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: 321145646138149942, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: 3905665638068824318, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: -7334862954148606065, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: 2396855774726521820, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: 1857906179618939749, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  - {fileID: -8691140534797520343, guid: de8b384321c925a4cab15ed80a223f6e, type: 3}
+  <FrameSeconds>k__BackingField:
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  <Loop>k__BackingField: 1

@@ -15,6 +15,8 @@ MonoBehaviour:
   <Number>k__BackingField: 2
   <DropGeneration>k__BackingField: {fileID: 11400000, guid: d60244c004cdf9744ab955ca320f381f, type: 2}
   <DropTable>k__BackingField: {fileID: 11400000, guid: bebfed0df6f6de34297cef8f29721643, type: 2}
+  <DropChanceBonus>k__BackingField: 0.05
+  <GroundSprite>k__BackingField: {fileID: 21300000, guid: 84804cb1c56743589c94b2816f0b7385, type: 3}
   <WaveGold>k__BackingField: 25
   <WaveExp>k__BackingField: 15
   <Waves>k__BackingField:

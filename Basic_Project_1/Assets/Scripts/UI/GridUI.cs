@@ -50,6 +50,8 @@ public class GridUI : MonoBehaviour
     private Transform iconRoot;
     private bool blinkDimmed;
     private InventorySystem subscribed;
+    private LayoutSnapshot lastSnapshot;
+    private readonly HashSet<int> hiddenItemIds = new();
 
     private void OnEnable()
     {
@@ -118,8 +120,16 @@ public class GridUI : MonoBehaviour
         }
     }
 
+    //회수 연출 중 아이템을 도착할 때까지 숨긴다(다시 그려도 유지). 숨김 변경은 마지막 스냅샷으로 바로 다시 그린다
+    public void SetItemHidden(int instanceId, bool hidden)
+    {
+        bool changed = hidden ? hiddenItemIds.Add(instanceId) : hiddenItemIds.Remove(instanceId);
+        if (changed && lastSnapshot != null) Render(lastSnapshot);
+    }
+
     public void Render(LayoutSnapshot snapshot)
     {
+        lastSnapshot = snapshot;
         GridModel grid = snapshot.Grid;
         if (cells == null || cells.GetLength(0) != grid.Width || cells.GetLength(1) != grid.Height)
         {
@@ -148,6 +158,8 @@ public class GridUI : MonoBehaviour
 
         foreach (PlacedItem item in grid.Items)
         {
+            if (hiddenItemIds.Contains(item.InstanceId)) continue;
+
             bool blinking = !RelicRules.IsActive(grid, item);
             Sprite sprite = ItemVisuals.GetIcon(item.Data, item.Item?.Generation, item.Item?.Rarity ?? RarityType.COMMON);
             if (sprite != null)

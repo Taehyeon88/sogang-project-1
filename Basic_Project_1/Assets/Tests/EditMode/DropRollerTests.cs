@@ -396,6 +396,47 @@ public class DropRollerTests
         Assert.AreEqual(1, hit.Items.Count);
     }
 
+    //스테이지 드랍 확률 보너스
+    [Test]
+    public void 보너스가_0이면_드랍_확률이_기존과_같다()
+    {
+        DropTableSO table = TestSoFactory.DropTable(0.25f, 0.25f, 1, categoryWeights, rarityWeights, PlainWeapon());
+
+        Assert.AreEqual(0.25f, DropRoller.GetDropChance(table, 0, 0f), 0.0001f);
+        Assert.AreEqual(DropRoller.GetDropChance(table, 1), DropRoller.GetDropChance(table, 1, 0f), 0.0001f);
+    }
+
+    [Test]
+    public void 보너스는_기본_확률에_더해지고_미드랍_증가분과_함께_적용된다()
+    {
+        DropTableSO table = TestSoFactory.DropTable(0.25f, 0.1f, 1, categoryWeights, rarityWeights, PlainWeapon());
+
+        Assert.AreEqual(0.30f, DropRoller.GetDropChance(table, 0, 0.05f), 0.0001f);
+        Assert.AreEqual(0.40f, DropRoller.GetDropChance(table, 1, 0.05f), 0.0001f);
+    }
+
+    [Test]
+    public void 보너스를_더한_확률은_1을_넘지_않는다()
+    {
+        DropTableSO table = TestSoFactory.DropTable(0.8f, 0.1f, 1, categoryWeights, rarityWeights, PlainWeapon());
+
+        Assert.AreEqual(1f, DropRoller.GetDropChance(table, 0, 0.5f), 0.0001f);
+        Assert.AreEqual(1f, DropRoller.GetDropChance(table, 3, 0.5f), 0.0001f);
+    }
+
+    [Test]
+    public void Roll은_컨텍스트의_확률_보너스를_반영한다()
+    {
+        DropTableSO table = TestSoFactory.DropTable(0f, 1, weaponOnly, rarityWeights, PlainWeapon());
+        DropContext withBonus = new(5, 0, null, 0, null, 0, 1f);
+
+        DropRollResult hit = DropRoller.Roll(table, withBonus, rules, false, Seq(0.5f));
+        DropRollResult miss = DropRoller.Roll(table, Context(), rules, false, Seq(0.5f));
+
+        Assert.AreEqual(1, hit.Items.Count);
+        Assert.AreEqual(0, miss.Items.Count);
+    }
+
     [Test]
     public void GetCategory는_아이템_종류를_돌려준다()
     {

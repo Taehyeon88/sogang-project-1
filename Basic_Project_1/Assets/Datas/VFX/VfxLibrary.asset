@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf3ca83d19bb0ee49a8b5d2760fa4778, type: 3}
+  m_Name: VfxLibrary
+  m_EditorClassIdentifier: Game::VfxLibrarySO
+  <UnitSummon>k__BackingField:
+    <Clip>k__BackingField: {fileID: 11400000, guid: 795b4e3e797c61440972aace655e76c6, type: 2}
+    <Scale>k__BackingField: 1.5
+    <Duration>k__BackingField: 0
+    <Offset>k__BackingField: {x: 0, y: 0, z: 0}
+  <EnemyDeath>k__BackingField:
+    <Clip>k__BackingField: {fileID: 11400000, guid: 2735d0492f2c15b43ab440d0cded7fff, type: 2}
+    <Scale>k__BackingField: 1.5
+    <Duration>k__BackingField: 0
+    <Offset>k__BackingField: {x: 0, y: 0.4, z: 0}
+  <StageClear>k__BackingField:
+    <Clip>k__BackingField: {fileID: 11400000, guid: 635c23d349568244ab1390c8b2a67144, type: 2}
+    <Scale>k__BackingField: 2
+    <Duration>k__BackingField: 0
+    <Offset>k__BackingField: {x: 0, y: 0, z: 0}
+  <StageFail>k__BackingField:
+    <Clip>k__BackingField: {fileID: 11400000, guid: 59b02820115ad25449dd8e1ba0fc67c4, type: 2}
+    <Scale>k__BackingField: 1.5
+    <Duration>k__BackingField: 2
+    <Offset>k__BackingField: {x: 0, y: 1.3, z: 0}

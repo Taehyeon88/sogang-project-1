@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b45edd77ddef56540858b7a710ccd24d, type: 3}
+  m_Name: LootBeamEpic
+  m_EditorClassIdentifier: Game::VfxClipSO
+  <Frames>k__BackingField:
+  - {fileID: -2273317777529301563, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 8017371976045651183, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: -2310573930441933656, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 7493400915586104413, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 4981075053438408656, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 7389837462239367629, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 5428501508037637087, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 3391186332900717985, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: -7238631427211801066, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 1928762097393542628, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: 4732838566086418282, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  - {fileID: -9030759905754752959, guid: e302d3fb3bc58764ba00d2324313e5aa, type: 3}
+  <FrameSeconds>k__BackingField:
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  - 0.075
+  <Loop>k__BackingField: 1

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DropGen2
   m_EditorClassIdentifier: Game::DropTableSO
   <DropChance>k__BackingField: 0.2
-  <ChanceIncrease>k__BackingField: 0.2
+  <ChanceIncrease>k__BackingField: 0.1
   <Rolls>k__BackingField: 1
   <CategoryWeights>k__BackingField:
   - 65

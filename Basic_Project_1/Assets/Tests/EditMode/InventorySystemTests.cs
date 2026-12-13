@@ -226,6 +226,57 @@ public class InventorySystemTests
     }
 
     [Test]
+    public void 획득은_처리한_순서대로_결과를_돌려주고_이벤트로_알린_결과와_같다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout());
+        TestDataSystem.Start(system);
+        List<AcquireResult> raised = new();
+        system.OnItemAcquired += raised.Add;
+        WeaponItemSO common = Cell();
+        WeaponItemSO rare = Cell();
+        List<ItemSpec> specs = new() { new ItemSpec(common, null, RarityType.COMMON), new ItemSpec(rare, null, RarityType.RARE) };
+
+        IReadOnlyList<AcquireResult> results = system.Acquire(specs);
+
+        Assert.AreEqual(2, results.Count);
+        Assert.AreSame(rare, results[0].Item.Data);
+        Assert.AreSame(common, results[1].Item.Data);
+        Assert.AreEqual(AcquireOutcomeType.PLACED, results[0].Outcome);
+        Assert.AreEqual(results[0].InstanceId, system.Current.Grid.GetItemAt(results[0].Position).InstanceId);
+        Assert.AreEqual(raised.Count, results.Count);
+        for (int i = 0; i < raised.Count; i++) Assert.AreEqual(raised[i].Item.Id, results[i].Item.Id);
+    }
+
+    [Test]
+    public void 격자가_가득_차면_결과는_창고_배치와_소멸_순으로_돌아온다()
+    {
+        InventorySystem system = MakeFull();
+        List<ItemDataSO> items = new();
+        for (int i = 0; i < DataSystem.Instance.Balance.TrayCapacity + 1; i++) items.Add(Cell());
+
+        IReadOnlyList<AcquireResult> results = system.Acquire(TestSoFactory.Specs(items));
+
+        int capacity = DataSystem.Instance.Balance.TrayCapacity;
+        Assert.AreEqual(capacity + 1, results.Count);
+        for (int i = 0; i < capacity; i++)
+        {
+            Assert.AreEqual(AcquireOutcomeType.TRAY, results[i].Outcome);
+            Assert.AreEqual(i, results[i].SlotIndex);
+        }
+        Assert.AreEqual(AcquireOutcomeType.DISCARDED, results[capacity].Outcome);
+    }
+
+    [Test]
+    public void 비어_있는_획득_요청은_빈_결과를_돌려준다()
+    {
+        InventorySystem system = Make(TestSoFactory.StartingLayout());
+        TestDataSystem.Start(system);
+
+        Assert.AreEqual(0, system.Acquire(new List<ItemSpec>()).Count);
+        Assert.AreEqual(0, system.Acquire(null).Count);
+    }
+
+    [Test]
     public void 여러_개를_한_번에_획득해도_레이아웃_이벤트는_한_번이다()
     {
         InventorySystem system = Make(TestSoFactory.StartingLayout());

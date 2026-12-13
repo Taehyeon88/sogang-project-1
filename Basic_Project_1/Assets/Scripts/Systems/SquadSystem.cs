@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using Spine.Unity;
 using UnityEngine;
 
-//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 새 유닛은 사거리 지점 중심 원 안의 자리(같은 직업끼리 최소 거리)를 받는다. 바뀐 유닛은 발광시키고, 호버 강조·빙고 완성 버프 효과를 유닛에 전달하며, 공격력 버프 여부와 투사체 사용 여부를 유닛에 기록한다.
+//부대 시스템. 레이아웃이 바뀔 때마다 무기별 시너지 결과와 살아 있는 유닛을 맞춘다(유지·스탯 갱신·생성·제거). 새 유닛은 사거리 지점 중심 원 안의 자리(같은 직업끼리 최소 거리)를 받고 OnUnitSpawned로 알린다. 호버 강조를 유닛에 전달하며, 공격력 버프 여부와 투사체 사용 여부를 유닛에 기록한다.
 public class SquadSystem : Singleton<SquadSystem>
 {
+    public event Action<UnitView> OnUnitSpawned;
     public IReadOnlyList<UnitView> Units => units;
     public float GroundY => groundY;
 
@@ -33,7 +34,6 @@ public class SquadSystem : Singleton<SquadSystem>
         if (subscribedHighlight != null)
         {
             subscribedHighlight.OnHoverTargetChanged += OnHoverTargetChanged;
-            subscribedHighlight.OnBingoCompleted += OnBingoCompleted;
         }
 
         subscribed = inventory;
@@ -48,7 +48,6 @@ public class SquadSystem : Singleton<SquadSystem>
         if (subscribedHighlight != null)
         {
             subscribedHighlight.OnHoverTargetChanged -= OnHoverTargetChanged;
-            subscribedHighlight.OnBingoCompleted -= OnBingoCompleted;
         }
         subscribedHighlight = null;
 
@@ -111,7 +110,6 @@ public class SquadSystem : Singleton<SquadSystem>
             view.Actor.UpdateStats(update.Synergy.FinalStats, update.Synergy.DamageMultiplier, update.Synergy.TargetCount);
             view.SetAttackBuffed(IsAttackBuffed(update.Synergy));
             view.Refresh();
-            view.PlayChangeGlow();
         }
     }
 
@@ -139,7 +137,7 @@ public class SquadSystem : Singleton<SquadSystem>
                 view.SetAttackMode(spawn.Synergy.AttackMode);
                 view.SetHighlighted(highlightedWeaponId >= 0 && view.SourceWeaponId == highlightedWeaponId);
                 units.Add(view);
-                view.PlayChangeGlow();
+                OnUnitSpawned?.Invoke(view);
             }
         }
     }
@@ -172,11 +170,5 @@ public class SquadSystem : Singleton<SquadSystem>
         {
             unit.SetHighlighted(highlightedWeaponId >= 0 && unit.SourceWeaponId == highlightedWeaponId);
         }
-    }
-
-    //빙고 줄이 새로 완성되면 모든 유닛에 버프 효과를 재생한다
-    private void OnBingoCompleted(IReadOnlyList<BingoLine> lines)
-    {
-        foreach (UnitView unit in units) unit.PlayBuffEffect();
     }
 }

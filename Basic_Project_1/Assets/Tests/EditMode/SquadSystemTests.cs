@@ -140,7 +140,6 @@ public class SquadSystemTests
         Assert.AreEqual(3, squad.Units.Count);
         CollectionAssert.Contains(new List<UnitView>(squad.Units), extra);
         Assert.IsTrue(extra.gameObject.activeSelf);
-        Assert.AreEqual(1, extra.GlowPlayCount);
     }
 
     [Test]
@@ -153,7 +152,6 @@ public class SquadSystemTests
 
         Assert.AreEqual(1, squad.Units.Count);
         Assert.AreSame(before, squad.Units[0]);
-        Assert.AreEqual(1, before.GlowPlayCount);
     }
 
     //스탯 갱신
@@ -174,34 +172,6 @@ public class SquadSystemTests
         Assert.AreEqual(0.5f, unit.Actor.HP / unit.Actor.MaxHP, delta);
     }
 
-    [Test]
-    public void 스탯이_바뀌지_않으면_발광하지_않고_바뀌면_발광한다()
-    {
-        SupportItemSO banner = TestSoFactory.Support(cell1, SupportAreaType.ADJACENT, (StatType.ATTACK, 25f));
-        Setup((Bow(), new Vector2Int(3, 3), 0), (banner, new Vector2Int(6, 6), 0));
-        UnitView unit = squad.Units[0];
-        Assert.AreEqual(1, unit.GlowPlayCount);
-
-        inventory.Recalculate();
-        Assert.AreEqual(1, unit.GlowPlayCount);
-
-        inventory.TryMove(2, new Vector2Int(2, 3), 0);
-        Assert.AreEqual(2, unit.GlowPlayCount);
-    }
-
-    [Test]
-    public void 새로_생긴_유닛은_발광한다()
-    {
-        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(6, 6), 0));
-        UnitView survivor = squad.Units[0];
-
-        inventory.TryMove(2, new Vector2Int(2, 3), 0);
-
-        Assert.AreEqual(1, survivor.GlowPlayCount);
-        Assert.AreEqual(1, squad.Units[1].GlowPlayCount);
-        Assert.AreEqual(1, squad.Units[2].GlowPlayCount);
-    }
-
     //초기화
     [Test]
     public void ResetUnits는_체력_위치를_초기화한다()
@@ -217,5 +187,56 @@ public class SquadSystemTests
             Assert.AreEqual(squad.Units[i].Actor.MaxHP, squad.Units[i].Actor.HP, delta);
             Assert.AreEqual(-6f - i * 0.5f, squad.Units[i].Actor.X, delta);
         }
+    }
+
+    //소환 알림
+    [Test]
+    public void 새_유닛이_생길_때마다_OnUnitSpawned를_한_번씩_알린다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(6, 6), 0));
+        List<UnitView> spawned = new();
+        squad.OnUnitSpawned += spawned.Add;
+
+        Assert.IsTrue(inventory.TryMove(2, new Vector2Int(2, 3), 0));
+
+        Assert.AreEqual(2, spawned.Count);
+        Assert.AreEqual(3, squad.Units.Count);
+        CollectionAssert.Contains(new List<UnitView>(squad.Units), spawned[0]);
+        CollectionAssert.Contains(new List<UnitView>(squad.Units), spawned[1]);
+        Assert.AreNotSame(spawned[0], spawned[1]);
+    }
+
+    [Test]
+    public void OnUnitSpawned는_유닛이_초기화된_뒤에_알린다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(6, 6), 0));
+        bool inUnits = false;
+        bool active = false;
+        squad.OnUnitSpawned += unit =>
+        {
+            inUnits = new List<UnitView>(squad.Units).Contains(unit);
+            active = unit.gameObject.activeSelf && unit.Actor != null;
+        };
+
+        inventory.TryMove(2, new Vector2Int(2, 3), 0);
+
+        Assert.IsTrue(inUnits);
+        Assert.IsTrue(active);
+    }
+
+    [Test]
+    public void 스탯_갱신과_제거는_OnUnitSpawned를_알리지_않는다()
+    {
+        SupportItemSO banner = TestSoFactory.Support(cell1, SupportAreaType.ADJACENT, (StatType.ATTACK, 25f));
+        Setup((Bow(), new Vector2Int(3, 3), 0), (banner, new Vector2Int(6, 6), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        Assert.AreEqual(3, squad.Units.Count);
+        int spawned = 0;
+        squad.OnUnitSpawned += _ => spawned++;
+
+        Assert.IsTrue(inventory.TryMove(2, new Vector2Int(2, 4), 0));
+        Assert.IsTrue(inventory.TryMove(3, new Vector2Int(6, 0), 0));
+
+        Assert.AreEqual(1, squad.Units.Count);
+        Assert.AreEqual(0, spawned);
     }
 }

@@ -19,15 +19,18 @@ MonoBehaviour:
     <EnhanceBonus>k__BackingField: 0
     <SellPrice>k__BackingField: 30
     <DismantleFragments>k__BackingField: 10
+    <DropBeam>k__BackingField: {fileID: 11400000, guid: 10b0d9369c1733940a1f44717004e557, type: 2}
   - <Rarity>k__BackingField: 2
     <UnlockedLines>k__BackingField: 1
     <TileColor>k__BackingField: {r: 0.4353, g: 0.5608, b: 0.702, a: 1}
     <EnhanceBonus>k__BackingField: 10
     <SellPrice>k__BackingField: 120
     <DismantleFragments>k__BackingField: 30
+    <DropBeam>k__BackingField: {fileID: 11400000, guid: 0c8fd776266ee794bb39ea83fe38b33e, type: 2}
   - <Rarity>k__BackingField: 4
     <UnlockedLines>k__BackingField: 2
     <TileColor>k__BackingField: {r: 0.7216, g: 0.2275, b: 0.2275, a: 1}
     <EnhanceBonus>k__BackingField: 25
     <SellPrice>k__BackingField: 400
     <DismantleFragments>k__BackingField: 100
+    <DropBeam>k__BackingField: {fileID: 11400000, guid: 2eb51a1c234f57f4bbe4c397b00e6026, type: 2}

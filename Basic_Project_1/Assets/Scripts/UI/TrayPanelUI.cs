@@ -46,6 +46,7 @@ public class TrayPanelUI : MonoBehaviour
     private Color highlightColor;
     private int sourceSlot = -1;
     private int visibleCount;
+    private readonly HashSet<int> hiddenSlots = new();
 
     private int PageSize => Mathf.Max(1, slotsPerPage);
 
@@ -96,6 +97,13 @@ public class TrayPanelUI : MonoBehaviour
     {
         items = trayItems;
         RenderPage();
+    }
+
+    //회수 연출 중 창고 칸의 아이템을 도착할 때까지 비어 보이게 숨긴다(다시 그려도 유지)
+    public void SetSlotHidden(int slotIndex, bool hidden)
+    {
+        bool changed = hidden ? hiddenSlots.Add(slotIndex) : hiddenSlots.Remove(slotIndex);
+        if (changed) RenderPage();
     }
 
     public void NextPage()
@@ -221,7 +229,7 @@ public class TrayPanelUI : MonoBehaviour
             slots[i].gameObject.SetActive(visible);
             if (!visible) continue;
 
-            ItemInstance item = items[first + i];
+            ItemInstance item = hiddenSlots.Contains(first + i) ? null : items[first + i];
             Sprite sprite = item != null ? ItemVisuals.GetSlotIcon(item.Data, item.Generation, item.Rarity) : null;
             slots[i].SetContent(item != null ? GetItemColor(item) : emptySlotColor, item != null ? ItemVisuals.GetLabel(item) : string.Empty, sprite, emptySlotColor);
         }

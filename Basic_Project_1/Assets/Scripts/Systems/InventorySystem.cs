@@ -61,10 +61,12 @@ public class InventorySystem : Singleton<InventorySystem>
     }
 
     //아이템을 획득한다. 등급 높은 순으로 처리해 개체 ID를 붙이고 자동 배치(빈칸에만, 유물은 하지 않음) → 실패 시 대기 슬롯 → 가득 차면 들어오지 않고 사라진다.
-    //배치가 하나라도 있으면 레이아웃 변경 이벤트는 호출당 한 번만 발행한다
-    public void Acquire(IReadOnlyList<ItemSpec> items)
+    //배치가 하나라도 있으면 레이아웃 변경 이벤트는 호출당 한 번만 발행한다. 결과(OnItemAcquired로 알리는 것과 같음)를 처리한 순서대로 돌려준다
+    public IReadOnlyList<AcquireResult> Acquire(IReadOnlyList<ItemSpec> items)
     {
-        if (grid == null || items == null) return;
+        if (grid == null || items == null) return Array.Empty<AcquireResult>();
+
+        List<AcquireResult> results = new();
 
         foreach (ItemSpec spec in items) queue.Enqueue(spec);
 
@@ -85,21 +87,28 @@ public class InventorySystem : Singleton<InventorySystem>
                 PlacedItem placed = new(item.Id, shape, placement.Position, placement.Rotation, item);
                 grid.Place(placed);
                 layoutChanged = true;
-                OnItemAcquired?.Invoke(AcquireResult.Placed(item, placed.InstanceId, placement.Position, placement.Rotation));
+                AcquireResult result = AcquireResult.Placed(item, placed.InstanceId, placement.Position, placement.Rotation);
+                results.Add(result);
+                OnItemAcquired?.Invoke(result);
             }
             else if (tray.TryAdd(item, out int slotIndex))
             {
                 trayChanged = true;
-                OnItemAcquired?.Invoke(AcquireResult.Tray(item, slotIndex));
+                AcquireResult result = AcquireResult.Tray(item, slotIndex);
+                results.Add(result);
+                OnItemAcquired?.Invoke(result);
             }
             else
             {
-                OnItemAcquired?.Invoke(AcquireResult.Discarded(item));
+                AcquireResult result = AcquireResult.Discarded(item);
+                results.Add(result);
+                OnItemAcquired?.Invoke(result);
             }
         }
 
         if (layoutChanged) Recalculate();
         if (trayChanged) OnTrayChanged?.Invoke(tray.Slots);
+        return results;
     }
 
     //아이템을 새 위치·회전으로 옮긴다. 목적지가 유효할 때만 이동(같은 자리면 변경·이벤트 없음). 이미 그 자리거나 이동하면 true

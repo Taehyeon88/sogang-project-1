@@ -136,6 +136,7 @@ public class StageHudUITests
         rig.RunUntil(() => rig.Stage.WaveNumber == 2);
 
         rig.RunUntil(() => failures == 1, dt: 0.5f);
+        rig.RunUntil(() => rig.Stage.State == WaveStateType.ENGAGE, dt: 0.5f);
 
         Assert.AreEqual("웨이브 1/2", hud.WaveMessage);
         Assert.AreEqual($"{Mathf.CeilToInt(rig.Battle.TimeLimit)}초", hud.TimerMessage);

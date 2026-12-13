@@ -10,6 +10,7 @@ public class TestStage
     public LootSystem Loot { get; private set; }
     public GoldSystem Gold { get; private set; }
     public StageSystem Stage { get; private set; }
+    public SquadSystem Squad { get; private set; }
 
     private static readonly Vector2Int[] square2 = { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(1, 1) };
 
@@ -27,6 +28,7 @@ public class TestStage
         SquadSystem squad = Add<SquadSystem>(created, "SquadForStage");
         UnitCreator unitCreator = TestCreators.Unit(created);
         Set(squad, ("inventory", rig.Inventory), ("unitCreator", unitCreator));
+        rig.Squad = squad;
         rig.Inventory.OnLayoutChanged += squad.Apply;
         squad.Apply(rig.Inventory.Current);
 

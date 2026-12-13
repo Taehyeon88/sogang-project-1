@@ -10,6 +10,7 @@
 | `Number` | 1~5 |
 | `DropGeneration` | 드랍 세대(1~2 → `Gen1`, 3~5 → `Gen2`). **드랍 레벨 = 세대 `StartLevel`**(1 / 10)이라 따로 두지 않는다 |
 | `DropTable` | `Drops/DropGen1`(스테이지 1~2) / `DropGen2`(3~5) |
+| `DropChanceBonus` | 드랍 테이블 기본 확률에 더하는 값(0~1). 같은 세대 테이블을 쓰는 뒤 스테이지일수록 높게 |
 | `WaveGold` / `WaveExp` | 웨이브 클리어 골드 15/25/45/60/75, 무기당 경험치 10/15/30/40/50 |
 | `Waves` | `WaveSpec` 3개: 일반 허수아비 3마리 / 3마리 / 보스 1마리 |
 
@@ -25,11 +26,14 @@
 ```
 StartStage(i) → 웨이브 1 요청(BattleSystem.StartWave) ─ ENGAGE
   전멸(OnWaveCleared) → 골드 +WaveGold, 경험치 +WaveExp, 드랍 굴림 ─ COLLECT
-  회수 완료(OnCollectFinished, 드랍 없으면 즉시) ─ NEXT (WaveDelay 1초)
+  회수 완료(OnCollectFinished, 드랍 없으면 즉시) ─ NEXT
+  ※ WaveDelay 5초(2026-12-13 1초→5초)는 **웨이브 클리어 시점부터** 센다(드랍 표시 3초 + 회수 0.5초 포함). 클리어 후 5초가 지나고 NEXT이면 다음 웨이브, 표시+회수가 5초보다 길면 회수가 끝나는 즉시 다음 웨이브
   → 다음 웨이브 / 마지막이었으면 판 클리어: 최고 기록 갱신, **다음 스테이지 웨이브 1부터 자동 시작**(마지막 스테이지이거나 스테이지 고정(2026-12-06)이 켜져 있으면 같은 스테이지 반복)
-  30초 초과(OnWaveFailed) → 판 실패: 실패 UI 없이 같은 스테이지 웨이브 1부터 바로 다시 시작
+  마지막 웨이브 클리어 순간 → OnStageCleared 발행(간격 뒤가 아니라 클리어 즉시, F24 이펙트용)
+  30초 초과(OnWaveFailed) → 판 실패: FAILED 상태로 GameBalanceSO.FailRestartDelay(2초, 2026-12-13 사용자 결정) 기다린 뒤 같은 스테이지 웨이브 1부터 다시 시작. 대기 시작에 OnStageFailed 발행(F24 이펙트용). 대기 중 ◀/▶로 스테이지를 옮기면 그 스테이지가 바로 시작되고 대기는 끝난다. FAILED 동안 웨이브 간격 타이머·보스 경고는 돌지 않는다
 ```
-- 상태는 `WaveStateType`(`ENGAGE/COLLECT/NEXT`)을 `StageSystem.State`로 쓴다. `BattleSystem`은 웨이브 한 개만 싸우고(전멸 → `NEXT`, 초과 → 새 멤버 `FAILED`) 다음 웨이브를 스스로 시작하지 않는다. `StageSystem`은 `OnWaveFailed`를 받는 즉시 재시작하므로 `FAILED`에 머물지 않는다.
+- **보스 경고(F24, 2026-12-13)**: 다음 웨이브가 보스(`Enemy.Tier == BOSS`)이면 클리어부터의 간격이 `GameBalanceSO.BossWarningLead`(2초) 이하로 남은 시점(`WaveDelay` 5초면 클리어 3초 뒤)에 `StageSystem.OnBossWarning`을 간격당 한 번 발행한다. 스테이지의 마지막 웨이브 뒤(다음 웨이브 없음)·다음 웨이브가 보스가 아닐 때는 발행하지 않는다. 표시는 `BossWarningUI`([17장](17_vfx.md)).
+- 상태는 `WaveStateType`(`ENGAGE/COLLECT/NEXT`)을 `StageSystem.State`로 쓴다. `BattleSystem`은 웨이브 한 개만 싸우고(전멸 → `NEXT`, 초과 → 새 멤버 `FAILED`) 다음 웨이브를 스스로 시작하지 않는다. `StageSystem`은 `OnWaveFailed`를 받으면 `State`를 `FAILED`로 두고 `FailRestartDelay`초 뒤(`Tick`) 재시작한다(`StartStage`가 `ENGAGE`로 되돌림).
 - 유닛이 0명인 동안은 전투 시간이 흐르지 않아 제한 시간도 멈춘다(기존 규칙 유지). 인벤토리 창을 열어도 전투는 멈추지 않는다([03장](03_windows_pause.md)).
 - 보상은 **웨이브마다** 지급하므로 판에 실패해도 이미 받은 골드·경험치·드랍은 남는다. 실패하면 사용자 입력 없이 **방금 하던 스테이지**를 웨이브 1부터 다시 돈다(이전 스테이지로 내려가지 않음).
 - 경험치는 드랍보다 먼저 지급한다(그 웨이브에서 나온 무기는 그 웨이브 경험치를 받지 않는다).
@@ -38,7 +42,7 @@ StartStage(i) → 웨이브 1 요청(BattleSystem.StartWave) ─ ENGAGE
 
 ## 드랍 (기존 09장 규칙에서 바뀐 점)
 - 적 처치마다 굴리던 것을 **웨이브 클리어 때 1회** 굴린다(`LootSystem.DropWave`). 아이콘은 마지막으로 쓰러진 적 위치(`BattleSystem.LastKillPosition`)에 뜬다.
-- 드랍 확률 = `DropChance + ChanceIncrease × 연속 미드랍 횟수`(최대 1, `DropRoller.GetDropChance`). 드랍되면 미드랍 횟수 0. 1~2스테이지 50 → 75 → 100%, 3~5스테이지 20 → 40 → … → 100%.
+- 드랍 확률 = `DropChance + StageSO.DropChanceBonus + ChanceIncrease × 연속 미드랍 횟수`(0~1로 제한, `DropRoller.GetDropChance`). 드랍되면 미드랍 횟수 0. 테이블(2026-12-13 하향): 1세대 25% + 10%p, 2세대 20% + 10%p. 스테이지 보너스: 1·3스테이지 0, 2·4스테이지 +5%p, 5스테이지 +10%p(같은 세대 안에서 뒤 스테이지가 웨이브가 길어 확률을 높임). 확률은 게임 안에 표시하지 않는다(사용자 확정).
 - 기존 "웨이브 보장(마지막 적 확정 드랍)"은 기획서와 충돌해 없앴다. `DropRoller.Roll`의 `forceDrop` 인자는 남아 있지만 게임에서는 쓰지 않는다.
 - 종류 65/25/10, 등급 70/25/5(유물도 이 등급 가중치로 등급을 먼저 굴려 그 등급 유물에서 고른다, 2026-12-06). 무기 풀: `DropGen1` = 검·활·창, `DropGen2` = + 갈고리(`Saw`)·쌍도끼. `DropGen2`의 활·창 가중치는 0이다(2026-12-06, 2세대 활·창 아트가 없어 당분간 드랍 금지, 항목은 남김). 유물 4·지원 4는 두 테이블 공통.
 - 기존 보정 규칙(종류 보정·연속 방지·등급 천장 15)은 기획서에 언급이 없어 **유지**했다 `(결정 필요)`.
@@ -48,7 +52,7 @@ StartStage(i) → 웨이브 1 요청(BattleSystem.StartWave) ─ ENGAGE
 
 ## UI
 - `StageHudUI`(`Canvas/StageHud`, 인벤토리 창보다 아래 순서): 위쪽 바 "고정 · 설정 · ◀ 이전 · 스테이지 N · 웨이브 n/3 · 남은 초 · 다음 ▶ · 인벤토리 · 창고 N"(2026-12-06 순서 변경). 인벤토리가 닫혀 있으면 자동으로 숨는다([03](03_windows_pause.md) "HUD 자동 숨김"). 남은 시간은 전투 중에만 보인다. "고정"은 토글로 켜짐 = 청동 #A08658 라벨, 꺼짐 = #7D7466 라벨(2026-12-06). "항상 위"는 설정 창으로 옮겼다(2026-12-06, [03](03_windows_pause.md) "설정 창").
-- 판 실패 UI는 없다(사용자 결정, 2026-12-05). 웨이브 표시가 `1/3`로 돌아가고 남은 시간이 다시 30초부터 줄어드는 것으로 드러난다. 로그 `[Stage] N스테이지 판 실패 — 처음부터 다시`.
+- 판 실패 UI는 없다(사용자 결정, 2026-12-05). 실패 후 `FailRestartDelay`(2초) 동안은 `FAILED`라 남은 시간 표시가 숨고(전투 중에만 보임), 재시작하면 웨이브 표시가 `1/3`로 돌아가고 남은 시간이 다시 30초부터 줄어든다. 실패 연출은 [17장](17_vfx.md)의 이펙트만. 로그 `[Stage] N스테이지 판 실패 — N.N초 뒤 처음부터 다시`.
 
 ## 파일
 | 파일 | 위치 | 내용 |

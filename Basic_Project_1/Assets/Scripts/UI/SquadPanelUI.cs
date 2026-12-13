@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//부대 패널(2차 창). 무기(직업)별 색·이름·인원, 배치된 지원 아이템, 완성된 빙고 줄 수를 보여 주고(무기 줄은 SquadRowUI 프리팹, 제목·지원·빙고 글자는 창 프리팹의 자식), 드래그 중에는 인원 변화량을 줄 옆에 표시한다. 줄 위 마우스 판정과 호버 강조 바도 담당한다.
+//부대 패널(2차 창). 무기(직업)별 색·이름·인원, 배치된 지원 아이템, 완성된 빙고 줄 수를 보여 주고(무기 줄은 SquadRowUI 프리팹, 제목·지원·빙고 글자는 창 프리팹의 자식), 드래그 중에는 인원 변화량을 줄 옆에 표시한다. 줄·'빙고 n줄' 글자 위 마우스 판정(호버 판정은 HighlightSystem이 한다)과 호버 강조 바도 담당한다.
 public class SquadPanelUI : MonoBehaviour
 {
     public int RowCount => activeRows;
@@ -114,6 +114,24 @@ public class SquadPanelUI : MonoBehaviour
             return true;
         }
         return false;
+    }
+
+    //화면 좌표가 '빙고 n줄' 글자 영역 위인지 판정한다(패널·글자가 꺼져 있으면 false). 사각형은 호버 대상용
+    public bool TryGetBingoLabelAtScreenPoint(Vector2 screenPoint, out Rect screenRect)
+    {
+        screenRect = default(Rect);
+        if (!gameObject.activeInHierarchy || bingoText == null || !bingoText.gameObject.activeInHierarchy) return false;
+
+        Camera eventCamera = GetEventCamera();
+        RectTransform labelRect = (RectTransform)bingoText.transform;
+        if (!RectTransformUtility.RectangleContainsScreenPoint(labelRect, screenPoint, eventCamera)) return false;
+
+        Vector3[] corners = new Vector3[4];
+        labelRect.GetWorldCorners(corners);
+        Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[0]);
+        Vector2 topRight = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[2]);
+        screenRect = Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
+        return true;
     }
 
     //호버 강조: 해당 무기의 줄 뒤에 노란 바를 켠다(-1이면 모두 끔)

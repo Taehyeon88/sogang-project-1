@@ -3,13 +3,11 @@ using System.Collections.Generic;
 using Spine.Unity;
 using UnityEngine;
 
-//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 직업에 Spine 스켈레톤이 지정돼 있으면 몸체 스프라이트 대신 자식 SkeletonAnimation이 idle·walk·공격을 재생하고 이동 방향으로 좌우를 뒤집는다(이때 호버 외곽선은 그리지 않는다). Spine 몸체에는 직업색(BodyColor)을 흰색과 섞은 연한 틴트를 곱해 직업을 구분한다. Spine 공격 애니메이션은 지금 공격 방식(무기 방향)이 정한 것을 쓰고, 공격 간격에 맞춰 재생 속도를 바꾼다. 공격을 시작하면 피해(투사체는 발사)까지의 지연을 알려 주고(공격 방식의 타격 이벤트가 애니메이션에 있으면 그 시점, 여러 개면 타격 간격이 일정하도록 구간별 재생 속도를 바꾼다), 투사체는 Spine 화살 뼈(공격 방식이 타격 순서별 뼈를 정하면 그 뼈 — 쌍도끼는 던지는 손의 도끼) 위치에서 나가며, 발사 뒤에는 애니메이션 속 그 무기 슬롯을 애니메이션이 스스로 비울 때까지(없으면 다음 공격까지) 숨긴다. 배치가 바뀐 유닛은 0.5초 발광하고, 호버되면 캐릭터 모양을 따라 외곽선이 그려지며(외곽선 셰이더), 빙고가 완성되면 버프 후광이 뜬다. 발광·강조·후광은 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서, 발광·후광·호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
+//아군 유닛 표시. 직업 데이터(이름·스프라이트)로 몸체를 그리고, 이동 중에는 걷기 프레임을 반복하며 공격할 때는 공격 프레임을 한 번 재생한다(Animator 없이 스프라이트 교체). 직업에 Spine 스켈레톤이 지정돼 있으면 몸체 스프라이트 대신 자식 SkeletonAnimation이 idle·walk·공격을 재생하고 이동 방향으로 좌우를 뒤집는다(이때 호버 외곽선은 그리지 않는다). Spine 몸체에는 직업색(BodyColor)을 흰색과 섞은 연한 틴트를 곱해 직업을 구분한다. Spine 공격 애니메이션은 지금 공격 방식(무기 방향)이 정한 것을 쓰고, 공격 간격에 맞춰 재생 속도를 바꾼다. 공격을 시작하면 피해(투사체는 발사)까지의 지연을 알려 주고(공격 방식의 타격 이벤트가 애니메이션에 있으면 그 시점, 여러 개면 타격 간격이 일정하도록 구간별 재생 속도를 바꾼다), 투사체는 Spine 화살 뼈(공격 방식이 타격 순서별 뼈를 정하면 그 뼈 — 쌍도끼는 던지는 손의 도끼) 위치에서 나가며, 발사 뒤에는 애니메이션 속 그 무기 슬롯을 애니메이션이 스스로 비울 때까지(없으면 다음 공격까지) 숨긴다. 호버되면 캐릭터 모양을 따라 외곽선이 그려진다(외곽선 셰이더). 강조는 프리팹에 미리 만든 자식을 켜고 끈다. 스프라이트 캔버스는 휘두르는 무기 여백이 커서 호버 판정은 캔버스 전체가 아니라 가운데 캐릭터 영역(몸 판정 영역)에 맞춘다.
 public class UnitView : CombatantView
 {
     public int SourceWeaponId { get; private set; } = -1;
     public UnitClassSO UnitClass { get; private set; }
-    public int GlowPlayCount { get; private set; }
-    public int BuffEffectPlayCount { get; private set; }
     public bool IsHighlighted => highlight != null && highlight.gameObject.activeSelf;
     public bool IsAttackBuffed { get; private set; }
     public bool UsesProjectile { get; private set; }
@@ -22,19 +20,12 @@ public class UnitView : CombatantView
     //몸체 그림 중 실제 캐릭터가 차지하는 크기(월드 단위)
     private Vector2 HitSize => new(BodySize.x * hitWidthRatio, BodySize.y * hitHeightRatio);
 
-    private const float glowSeconds = 0.5f;
-    private const float glowGrow = 0.5f;
-    private const float buffSeconds = 0.8f;
-    private const float buffRise = 0.4f;
-
     [Header("연출 부품")]
-    [SerializeField] private SpriteRenderer glow;
     [SerializeField] private SpriteRenderer highlight;
-    [SerializeField] private SpriteRenderer buffAura;
 
     [Header("몸 판정 영역")]
-    [SerializeField, Tooltip("몸체 그림 폭 대비 실제 캐릭터 폭 비율. 발광·후광·호버 판정에 쓴다")] private float hitWidthRatio = 0.4f;
-    [SerializeField, Tooltip("몸체 그림 높이 대비 실제 캐릭터 높이 비율(발밑부터). 발광·후광·호버 판정에 쓴다")] private float hitHeightRatio = 0.8f;
+    [SerializeField, Tooltip("몸체 그림 폭 대비 실제 캐릭터 폭 비율. 호버 판정에 쓴다")] private float hitWidthRatio = 0.4f;
+    [SerializeField, Tooltip("몸체 그림 높이 대비 실제 캐릭터 높이 비율(발밑부터). 호버 판정에 쓴다")] private float hitHeightRatio = 0.8f;
 
     [Header("Spine")]
     [SerializeField, Tooltip("Spine 스켈레톤을 그리는 자식(SkeletonAnimation). 직업에 Skeleton이 있을 때만 켜진다")] private SkeletonAnimation spine;
@@ -45,17 +36,11 @@ public class UnitView : CombatantView
     [SerializeField, Tooltip("투사체가 나가는 Spine 뼈 이름. 스켈레톤에 없으면 몸통 가운데에서 나간다")] private string projectileBone = "arrow";
     [SerializeField, Tooltip("투사체를 쏜 뒤 숨기는 Spine 슬롯 이름(애니메이션 속 화살이 투사체와 겹쳐 보이지 않게)")] private string projectileSlot = "arrow";
 
-    [Header("연출 색")]
-    [SerializeField] private Color glowColor = new Color(1f, 0.9f, 0.3f, 0.85f);
-    [SerializeField] private Color buffColor = new Color(0.4f, 1f, 0.5f, 0.8f);
-
     [Header("애니메이션")]
     [SerializeField, Tooltip("걷기 프레임 재생 속도(프레임/초)")] private float walkFramesPerSecond = 8f;
     [SerializeField, Tooltip("공격 프레임을 한 번 재생하는 시간(초)")] private float attackSeconds = 0.3f;
     [SerializeField, Tooltip("공격 간격 대비 공격 연출 비율. 스프라이트: 연출 시간 = min(공격 시간, 비율 ÷ 공격 속도). Spine: 연출 시간 = 비율 ÷ 공격 속도")] private float attackIntervalRatio = 0.9f;
 
-    private Coroutine glowRoutine;
-    private Coroutine buffRoutine;
     private Sprite idleSprite;
     private bool attacking;
     private float attackElapsed;
@@ -291,40 +276,16 @@ public class UnitView : CombatantView
         }
     }
 
-    //배치가 바뀐 유닛 표시: 몸체 뒤 후광이 커지며 옅어진다(unscaled time, 재생은 Play 모드에서만)
-    public void PlayChangeGlow()
-    {
-        GlowPlayCount++;
-        if (!Application.isPlaying) return;
-
-        if (glowRoutine != null) StopCoroutine(glowRoutine);
-        glowRoutine = StartCoroutine(GlowRoutine());
-    }
-
-    //빙고 완성 버프 표시: 연두색 후광이 위로 번지며 옅어진다(unscaled time, 재생은 Play 모드에서만)
-    public void PlayBuffEffect()
-    {
-        BuffEffectPlayCount++;
-        if (!Application.isPlaying) return;
-
-        if (buffRoutine != null) StopCoroutine(buffRoutine);
-        buffRoutine = StartCoroutine(BuffRoutine());
-    }
-
     //호버 강조: 몸체 뒤의 노란 외곽 사각형을 켜고 끈다
     public void SetHighlighted(bool highlighted)
     {
         if (highlight != null) highlight.gameObject.SetActive(highlighted && !spineActive);
     }
 
-    //풀 반납 시 발광·후광·강조를 끄고 원본 무기·버프 기록을 지운다
+    //풀 반납 시 강조를 끄고 원본 무기·버프 기록을 지운다
     public override void ResetForReuse()
     {
         base.ResetForReuse();
-        glowRoutine = null;
-        buffRoutine = null;
-        if (glow != null) glow.gameObject.SetActive(false);
-        if (buffAura != null) buffAura.gameObject.SetActive(false);
         if (highlight != null) highlight.gameObject.SetActive(false);
 
         SourceWeaponId = -1;
@@ -332,8 +293,6 @@ public class UnitView : CombatantView
         IsAttackBuffed = false;
         UsesProjectile = false;
         ProjectilePrefab = null;
-        GlowPlayCount = 0;
-        BuffEffectPlayCount = 0;
         AttackPlayCount = 0;
         attacking = false;
         attackElapsed = 0f;
@@ -520,52 +479,5 @@ public class UnitView : CombatantView
         highlight.sprite = Body.sprite;
         highlight.transform.localScale = Body.transform.localScale;
         highlight.transform.localPosition = Body.transform.localPosition;
-    }
-
-    private IEnumerator GlowRoutine()
-    {
-        if (glow == null) yield break;
-        glow.gameObject.SetActive(true);
-
-        Vector2 size = HitSize;
-        float elapsed = 0f;
-        while (elapsed < glowSeconds)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / glowSeconds);
-
-            glow.transform.localScale = new Vector3(size.x * (1.4f + glowGrow * t), size.y * (1.1f + glowGrow * t * 0.5f), 1f);
-            Color color = glowColor;
-            color.a = glowColor.a * (1f - t);
-            glow.color = color;
-            yield return null;
-        }
-
-        glow.gameObject.SetActive(false);
-        glowRoutine = null;
-    }
-
-    private IEnumerator BuffRoutine()
-    {
-        if (buffAura == null) yield break;
-        buffAura.gameObject.SetActive(true);
-
-        Vector2 size = HitSize;
-        float elapsed = 0f;
-        while (elapsed < buffSeconds)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / buffSeconds);
-
-            buffAura.transform.localScale = new Vector3(size.x * 1.5f, size.y * (1.1f + 0.6f * t), 1f);
-            buffAura.transform.localPosition = new Vector3(0f, buffRise * t, 0f);
-            Color color = buffColor;
-            color.a = buffColor.a * (1f - t);
-            buffAura.color = color;
-            yield return null;
-        }
-
-        buffAura.gameObject.SetActive(false);
-        buffRoutine = null;
     }
 }

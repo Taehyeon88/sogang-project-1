@@ -21,7 +21,7 @@ public class GameBalanceSO : ScriptableObject
 
     [Header("전투")]
     [field: SerializeField, Tooltip("한 번 공격의 최소 피해. (공격력 × 배율 × 치명타 − 방어력)이 이보다 작으면 이 값을 준다")] public int MinDamage { get; private set; } = 10;
-    [field: SerializeField, Tooltip("웨이브 클리어 후 드랍 회수가 끝나고 다음 웨이브가 시작되기까지의 대기 시간(초)")] public float WaveDelay { get; private set; } = 1f;
+    [field: SerializeField, Tooltip("웨이브 클리어부터 다음 웨이브가 시작되기까지의 전체 시간(초). 드랍 표시·회수 연출 시간이 이 안에 포함되며, 그 둘이 더 길면 회수가 끝난 뒤 바로 시작한다")] public float WaveDelay { get; private set; } = 1f;
     [field: SerializeField, Tooltip("웨이브 제한 시간(초). 이 시간 안에 적을 모두 잡지 못하면 웨이브 실패")] public float WaveTimeLimit { get; private set; } = 30f;
     [field: SerializeField, Tooltip("투사체(화살)가 발사돼 대상에 닿기까지 걸리는 시간(초). 투사체 공격의 피해는 닿을 때 들어간다")] public float ProjectileFlightTime { get; private set; } = 0.35f;
     [field: SerializeField, Tooltip("적을 일렬로 세울 때 적 사이의 가로 간격(월드 단위, 1 = 100px)")] public float SpawnSpacing { get; private set; } = 1.2f;
@@ -38,7 +38,10 @@ public class GameBalanceSO : ScriptableObject
 
     [Header("드랍")]
     [field: SerializeField, Tooltip("희귀 미만 아이템이 이 횟수만큼 연속으로 나오면, 다음 드랍은 희귀 이상만 나온다(천장)")] public int PityThreshold { get; private set; } = 15;
-    [field: SerializeField, Tooltip("웨이브가 끝난 뒤 드랍이 인벤토리로 날아가 회수되기까지 걸리는 시간(초)")] public float CollectDuration { get; private set; } = 0.5f;
+    [field: SerializeField, Min(0), Tooltip("웨이브가 끝난 뒤 드랍 아이콘이 바닥에 머무는 시간(초). 이 시간이 지나면 아이템을 획득하고 회수 연출이 시작된다")] public float DropShowDuration { get; private set; } = 3f;
+    [field: SerializeField, Min(0f), Tooltip("보스 웨이브 시작 몇 초 전부터 경고를 띄울지(초). 웨이브 사이 간격(WaveDelay) 안에서 센다")] public float BossWarningLead { get; private set; } = 2f;
+    [field: SerializeField, Min(0f), Tooltip("판 실패 후 같은 스테이지를 처음부터 다시 시작하기까지 기다리는 시간(초)")] public float FailRestartDelay { get; private set; } = 2f;
+    [field: SerializeField, Tooltip("회수 연출(점이 드랍 자리에서 도착 칸으로 날아가는 시간, 초). 드랍 표시가 끝난 뒤부터 센다")] public float CollectDuration { get; private set; } = 0.5f;
     [field: SerializeField, Tooltip("보유 무기 수가 이 값 이하이면 드랍 종류 중 무기 가중치에 WeaponBoostMultiplier를 곱한다")] public int WeaponBoostMaxCount { get; private set; } = 2;
     [field: SerializeField, Tooltip("보유 무기가 적을 때(WeaponBoostMaxCount 이하) 무기 드랍 가중치에 곱하는 배율")] public float WeaponBoostMultiplier { get; private set; } = 2f;
     [field: SerializeField, Tooltip("보유 유물 수가 무기 수 이상이면 유물 드랍 가중치에 곱하는 배율")] public float RelicOverWeaponMultiplier { get; private set; } = 0.5f;

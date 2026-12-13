@@ -86,18 +86,6 @@ public class CombatViewTests
     }
 
     [Test]
-    public void PlayChangeGlow는_재생_횟수를_센다()
-    {
-        UnitView view = MakeView<UnitView>();
-        view.Initialize(Actor(0f), TestSoFactory.UnitClass(className: "검사"), -4.6f);
-
-        view.PlayChangeGlow();
-        view.PlayChangeGlow();
-
-        Assert.AreEqual(2, view.GlowPlayCount);
-    }
-
-    [Test]
     public void EnemyView는_적_이름을_라벨로_쓴다()
     {
         EnemyView view = MakeView<EnemyView>();

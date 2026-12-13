@@ -7,7 +7,8 @@
 - **F04에서 추가**: `BingoRuleSO`, `BingoTier`(아래 "빙고" 항목).
 - **F05에서 추가**: `StartingLayoutSO`, `StartingPlacement`(아래 "시작 배치" 항목).
 - **F07에서 추가**: `EnemyDataSO`, `WaveDataSO`(아래 "적·웨이브" 항목).
-- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`·`EnemyDataSO.Tier/DropTable`(F11, [09_loot.md](09_loot.md)). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 추가한 `DiscardConfirmRarity`는 휴지통 제거로 2026-12-05에 삭제, 같은 날 `TrayCapacity` 7 → 18(창고). F11에서 `CollectDuration` 0.5, `WeaponBoostMaxCount` 2, `WeaponBoostMultiplier` 2, `RelicOverWeaponMultiplier` 0.5, `RepeatItemMultiplier` 0.5 추가, 기존 `PityThreshold` 15 사용 시작. F12에서 `PopupDelay` 0.3 추가: 아이템 팝업이 뜨기까지 호버 지연(초, unscaled). F13에서 `StatsHistoryCount` 5 추가: 웨이브 통계 오버레이가 보관하는 최근 기록 수).
+- **이후 기능에서 추가**: `EnemyDataSO`·`WaveDataSO`(F07), `DropTableSO`·`EnemyDataSO.Tier/DropTable`(F11, [09_loot.md](09_loot.md)). `GameBalanceSO`는 F00에서 완료(F10a에서 `TrayWarningCount` = 5 추가: 대기 배지를 주황으로 바꾸는 개수. F10b에서 추가한 `DiscardConfirmRarity`는 휴지통 제거로 2026-12-05에 삭제, 같은 날 `TrayCapacity` 7 → 18(창고). F11에서 `CollectDuration` 0.5(드랍 표시가 끝난 뒤 점이 날아가는 시간), 2026-12-13에 `DropShowDuration` 3(드랍 아이콘이 바닥에 머무는 시간) 추가·`WaveDelay`는 5초이며 웨이브 클리어부터 다음 웨이브 시작까지의 전체 시간(표시·회수 포함, [13_stage.md](13_stage.md)), `BossWarningLead` 2(2026-12-13 F24: 보스 웨이브 몇 초 전부터 경고를 띄울지, `WaveDelay` 안에서 셈, [13_stage.md](13_stage.md)), `FailRestartDelay` 2(2026-12-13 F24: 판 실패 뒤 같은 스테이지를 다시 시작하기까지 기다리는 초, [13_stage.md](13_stage.md)), `VfxLibrarySO`·`VfxCue`(2026-12-13 F24, 아래 줄), `WeaponBoostMaxCount` 2, `WeaponBoostMultiplier` 2, `RelicOverWeaponMultiplier` 0.5, `RepeatItemMultiplier` 0.5 추가, 기존 `PityThreshold` 15 사용 시작. F12에서 `PopupDelay` 0.3 추가: 아이템 팝업이 뜨기까지 호버 지연(초, unscaled). F13에서 `StatsHistoryCount` 5 추가: 웨이브 통계 오버레이가 보관하는 최근 기록 수).
+- **`VfxLibrarySO`(`Data/VfxLibrary`, F24, 2026-12-13)**: 사건별 `VfxCue` 4개 — `UnitSummon`·`EnemyDeath`·`StageClear`·`StageFail`(비우면 재생 안 함). **`VfxCue`**(`[Serializable]`): `Clip`(`VfxClipSO`)·`Scale`(배율, 기본 1)·`Duration`(초, 0 = 클립 한 번, >0 = 그 시간 재생 후 종료)·`Offset`(월드 오프셋). 재생은 [17장](17_vfx.md).
 - SO는 데이터만 가진다(동작 금지). 스프라이트·프리팹은 SO가 참조해 아트 교체에 대비한다.
 
 ## Enums
@@ -43,7 +44,7 @@
 `Area`(SupportAreaType), `Buffs`(`List<StatBuff>`), `RarityBuffBonus`(`List<StatBuff>`, 등급으로 열리는 버프 가산 %p, F15). `StatBuff` = `Stat`, `Percent`.
 
 ### GenerationSO / RarityTableSO (F15)
-`GenerationSO` = `Number`, `StartLevel`, `LevelCap`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`. `RarityTableSO` = `Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`). 규칙은 [12_item_generation_rarity.md](12_item_generation_rarity.md).
+`GenerationSO` = `Number`, `StartLevel`, `LevelCap`, `BaseAttack`, `LinearCoef`, `QuadCoef`, `ExpToNext`. `RarityTableSO` = `Entries`(`RarityEntry` = `Rarity`, `UnlockedLines`, `TileColor`, `DropBeam`(F24, 바닥 드랍에 재생하는 빛기둥 `VfxClipSO`, 비우면 등급 색 네모)). `VfxClipSO`(F24) = `Frames`, `FrameSeconds`, `Loop`(`Assets/Datas/VFX/`, 시트 임포터가 생성, [17_vfx.md](17_vfx.md)). 규칙은 [12_item_generation_rarity.md](12_item_generation_rarity.md).
 
 ### EnhanceRuleSO / 강화 필드 (F17)
 `EnhanceRuleSO` = `MaxLevel`, `SuccessRates`(`DataSystem.EnhanceRule`). `GenerationSO`에 `EnhanceCosts`, `EnhanceAttackPercent`, `SellPrices`(`SellPriceRow` = `Rarity`, `Prices`), `RarityEntry`에 `EnhanceBonus`를 더했다. 규칙은 [14_enhance_gold.md](14_enhance_gold.md).
@@ -55,7 +56,7 @@
 `StartingLayoutSO` = `Placements`(`List<StartingPlacement>`). `StartingPlacement` = `Item`(ItemDataSO), `Position`, `Rotation`, `Generation`, `Rarity`(F15, 레벨 = 세대 시작 레벨). `InventorySystem`이 시작 시 적용한다. 자세한 내용은 [02_drag_drop.md](02_drag_drop.md).
 
 ### EnemyDataSO / StageSO (F07, F16)
-`EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`), `DisplayName`, `Sprite`(F16에서 `DropTable`·`MaxHP`·`Defense` 제거). `StageSO` = `Number`, `DropGeneration`, `DropTable`, `WaveGold`, `WaveExp`, `Waves`(`WaveSpec` = `Enemy`, `Count`, `MaxHP`, `Defense`) — [13_stage.md](13_stage.md). `DropTableSO` = `DropChance`, `ChanceIncrease`(F16), `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(F15부터 일반·희귀·에픽 3칸), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO`는 F16에서 삭제(`SpawnSpacing`은 `GameBalanceSO`로). 자세한 내용은 [08_battle.md](08_battle.md).
+`EnemyDataSO` = `Tier`(`NORMAL/ELITE/BOSS`, `BOSS`는 웨이브 시작 전 보스 경고에 쓴다 — F24), `DisplayName`, `Sprite`(F16에서 `DropTable`·`MaxHP`·`Defense` 제거). `StageSO` = `Number`, `DropGeneration`, `DropTable`, `DropChanceBonus`(스테이지가 드랍 테이블 기본 확률에 더하는 값 0~1), `GroundSprite`(전투 바닥, 2026-12-13), `WaveGold`, `WaveExp`, `Waves`(`WaveSpec` = `Enemy`, `Count`, `MaxHP`, `Defense`) — [13_stage.md](13_stage.md). `DropTableSO` = `DropChance`, `ChanceIncrease`(F16), `Rolls`, `CategoryWeights`(무기·유물·지원), `RarityWeights`(F15부터 일반·희귀·에픽 3칸), `Pool`(`DropPoolEntry`: `Item`, `Weight`). `WaveDataSO`는 F16에서 삭제(`SpawnSpacing`은 `GameBalanceSO`로). 자세한 내용은 [08_battle.md](08_battle.md).
 
 ## 테스트용 에셋 (`Assets/Datas/`, 임시 수치)
 | 경로 | 내용 |

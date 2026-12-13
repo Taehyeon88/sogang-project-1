@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//강조 시스템. 인벤토리 창이 열려 있는 동안 마우스가 올라간 대상(부대 줄·대기 슬롯·격자 아이템·전투 유닛)을 판정해 이벤트로 알리고, 레이아웃이 바뀔 때 새로 완성된 빙고 줄도 알린다. 실제 강조 표시는 구독자가 그린다.
+//강조 시스템. 인벤토리 창이 열려 있는 동안 마우스가 올라간 대상(부대 줄·빙고 글자·대기 슬롯·격자 아이템·전투 유닛)을 판정해 이벤트로 알리고, 레이아웃이 바뀔 때 새로 완성된 빙고 줄도 알린다. 실제 강조 표시는 구독자가 그린다.
 public class HighlightSystem : Singleton<HighlightSystem>
 {
     public event Action<HoverTarget> OnHoverTargetChanged;
@@ -93,12 +93,17 @@ public class HighlightSystem : Singleton<HighlightSystem>
         if (value) SetHover(HoverTarget.None);
     }
 
-    //화면 좌표가 가리키는 대상을 우선순위(부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛)로 판정한다
+    //화면 좌표가 가리키는 대상을 우선순위(부대 줄 → 빙고 글자 → 대기 슬롯 → 격자 아이템 → 유닛)로 판정한다
     public HoverTarget Resolve(Vector2 screenPoint)
     {
         if (squadPanel != null && squadPanel.TryGetWeaponAtScreenPoint(screenPoint, out int weaponId, out Rect rowRect))
         {
             return HoverTarget.SquadRow(weaponId, rowRect);
+        }
+
+        if (squadPanel != null && squadPanel.TryGetBingoLabelAtScreenPoint(screenPoint, out Rect labelRect))
+        {
+            return HoverTarget.BingoLabel(labelRect);
         }
 
         if (trayPanel != null && trayPanel.TryGetTargetAtScreenPoint(screenPoint, out DropTarget over))

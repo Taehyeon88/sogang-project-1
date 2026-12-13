@@ -242,7 +242,6 @@ public class BattleSystem : Singleton<BattleSystem>
         OnUnitDamaged?.Invoke(result.AppliedDamage);
 
         EnemyView enemyView = enemyByActor[target];
-        enemyView.PlayHitFlash();
         damageTextCreator.Show(enemyView.DamageTextPosition, Mathf.RoundToInt(result.Damage),
             CombatantView.GetDamageColor(buffed, result.IsCrit), result.IsCrit);
         if (!result.TargetKilled) return;

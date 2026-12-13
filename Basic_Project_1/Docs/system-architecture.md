@@ -55,7 +55,7 @@
 | `DataSystem` | 공용 SO(`GameBalanceSO`·`BingoRuleSO`·`RarityTableSO`·`StartingLayoutSO`)를 한곳에 할당해 읽기 전용으로 제공. 실행 순서 -200(가장 먼저) | — |
 | `InventorySystem` | `GridModel`, 대기 슬롯, 획득 큐 소유. 배치·교체·획득·개체 제거(판매·재료) 처리, 개체 ID 발급. 변경 시 `LayoutCalculator` 실행 후 `OnLayoutChanged` 발행. 스스로 초기화하지 않는다(`StartSettingSystem`이 요청) | `AcquisitionQueue`, `TrayModel` |
 | `StartSettingSystem` | 게임 시작 시 `InventorySystem.Initialize` → 시작 배치(`TryPlaceNew`) → `Recalculate` 순으로 요청. 실제 배치 처리는 `InventorySystem` 몫. 실행 순서 -90 | — |
-| `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청한 뒤 회수가 끝나면 다음 웨이브(마지막이면 판 클리어 → 다음 스테이지 자동 시작, 마지막 스테이지는 반복). 제한 시간 초과 시 판 실패로 같은 스테이지를 웨이브 1부터 바로 다시 시작한다(실패 UI 없음). 이전·다음 스테이지 요청을 받는다. 스테이지 고정(F19, `IsStageLocked`)이 켜져 있으면 판 클리어 뒤에도 같은 스테이지를 반복한다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`) | — |
+| `StageSystem` | 현재 스테이지·판 안의 웨이브 번호·클리어한 최고 스테이지 소유. 웨이브를 `BattleSystem`에 요청하고, 클리어 시 골드·경험치 지급과 드랍 굴림을 요청하고, 클리어부터 `WaveDelay`가 지나고 회수도 끝났으면 다음 웨이브(마지막이면 판 클리어 → 다음 스테이지 자동 시작, 마지막 스테이지는 반복). 제한 시간 초과 시 판 실패로 `FAILED` 상태에서 `FailRestartDelay`(2초) 기다린 뒤 같은 스테이지를 웨이브 1부터 다시 시작한다(실패 UI 없음). 마지막 웨이브 클리어 즉시 `OnStageCleared`, 실패 대기 시작에 `OnStageFailed` 발행(F24). 이전·다음 스테이지 요청을 받는다. 스테이지 고정(F19, `IsStageLocked`)이 켜져 있으면 판 클리어 뒤에도 같은 스테이지를 반복한다. 상태는 `WaveStateType`(`ENGAGE → COLLECT → NEXT`, 실패 시 `FAILED`). 다음 웨이브가 보스(`WaveRules.IsBoss`)이면 간격이 `BossWarningLead` 이하로 남았을 때 `OnBossWarning`을 간격당 한 번 발행(F24) | — |
 | `TopmostSystem` | 게임 창 항상 위 상태(`IsTopmost`) 소유. 시작 시 `topmostOnStart`대로 적용하고 `SetTopmost`/`ToggleTopmost` 요청 시 `OnTopmostChanged`(F20) | `NativeWindow`(General, Windows 빌드 전용 Win32) |
 | `WindowShapeSystem` | 인벤토리 닫힘 때 창 영역을 보이는 UI 사각형(전투 바닥·HUD 슬롯·통계·토스트·열린 팝업)으로 자르고 열림 때 풀어 투명 빈 곳이 뒤 앱 클릭을 가로채지 않게 한다. 창 크기·렌더 해상도는 그대로. `WindowSystem.OnInventoryWindowToggled` 구독 | `WindowRegionRule`(Logic), `NativeWindow`(`SetWindowRegion`/`ClearWindowRegion`) |
 | `HudRevealSystem` | HUD 표시 여부(`IsRevealed`) 소유. 인벤토리 열림(`WindowSystem.IsInventoryOpen`)이거나 OS 커서가 닫힘 자리(`closedRevealArea`, ClosedSlot)+여유 안이면 표시, 아니면 지연 뒤 숨김. 변화 시 `OnRevealChanged(bool)`, 인벤토리 열림/닫힘 변화 시 `OnInventoryModeChanged(bool)`(F21, 2026-12-06) | `WindowSystem`(참조), `NativeWindow`(커서 위치), `HudRevealRule`·`HudRevealState`(Logic) |
@@ -67,9 +67,10 @@
 | `GrowthSystem` | `StageSystem` 요청으로 부대원이 있는 격자 무기에 경험치 지급(`ItemLeveling`), 바뀐 무기가 있으면 `InventorySystem.Recalculate` 요청 | — |
 | `SquadSystem` | `SynergyResult`와 살아있는 유닛의 차이 반영(스폰·제거·스탯 갱신), 새 유닛에 배치 원 자리 부여 | `SquadReconciler`, `FormationPlanner` |
 | `BattleSystem` | 요청받은 웨이브(`WaveSpec`) 한 개의 전투. `ENGAGE` → 전멸 시 `NEXT`(`OnWaveCleared`) / 제한 시간 초과 시 `FAILED`(`OnWaveFailed`). 다음 웨이브는 스스로 시작하지 않는다(F16) | `TargetSelector`, `CombatActor` |
-| `LootSystem` | `StageSystem` 요청(`DropWave`)으로 웨이브 클리어 드랍을 한 번 굴림(미드랍 횟수·천장·직전 아이템 유지) → 아이콘 회수 연출 후 `Acquire`로 전달, `OnCollectFinished`. `Clear`로 획득 없이 정리 | `DropRoller`, `DropView` |
+| `LootSystem` | `StageSystem` 요청(`DropWave`)으로 웨이브 클리어 드랍을 한 번 굴림(미드랍 횟수·천장·직전 아이템 유지) → 아이콘을 `DropShowDuration` 동안 표시 → `Acquire`(반환값으로 도착지 확정) 후 `OnCollectStarted(CollectFlight 목록)` → `CollectDuration` 후 `OnCollectFinished`. `Clear`로 획득 전 드랍은 획득 없이 정리 | `DropRoller`, `DropView` |
 | `WindowSystem` | 창 계층, 부속 패널 상태 복원(창을 열어도 전투는 멈추지 않음), 강화 창이 열려 있는 동안 부대 패널 숨김 | — |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소. 강화 창 칸에 놓으면 `EnhanceSystem`에 대상·재료 지정만 요청(F17) | — |
+| `VfxSystem` | 전투 이펙트 재생(F24, `Feedback` 그룹). `SquadSystem.OnUnitSpawned`·`BattleSystem.OnEnemyKilled`·`StageSystem.OnStageCleared`/`OnStageFailed`를 받아 `VfxLibrarySO`의 컷을 `VfxCreator`로 재생(소환=새 유닛 위치, 처치=적 위치, 클리어=`battleCenter`, 실패=선두 유닛 위치·없으면 `battleCenter`). 계산 없음. 구현됨: 씬 연결은 사용자, Play 확인 전 | `VfxLibrarySO`, `VfxCreator` |
 | `SfxSystem` | 효과음 재생(F22, `Feedback` 그룹). 드래그·창 토글·판매·강화·빙고 알림과 씬의 모든 Button 클릭에 소리를 낸다. 볼륨(`Volume`)·백그라운드 재생(`IsBackgroundOn`)을 소유하고 `AudioListener.volume`으로 반영(저장 안 함). 빙고는 직접 놓을 때만 울림 | `SfxLibrarySO`, `SfxRules` |
 | `ItemMenuSystem` | 격자·대기 아이템 우클릭 메뉴(강화·판매) 열기·닫기, 선택을 `EnhanceSystem`에 요청(F17) | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
@@ -82,17 +83,19 @@
 |---|---|---|
 | `UnitCreator` | `UnitView`·`EnemyView` 프리팹을 `ObjectPool<T>`에서 꺼내(`GetUnit/GetEnemy`) 활성 루트(`VIEWS/Units`·`Enemies`)에 두고, 반납(`ReleaseUnit/ReleaseEnemy`) 시 `ResetForReuse` 후 비활성으로 `VIEWS/Pool`에 보관 | `SquadSystem`(유닛 스폰·제거), `BattleSystem`(웨이브 적 생성·정리) |
 | `DropCreator` | `DropView` 프리팹을 같은 방식으로 관리(`GetDrop/ReleaseDrop`, 활성 루트 `VIEWS/Drops`) | `LootSystem` |
+| `VfxCreator` | `VfxView` 프리팹을 풀링하는 전투 이펙트 생성기(`Play(VfxCue, 위치)`, 컷·클립이 비면 무시, 끝난 View는 스스로 `poolRoot`에 반납, `ActiveViews` 조회). 2026-12-13 F24 구현됨: 프리팹·씬 연결은 사용자, Play 확인 전 | `VfxSystem` |
+| `CollectDotCreator` | 회수 점(Image) 프리팹을 풀링(`GetDot(부모)/ReleaseDot`, 2026-12-13). 구현됨: 프리팹·씬 연결은 사용자, Play 확인 전 | `CollectFlightUI` |
 | `ToastCreator` | `ToastMessageUI` 프리팹을 `GetToast(부모)`로 꺼내 `ToastUI` 아래에 붙이고, `ReleaseToast`로 받으면 꺼서 `Canvas/ToastPool`에 보관 | `ToastUI` |
 | `ProjectileCreator` | `ProjectileView` 프리팹(기본 화살, 공격 방식이 정하면 그 프리팹 — 프리팹마다 풀을 따로 둠)을 `ObjectPool<T>`에서 꺼내(`GetProjectile(prefab = null)`) 활성 루트(`VIEWS/Projectiles`)에 두고, 반납(`ReleaseProjectile`) 시 `ResetForReuse` 후 비활성으로 `VIEWS/Pool`에 보관 | `ProjectileSystem` |
 | `DamageTextCreator` | `DamageTextView` 프리팹을 `Show(위치, 숫자, 색)`으로 띄우고, 연출이 끝나면 스스로 `VIEWS/Pool`에 반납(활성 루트 `VIEWS/DamageTexts`) | `BattleSystem`(피격 시) |
 
 흐름: System이 `Get~()` 요청 → Creator가 풀에서 꺼내거나 새로 생성 → View 반환 → System이 `Initialize(...)`. 제거는 `Destroy` 대신 `Release~()`.
 
-View 프리팹(`Assets/Prefabs/Views/`)은 **종류당 1개 공용**이고 자식(몸체·피격 깜빡임·체력 바·이름·강조 등)을 미리 구성해 두며, View는 `[SerializeField]`로 참조만 한다(런타임에 자식을 만들지 않음). 직업·적별 외형은 각 SO의 `Sprite`(`Assets/Art/Units|Enemies/`)가 담당하고, 초기화 때 몸체 `SpriteRenderer`에 넣는다. 색·크기는 이미지 자체에 담는다.
+View 프리팹(`Assets/Prefabs/Views/`)은 **종류당 1개 공용**이고 자식(몸체·체력 바·이름·강조 등)을 미리 구성해 두며, View는 `[SerializeField]`로 참조만 한다(런타임에 자식을 만들지 않음). 직업·적별 외형은 각 SO의 `Sprite`(`Assets/Art/Units|Enemies/`)가 담당하고, 초기화 때 몸체 `SpriteRenderer`에 넣는다. 색·크기는 이미지 자체에 담는다.
 
 ### 2-4. Presentation
-- **`~UI`**: `BattleWindowUI`(2026-12-06부터 `StageHudUI` 프리팹 루트에 붙음), `SlideHideUI`(`HudRevealSystem.OnRevealChanged` 구독, HUD 슬라이드 숨김, F21), `StageHudUI`(스테이지·웨이브·남은 시간, 이전/다음), `GoldUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`
-- **`~View`**: `UnitView`, `EnemyView`, `ProjectileView`(투사체, 회전 도끼는 상속한 `SpinProjectileView`), `DropView`, `DamageTextView`
+- **`~UI`**: `CollectFlightUI`(최상단 오버레이 캔버스, `LootSystem.OnCollectStarted` 구독, 회수 점 연출·도착지 아이템 숨김 `GridUI.SetItemHidden`/`TrayPanelUI.SetSlotHidden`; 2026-12-13 구현됨: 프리팹·씬 연결은 사용자, Play 확인 전), `BattleWindowUI`(2026-12-06부터 `StageHudUI` 프리팹 루트에 붙음), `BossWarningUI`(오버레이 Canvas, `StageSystem.OnBossWarning` 구독, 화면 가장자리 붉은 빛·WARNING 문구 깜빡임, `OnProgressChanged`가 `ENGAGE`면 숨김; 2026-12-13 F24 구현됨: 씬 연결은 사용자, Play 확인 전), `SlideHideUI`(`HudRevealSystem.OnRevealChanged` 구독, HUD 슬라이드 숨김, F21), `StageHudUI`(스테이지·웨이브·남은 시간, 이전/다음), `GoldUI`, `InventoryWindowUI`, `GridUI`, `SquadPanelUI`, `TrayPanelUI`, `ItemPopupUI`, `PlacementPreviewUI`, `ToastUI`, `StatsOverlayUI`, `BingoEffectUI`(F24: `GridUI` 형제 오버레이, `HighlightSystem.OnBingoCompleted` → 줄 칸마다 happy-sparkles 반짝임, `OnHoverTargetChanged`가 `BINGO_LABEL`이면 완성된 줄마다 `BorderGlowUI` 테두리를 보여 줌), `BorderGlowUI`(`Custom/UIBorderGlow` 머티리얼 복제본 소유, `Travel`/`Flash`, unscaled), `UIFrameAnimator`(`VfxClipSO`를 UI Image로 재생), `EnhanceFlashUI`(`EnhanceSystem.OnEnhanced` → 강화 창 대상 칸 `BorderGlowUI` 번쩍임. 구현됨: 씬 연결 전)
+- **`~View`**: `UnitView`, `EnemyView`, `ProjectileView`(투사체, 회전 도끼는 상속한 `SpinProjectileView`), `DropView`(F24: 등급 빛기둥은 자식 `SpriteFrameAnimator`가 `VfxClipSO`를 재생), `DamageTextView`, `VfxView`(F24: 전투 이펙트 한 개, 컷 위치·크기 적용 후 자식 `SpriteFrameAnimator`로 재생, 끝나면 완료 콜백), `GroundView`(전투 바닥, `StageSystem.OnProgressChanged` 구독)
 
 ## 3. 참조 관계
 
@@ -148,7 +151,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `SquadSystem`, `BattleSystem` | `UnitCreator` | `GetUnit / ReleaseUnit / GetEnemy / ReleaseEnemy` | View 생성·반납 요청(반환값으로 View를 받음). 참조는 `[SerializeField]` |
 | `BattleSystem` | `ProjectileSystem` | `Launch(from, to, onArrived, prefab) / Clear()` | 투사체 공격의 발사 요청. 닿으면 콜백에서 피해를 적용한다. 웨이브가 끝나면 날아가던 투사체 정리. 참조는 `[SerializeField]` |
 | `ProjectileSystem` | `ProjectileCreator` | `GetProjectile / ReleaseProjectile` | 투사체 View 생성·반납 요청 |
-| `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청(피격 깜빡임은 `EnemyView.PlayHitFlash`) |
+| `BattleSystem` | `DamageTextCreator` | `Show(EnemyView.DamageTextPosition, 피해, 색)` | 피해 숫자 표시 요청 |
 | `LootSystem` | `DropCreator` | `GetDrop / ReleaseDrop` | 위와 같음 |
 | `ToastUI` | `ToastCreator` | `GetToast(부모) / ReleaseToast` | 토스트 꺼내기·수명이 끝난 토스트 반납(최대 개수 초과 시 가장 오래된 것부터). 참조는 `[SerializeField]` |
 | 모든 System·UI | `DataSystem.Instance` | `Balance / BingoRule / RarityTable / EnhanceRule / StartingLayout` 읽기 전용 조회 | 공용 SO는 `DataSystem`에만 할당한다. 시스템마다 다른 SO(`StageSystem`의 스테이지 목록, 치트용 `GenerationSO`)는 각 System의 `[SerializeField]` |
@@ -157,11 +160,13 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 ### 4-2. 이벤트 (아래 → 위 알림)
 | 발행자 | 이벤트 | 구독자 → 반응 |
 |---|---|---|
-| `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신(변경 유닛 0.5초 발광은 `SquadSystem`→`UnitView`가 처리) / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 새 빙고 줄 판정 / `GridHighlightUI` → 강조 칸 위치 갱신 / `PopupSystem` → 열린 팝업 갱신 / `DragDropSystem` → 드래그 중이면 잡은 셀·회전을 유지한 채 새 격자로 미리보기 재발행(`DragSession.Rebase`) |
+| `InventorySystem` | `OnLayoutChanged(LayoutSnapshot)` | `SquadSystem` → 유닛 스폰·제거·스탯 갱신 / `SquadPanelUI` → 인원·빙고 표시 / `HighlightSystem` → 새 빙고 줄 판정 / `GridHighlightUI` → 강조 칸 위치 갱신 / `PopupSystem` → 열린 팝업 갱신 / `DragDropSystem` → 드래그 중이면 잡은 셀·회전을 유지한 채 새 격자로 미리보기 재발행(`DragSession.Rebase`) |
 | `InventorySystem` | `OnItemAcquired(AcquireResult) / OnTrayChanged(슬롯 목록)` (F10a·F10b 구현. 창고가 가득 차 들어오지 못한 신규 아이템은 `OnItemAcquired`의 `DISCARDED`) | `ToastSystem`(획득 결과) / `TrayPanelUI`, `BattleWindowUI` 대기 배지(대기 슬롯) |
 | `BattleSystem` | `OnWaveCleared(WaveResult)`, `OnWaveFailed(WaveResult)` (실패 시점의 피해·경과·유닛 수를 담음) | `StageSystem` → 보상 지급·드랍 요청 후 `COLLECT` / 판 실패 → 같은 스테이지 즉시 재시작 (F16). `StatsSystem` → 클리어·실패 모두 기록 (F13) |
 | `BattleSystem` | `OnEnemyKilled(enemy)` | 현재 구독자 없음(드랍 위치는 `LastKillPosition` 읽기 프로퍼티) |
 | `LootSystem` | `OnCollectFinished` | `StageSystem` → `COLLECT`에서 `NEXT`(웨이브 대기)로 전이 |
+| `LootSystem` | `OnCollectStarted(IReadOnlyList<CollectFlight>)` | `CollectFlightUI` → 드랍 위치에서 도착지까지 등급 색 점을 날림(구현됨: 프리팹·씬 연결은 사용자, Play 확인 전) |
+| `StageSystem` | `OnBossWarning` | `BossWarningUI` → 경고 연출 시작(F24, 시간은 `BossWarningLead`) |
 | `StageSystem` | `OnProgressChanged` | `StageHudUI` → 스테이지·웨이브·버튼·고정 상태 갱신 (남은 시간은 `RemainingTime`을 `Update`에서 읽음) |
 | `GoldSystem` | `OnGoldChanged(int)` | `GoldUI` → 골드 표시 / `EnhanceSystem` → 비용 색·버튼 갱신 |
 | `FragmentSystem` | `OnFragmentsChanged(int)` | `FragmentUI` → 조각 표시 / `CellUnlockPopupUI` → 열린 동안 보유 숫자·예 버튼 갱신 |
@@ -175,8 +180,11 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `EnhanceSystem` | `OnStateChanged`, `OnEnhanced(item, success)`, `OnSold(item, price)` (F17) | `EnhanceWindowUI` → 다시 그리기 / `WindowSystem` → 부대 패널 표시 갱신 / `ToastSystem` → 강화 결과·판매 토스트 |
 | `DragDropSystem` | `OnDragStateChanged`, `OnPreviewChanged`, `OnDropTargetChanged(DropTarget, valid)` | `PopupSystem` → 팝업 숨김 / `HighlightSystem`, `SquadPanelUI` → 미리보기 강조·변화량 / `TrayPanelUI` → 놓을 창고 칸 강조, 집은 슬롯 어둡게(F10b) |
 | `HighlightSystem` | `OnHoverTargetChanged(HoverTarget)` (F12 구현. 초안의 `instanceId`를 팝업 위치·종류까지 전하려고 `HoverTarget`으로 확장) | `GridHighlightUI`, `SquadSystem`(→ `UnitView`), `SquadPanelUI` → 동시 강조 / `PopupSystem` → 지연 후 팝업 |
-| `HighlightSystem` | `OnBingoCompleted(IReadOnlyList<BingoLine>)` (새로 완성된 줄만, F12) | `GridHighlightUI` → 줄 칸 0.8초 빛남 / `SquadSystem` → 모든 유닛 버프 효과 |
+| `HighlightSystem` | `OnBingoCompleted(IReadOnlyList<BingoLine>)` (새로 완성된 줄만, F12) | `GridHighlightUI` → 줄 칸 0.8초 빛남 / `BingoEffectUI` → 줄 칸 반짝임(F24) |
 | `DragDropSystem` | `OnPickedUp(ItemInstance)`, `OnRotated`, `OnDropped(ItemInstance, DropOutcomeType)` (F22) | `SfxSystem` → 집기·회전·놓기 결과별 효과음 |
+| `StageSystem` | `OnStageCleared`(마지막 웨이브 클리어 즉시), `OnStageFailed`(판 실패 대기 시작) (F24) | `VfxSystem` → 클리어·실패 이펙트 |
+| `SquadSystem` | `OnUnitSpawned(UnitView)`(새로 생긴 유닛만, 초기화·배치 뒤) (F24) | `VfxSystem` → 소환 이펙트 |
+| `BattleSystem` | `OnEnemyKilled(EnemyView)` | `VfxSystem` → 처치 이펙트 (F24) |
 | `SfxSystem` | `OnVolumeChanged(float)`, `OnBackgroundChanged(bool)` (F22) | `SettingsWindowUI` → 슬라이더 값·백그라운드 라벨 색 동기화 |
 | `WindowSystem`·`EnhanceSystem`·`HighlightSystem` | `OnInventoryWindowToggled` / `OnEnhanced`·`OnSold` / `OnBingoCompleted` | `SfxSystem` → 창 토글·강화(성공/실패음)·판매·빙고(직접 놓을 때만, 줄 수 피치) 효과음 (F22) |
 

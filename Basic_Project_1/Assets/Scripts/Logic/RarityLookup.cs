@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//등급 조회(순수 함수). 등급 표에서 열린 추가 수치 줄 수·등급 색·강화 재료 보너스·유물/지원 판매가·유물 분해 조각 수를 찾고, 등급을 굴릴 수 있는 아이템인지 판정한다.
+//등급 조회(순수 함수). 등급 표에서 열린 추가 수치 줄 수·등급 색·강화 재료 보너스·유물/지원 판매가·유물 분해 조각 수·드랍 빛기둥을 찾고, 등급을 굴릴 수 있는 아이템인지 판정한다.
 public static class RarityLookup
 {
     //Publics
@@ -36,6 +36,13 @@ public static class RarityLookup
     {
         RarityEntry entry = Find(table, rarity);
         return entry != null ? entry.TileColor : fallback;
+    }
+
+    //바닥 드랍 빛기둥 클립. 표가 없거나 등급 행이 없거나 비어 있으면 null
+    public static VfxClipSO GetDropBeam(RarityTableSO table, RarityType rarity)
+    {
+        RarityEntry entry = Find(table, rarity);
+        return entry != null ? entry.DropBeam : null;
     }
 
     //추가 수치 줄이 있는 무기와 등급 버프 가산이 있는 지원 아이템만 등급을 굴린다(나머지는 일반 고정)
