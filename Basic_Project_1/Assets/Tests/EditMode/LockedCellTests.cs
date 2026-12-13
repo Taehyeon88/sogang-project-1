@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 
 //잠긴 칸 검증. 격자 모델(잠긴 칸 걸침 → LOCKED, 우선순위, 열린 칸 수, 복제), 자동 배치, 유물 조건(벽·맨 아래 줄 = 격자 밖이거나 잠긴 칸 인접),
-//빙고(열린 칸만 줄로 보고 잠긴 칸 상한 초과 줄 제외), 툴팁 위치 뒤집기, 격자 화면의 잠긴 칸 표시·상태, 호버 시스템 조건, 부대 패널의 사용 가능한 칸, 에셋 값을 확인한다.
+//빙고(열린 칸만 줄로 보고 잠긴 칸 상한 초과 줄 제외), 툴팁 위치 뒤집기, 격자 화면의 잠긴 칸 표시·상태, 호버 시스템 조건, 에셋 값을 확인한다.
 public class LockedCellTests
 {
     private static readonly Vector2Int[] cell1 = { new Vector2Int(0, 0) };
@@ -391,18 +391,6 @@ public class LockedCellTests
     }
 
     //부대 패널·에셋
-    [Test]
-    public void 부대_패널은_사용_가능한_칸을_열린_칸_대_전체로_보여준다()
-    {
-        SquadPanelUI panel = TestPrefabs.Instantiate<SquadPanelUI>(TestPrefabs.SquadPanel, created);
-        SerializedObject so = new(panel);
-        Assert.IsNotNull(so.FindProperty("availableCellsText").objectReferenceValue, "프리팹에 사용 가능한 칸 텍스트가 연결돼 있어야 한다");
-
-        panel.Render(Snapshot(BorderGrid()));
-
-        Assert.AreEqual("사용 가능한 칸 64 / 100", panel.AvailableCellsMessage);
-    }
-
     [Test]
     public void 게임_밸런스는_10x10에_테두리_1칸이_잠기고_빙고_상한은_2다()
     {

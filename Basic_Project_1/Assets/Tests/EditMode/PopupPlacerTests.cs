@@ -81,4 +81,30 @@ public class PopupPlacerTests
         Rect leftPopup = new Rect(10f, 50f, 80f, 100f);
         Assert.AreEqual(96f, PopupPlacer.PlaceSide(leftPopup, nearEdge, 260f, 6f, 1920f), 0.001f);
     }
+
+    [Test]
+    public void 아래_배치는_대상_왼쪽_x에_대상_아래로_margin만큼_띄운다()
+    {
+        Vector2 result = PopupPlacer.PlaceBelow(new Rect(100f, 500f, 50f, 30f), popup, screen, 10f);
+
+        Assert.AreEqual(100f, result.x, 0.001f);
+        Assert.AreEqual(490f, result.y, 0.001f);
+    }
+
+    [Test]
+    public void 아래_배치는_아래가_넘치면_대상_위로_뒤집는다()
+    {
+        Vector2 result = PopupPlacer.PlaceBelow(new Rect(100f, 50f, 50f, 30f), popup, screen, 10f);
+
+        Assert.AreEqual(100f + 0f, result.x, 0.001f);
+        Assert.AreEqual(80f + 10f + 100f, result.y, 0.001f);
+    }
+
+    [Test]
+    public void 아래_배치는_오른쪽이_넘치면_x를_화면_안으로_맞춘다()
+    {
+        Vector2 result = PopupPlacer.PlaceBelow(new Rect(1900f, 500f, 50f, 30f), popup, screen, 10f);
+
+        Assert.AreEqual(1720f, result.x, 0.001f);
+    }
 }

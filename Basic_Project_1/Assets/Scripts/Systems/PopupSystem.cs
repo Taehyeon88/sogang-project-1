@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-//팝업 시스템. 호버 대상 위에 PopupDelay(unscaled) 동안 머물면 아이템 팝업을 띄운다. 레이아웃이 바뀌면 내용을 다시 만들고, 드래그·창 닫힘에서는 숨긴다. (우클릭은 ItemMenuSystem의 아이템 메뉴가 쓴다)
+//팝업 시스템. 호버 대상 위에 PopupDelay(unscaled) 동안 머물면 아이템 팝업을 띄운다. 부대 패널의 '빙고 n줄' 글자(BINGO_LABEL)는 글자 아래에 지금 적용 중인 빙고 버프 팝업을 띄운다. 레이아웃이 바뀌면 내용을 다시 만들고, 드래그·창 닫힘에서는 숨긴다. (우클릭은 ItemMenuSystem의 아이템 메뉴가 쓴다)
 public class PopupSystem : Singleton<PopupSystem>
 {
     public bool IsHoverPopupVisible => hoverShown;
@@ -85,7 +85,7 @@ public class PopupSystem : Singleton<PopupSystem>
         PopupContent content = Build(hovered);
         if (content == null) return;
 
-        hoverPopup.Show(content, hovered.ScreenRect);
+        hoverPopup.Show(content, hovered.ScreenRect, GetAnchor());
         hoverShown = true;
     }
 
@@ -111,9 +111,17 @@ public class PopupSystem : Singleton<PopupSystem>
                 return items != null && target.SlotIndex < items.Count
                     ? PopupContentBuilder.ForTray(items[target.SlotIndex], DataSystem.Instance.RarityTable)
                     : null;
+            case HoverTargetType.BINGO_LABEL:
+                return inventory != null && inventory.Current != null ? PopupContentBuilder.ForBingo(inventory.Current.Bingo) : null;
             default:
                 return null;
         }
+    }
+
+    //빙고 글자는 글자 아래에, 나머지는 대상 옆에 붙인다
+    private PopupAnchorType GetAnchor()
+    {
+        return hovered.Type == HoverTargetType.BINGO_LABEL ? PopupAnchorType.BELOW : PopupAnchorType.SIDE;
     }
 
     //열려 있는 호버 팝업의 내용을 다시 만든다. 대상 아이템이 사라지면 닫는다
@@ -123,7 +131,7 @@ public class PopupSystem : Singleton<PopupSystem>
 
         PopupContent content = Build(hovered);
         if (content == null) HideHoverPopup();
-        else hoverPopup.Show(content, hovered.ScreenRect);
+        else hoverPopup.Show(content, hovered.ScreenRect, GetAnchor());
     }
 
     private void OnLayoutChanged(LayoutSnapshot snapshot)

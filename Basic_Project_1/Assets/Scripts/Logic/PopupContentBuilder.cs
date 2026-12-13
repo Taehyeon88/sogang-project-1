@@ -54,6 +54,28 @@ public static class PopupContentBuilder
         return Build(lines, item, rarityTable, miniGrid, sideNotes);
     }
 
+    //빙고 팝업(부대 패널 '빙고 n줄' 호버). 완성 줄 수 머리말 + 지금 적용 중인 빙고 버프 목록, 없으면 '효과 없음'. null이면 null
+    public static PopupContent ForBingo(BingoResult bingo)
+    {
+        if (bingo == null) return null;
+
+        List<PopupLine> lines = new();
+        lines.Add(new PopupLine(PopupLineType.HEAD, $"빙고 {bingo.Count}줄", PopupLineStyle.TITLE));
+        AddSpacer(lines);
+        if (bingo.Buffs == null || bingo.Buffs.Count == 0)
+        {
+            lines.Add(new PopupLine(PopupLineType.NEUTRAL, "효과 없음"));
+        }
+        else
+        {
+            foreach (StatBuff buff in bingo.Buffs)
+            {
+                lines.Add(new PopupLine(PopupLineType.INFO, $"{GetStatName(buff.Stat)} {Signed(buff.Percent)}%"));
+            }
+        }
+        return new PopupContent(lines);
+    }
+
     public static string GetStatName(StatType stat)
     {
         switch (stat)

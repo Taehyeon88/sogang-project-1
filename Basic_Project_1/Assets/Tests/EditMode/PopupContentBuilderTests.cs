@@ -524,4 +524,40 @@ public class PopupContentBuilderTests
         WeaponItemSO none = TestSoFactory.Weapon(square2, TestSoFactory.UnitClass(), null, null);
         Assert.AreEqual(0, PopupContentBuilder.ForTray(new ItemInstance(2, none)).SideNotes.Count);
     }
+
+    [Test]
+    public void 빙고_팝업은_줄_수_머리말과_효과_없음_줄을_만든다()
+    {
+        PopupContent content = PopupContentBuilder.ForBingo(new BingoResult(new List<BingoLine>(), new List<StatBuff>()));
+
+        Assert.AreEqual(3, content.Lines.Count);
+        Assert.AreEqual(PopupLineType.HEAD, content.Lines[0].Type);
+        Assert.AreEqual(PopupLineStyle.TITLE, content.Lines[0].Style);
+        Assert.AreEqual("빙고 0줄", content.Lines[0].Text);
+        Assert.AreEqual(PopupLineStyle.SPACER, content.Lines[1].Style);
+        Assert.AreEqual(PopupLineType.NEUTRAL, content.Lines[2].Type);
+        Assert.AreEqual("효과 없음", content.Lines[2].Text);
+    }
+
+    [Test]
+    public void 빙고_팝업은_적용_중인_버프를_순서대로_한_줄씩_보여_준다()
+    {
+        BingoLine line = new BingoLine(BingoLineType.ROW, 0, new List<Vector2Int> { new Vector2Int(0, 0) });
+        BingoResult bingo = new BingoResult(new List<BingoLine> { line, line },
+            new List<StatBuff> { new StatBuff(StatType.ATTACK, 10f), new StatBuff(StatType.MAX_HP, 5f) });
+
+        PopupContent content = PopupContentBuilder.ForBingo(bingo);
+
+        Assert.AreEqual(4, content.Lines.Count);
+        Assert.AreEqual("빙고 2줄", content.Lines[0].Text);
+        Assert.AreEqual("공격력 +10%", content.Lines[2].Text);
+        Assert.AreEqual("체력 +5%", content.Lines[3].Text);
+        Assert.IsFalse(content.Lines.Any(l => l.Text == "효과 없음"));
+    }
+
+    [Test]
+    public void 빙고_팝업은_빙고_결과가_없으면_null이다()
+    {
+        Assert.IsNull(PopupContentBuilder.ForBingo(null));
+    }
 }

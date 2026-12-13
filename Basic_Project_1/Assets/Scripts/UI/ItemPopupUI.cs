@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-//아이템 팝업 화면. 줄마다 Text(왼쪽 + 필요하면 오른쪽·값 열)를 만들어 위에서부터 쌓고, 대상 사각형의 오른쪽 위에 화면 밖으로 나가지 않게 놓는다.
+//아이템 팝업 화면. 줄마다 Text(왼쪽 + 필요하면 오른쪽·값 열)를 만들어 위에서부터 쌓고, 대상 사각형의 오른쪽 위(또는 앵커가 BELOW면 아래)에 화면 밖으로 나가지 않게 놓는다.
 //씬의 Body Text는 줄 템플릿(폰트·재질 복사용)으로만 쓰고 숨긴다. 만든 줄은 다시 그릴 때 재사용한다.
 //유물은 MINI_GRID 줄 자리에 미니 격자(본체·±표식 칸)를, CONDITION 줄 뒤에는 개별 배경 띠를 코드로 만들어 그린다(풀로 재사용).
 public class ItemPopupUI : MonoBehaviour
@@ -77,11 +77,11 @@ public class ItemPopupUI : MonoBehaviour
 
     //Publics
     //내용을 채우고 대상 사각형(화면 좌표) 옆에 띄운다
-    public void Show(PopupContent content, Rect targetScreenRect)
+    public void Show(PopupContent content, Rect targetScreenRect, PopupAnchorType anchor = PopupAnchorType.SIDE)
     {
         gameObject.SetActive(true);
         Render(content);
-        Place(targetScreenRect);
+        Place(targetScreenRect, anchor);
     }
 
     public void Hide()
@@ -500,7 +500,7 @@ public class ItemPopupUI : MonoBehaviour
     }
 
     //쌓은 높이로 팝업 크기를 정하고, 화면 좌표의 위치를 캔버스 좌표로 바꿔 놓는다
-    private void Place(Rect targetScreenRect)
+    private void Place(Rect targetScreenRect, PopupAnchorType anchor)
     {
         RectTransform rect = (RectTransform)transform;
         rect.sizeDelta = new Vector2(width, contentHeight);
@@ -514,7 +514,10 @@ public class ItemPopupUI : MonoBehaviour
         Vector2 popupSize = new Vector2(width, contentHeight) * scale;
         //보조 상자가 있으면 팝업 + 상자 열을 한 덩어리로 놓아, 팝업은 대상 옆에·상자는 대상에서 먼 쪽에 오게 한다
         float sideBlock = SideNoteCount > 0 ? (sideNoteGap + sideNoteWidth) * scale : 0f;
-        Vector2 topLeft = PopupPlacer.Place(targetScreenRect, new Vector2(popupSize.x + sideBlock, popupSize.y), screenSize, margin * scale);
+        Vector2 block = new(popupSize.x + sideBlock, popupSize.y);
+        Vector2 topLeft = anchor == PopupAnchorType.BELOW
+            ? PopupPlacer.PlaceBelow(targetScreenRect, block, screenSize, margin * scale)
+            : PopupPlacer.Place(targetScreenRect, block, screenSize, margin * scale);
         if (topLeft.x < targetScreenRect.center.x) topLeft.x += sideBlock;
         PlaceSideNotes(new Rect(topLeft.x, topLeft.y - popupSize.y, popupSize.x, popupSize.y), targetScreenRect, scale, screenSize.x);
 

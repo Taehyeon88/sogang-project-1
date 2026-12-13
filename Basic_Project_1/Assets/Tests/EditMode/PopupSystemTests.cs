@@ -228,4 +228,16 @@ public class PopupSystemTests
 
         Assert.IsFalse(hoverPopup.IsVisible);
     }
+
+    [Test]
+    public void 빙고_글자에_머물면_빙고_팝업이_표시된다()
+    {
+        highlight.SetHover(HoverTarget.BingoLabel(rect));
+
+        popupSystem.Tick(0.4f);
+
+        Assert.IsTrue(hoverPopup.IsVisible);
+        StringAssert.Contains("빙고 0줄", hoverPopup.BodyText);
+        StringAssert.Contains("효과 없음", hoverPopup.BodyText);
+    }
 }
