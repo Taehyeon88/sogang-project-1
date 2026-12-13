@@ -1,0 +1,28 @@
+{
+ "source": "impacts/crit-hit",
+ "variant": null,
+ "scale": 4,
+ "cell": [
+  384,
+  320
+ ],
+ "columns": 8,
+ "pivot": [
+  192,
+  160
+ ],
+ "loop": false,
+ "frame_ms": [
+  70.0,
+  70.0,
+  70.0,
+  70.0,
+  70.0,
+  70.0,
+  70.0,
+  70.0,
+  70.0,
+  70.0,
+  70.0
+ ]
+}

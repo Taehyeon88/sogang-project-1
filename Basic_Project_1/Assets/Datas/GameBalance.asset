@@ -23,7 +23,8 @@ MonoBehaviour:
   <WaveDelay>k__BackingField: 5
   <WaveTimeLimit>k__BackingField: 30
   <ProjectileFlightTime>k__BackingField: 0.35
-  <SpawnSpacing>k__BackingField: 0.9
+  <SpawnSpacing>k__BackingField: 0.6
+  <SpawnStepY>k__BackingField: 0.25
   <FormationDiameter>k__BackingField: 0.2
   <FormationHeight>k__BackingField: 0.7
   <FormationMinDistance>k__BackingField: 0.1

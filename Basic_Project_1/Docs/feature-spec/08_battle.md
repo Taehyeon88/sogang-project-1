@@ -35,7 +35,7 @@
 | `CombatActor`, `CombatTickResult` | `Logic/` | 전투 한 개체의 순수 상태·한 틱 처리(이동·공격) |
 | `TargetSelector` | `Logic/` | 가장 가까운 살아 있는 적 선택 |
 | `WaveResult` | `Logic/` | 웨이브 결과(웨이브 번호·총 피해량·처치 시간·유닛 수) |
-| `BattleSystem` | `Systems/` | 웨이브 상태·집계·적 생성(유닛은 `SquadSystem`). 이벤트 `OnWaveCleared(WaveResult)`·`OnEnemyKilled(EnemyView)`·`OnUnitDamaged(float)` |
+| `BattleSystem` | `Systems/` | 웨이브 상태·집계·적 생성(유닛은 `SquadSystem`). 이벤트 `OnWaveCleared(WaveResult)`·`OnEnemyKilled(EnemyView)`·`OnEnemyHit(EnemyView, bool)`·`OnUnitDamaged(float)` |
 | `ProjectileSystem` | `Systems/` | `Launch(from, to, onArrived, prefab = null)`로 투사체를 포물선으로 날리고, 닿으면 풀에 반납한 뒤 콜백을 부른다. `Clear()`는 콜백 없이 모두 반납. 피해 계산은 하지 않는다. 포물선 높이는 `arcHeight`(`[SerializeField]`, 연출) |
 | `ProjectileCreator` | `Creators/` | `ProjectileView` 풀링(`GetProjectile` / `ReleaseProjectile`) |
 | `ProjectileView` | `Views/` | 화살 표시. `Launch(from, to, height, seconds)`·`Tick(dt)`로 포물선 이동(직선 보간 + `4·h·t·(1−t)`)과 진행 방향 기울기, `IsArrived` |
@@ -44,7 +44,7 @@
 | `EnemyDataSO`, `WaveSpec` | `Data/` | 허수아비 외형·등급, 웨이브 구성(F16에서 `WaveDataSO`를 `StageSO` 안의 `WaveSpec`으로 대체) |
 
 ## 월드 좌표·씬
-- 카메라는 직교(크기 5.4 → 1920×1080 기준 1px = 0.01 단위), 단색 배경. 바닥선 `groundY`와 아군 위치(`unitStartX`, `unitSpacing`)는 `SquadSystem`, 허수아비 위치(`enemyStartX`, 씬 값 3)는 `BattleSystem`에 있다. 아군은 왼쪽, 허수아비는 오른쪽. 전투 바닥(`BattleGround`)은 가로 12(x −6~6)·세로 1.2(y −5.2~−4.0)로 화면보다 좁다(2026-12-06, 투명 창에 맞춰 맵을 줄임). **스테이지별 바닥**(2026-12-13, 사용자 확정): `StageSO.GroundSprite`를 `GroundView`(BattleGround)가 `StageSystem.OnProgressChanged`마다 Fill에 넣는다(비우면 프리팹 기본 바닥). 1·2스테이지(1세대 드랍)는 풀 바닥, 2세대가 나오는 3스테이지부터는 눈 바닥. 그림에 윗단이 포함돼 Edge는 꺼 두었고, 프리팹 Fill 기본 스프라이트는 1스테이지와 같은 GrassGround라 에디터에서도 풀 바닥이 보인다. 원본 그림은 지평선부터 아래 일부만 잘라 12×1.2에 맞췄다(세로 약 17% 눌림).
+- 카메라는 직교(크기 5.4 → 1920×1080 기준 1px = 0.01 단위), 단색 배경. 바닥선 `groundY`와 아군 위치(`unitStartX`, `unitSpacing`)는 `SquadSystem`, 허수아비 위치(`enemyStartX`, 씬 값 3)는 `BattleSystem`에 있다. 허수아비는 일렬이 아니라 "/" 대각선으로 선다(2026-12-13): 오른쪽으로 `SpawnSpacing`(0.6)씩, 위로 `SpawnStepY`(0.25)씩, 줄 가운데가 바닥선(`CombatActor.SetFormation`의 dy로 표시·그리기 순서만 바뀐다). 아군은 왼쪽, 허수아비는 오른쪽. 전투 바닥(`BattleGround`)은 가로 12(x −6~6)·세로 1.2(y −5.2~−4.0)로 화면보다 좁다(2026-12-06, 투명 창에 맞춰 맵을 줄임). **스테이지별 바닥**(2026-12-13, 사용자 확정): `StageSO.GroundSprite`를 `GroundView`(BattleGround)가 `StageSystem.OnProgressChanged`마다 Fill에 넣는다(비우면 프리팹 기본 바닥). 1·2스테이지(1세대 드랍)는 풀 바닥, 2세대가 나오는 3스테이지부터는 눈 바닥. 그림에 윗단이 포함돼 Edge는 꺼 두었고, 프리팹 Fill 기본 스프라이트는 1스테이지와 같은 GrassGround라 에디터에서도 풀 바닥이 보인다. 원본 그림은 지평선부터 아래 일부만 잘라 12×1.2에 맞췄다(세로 약 17% 눌림).
 - 씬: `--- WORLD ---`(뷰 부모), `--- SYSTEMS ---` › `BattleSystem`.
 
 ## 검증 결과 (F07)

@@ -17,6 +17,8 @@ public class VfxSystemTests
     private VfxCue death;
     private VfxCue clear;
     private VfxCue fail;
+    private VfxCue hit;
+    private VfxCue critHit;
     private VfxCreator creator;
     private VfxSystem vfx;
     private Transform center;
@@ -65,6 +67,8 @@ public class VfxSystemTests
         death = NewCue();
         clear = NewCue();
         fail = NewCue(new Vector3(0f, 1f, 0f));
+        hit = NewCue();
+        critHit = NewCue();
         creator = MakeCreator();
 
         GameObject centerObject = new("BattleCenter");
@@ -76,7 +80,7 @@ public class VfxSystemTests
         created.Add(vfxObject);
         vfx = vfxObject.AddComponent<VfxSystem>();
         SerializedObject so = new(vfx);
-        so.FindProperty("library").objectReferenceValue = library != null ? library : TestVfx.Library(assets, summon, death, clear, fail);
+        so.FindProperty("library").objectReferenceValue = library != null ? library : TestVfx.Library(assets, summon, death, clear, fail, hit, critHit);
         so.FindProperty("creator").objectReferenceValue = creator;
         so.FindProperty("battle").objectReferenceValue = battle;
         so.FindProperty("squad").objectReferenceValue = squad;
@@ -107,9 +111,14 @@ public class VfxSystemTests
 
     private TestStage MakeStage(params WaveSpec[] waves)
     {
+        return MakeStage(0f, waves);
+    }
+
+    private TestStage MakeStage(float critChance, params WaveSpec[] waves)
+    {
         StageSO stageData = TestSoFactory.Stage(1, 10, 5, TestSoFactory.DropTable(0f, 1, new float[] { 1f, 0f, 0f }, new float[] { 1f, 0f, 0f },
             TestSoFactory.Weapon(cell1, TestSoFactory.UnitClass(), displayName: "드랍무기")), null, waves);
-        return TestStage.Make(created, stageData);
+        return TestStage.Make(created, critChance, stageData);
     }
 
     //유닛 소환
@@ -146,6 +155,37 @@ public class VfxSystemTests
             Assert.AreSame(summon, view.Cue);
             Assert.IsTrue(positions.Exists(p => (p - view.transform.position).sqrMagnitude < delta));
         }
+    }
+
+    //적 피격
+    [Test]
+    public void 적이_맞으면_그_몸통_가운데에_피격_이펙트를_재생한다()
+    {
+        TestStage rig = MakeStage(Easy());
+        MakeVfx(rig.Battle, rig.Squad, rig.Stage);
+        Vector3? hitAt = null;
+        rig.Battle.OnEnemyHit += (enemy, isCrit) => hitAt ??= enemy.BodyCenter;
+        rig.Stage.StartStage(0);
+
+        Assert.IsTrue(rig.RunUntil(() => Find(hit) != null));
+
+        VfxView view = Find(hit);
+        Assert.IsTrue(hitAt.HasValue);
+        Assert.AreEqual(hitAt.Value.x, view.transform.position.x, delta);
+        Assert.AreEqual(hitAt.Value.y, view.transform.position.y, delta);
+        Assert.IsNull(Find(critHit));
+    }
+
+    [Test]
+    public void 치명타로_맞으면_치명타_피격_이펙트를_재생한다()
+    {
+        TestStage rig = MakeStage(100f, Easy());
+        MakeVfx(rig.Battle, rig.Squad, rig.Stage);
+        rig.Stage.StartStage(0);
+
+        Assert.IsTrue(rig.RunUntil(() => Find(critHit) != null));
+
+        Assert.IsNull(Find(hit));
     }
 
     //적 처치·스테이지 클리어

@@ -1,0 +1,25 @@
+{
+ "source": "impacts/hit-spark",
+ "variant": null,
+ "scale": 4,
+ "cell": [
+  256,
+  256
+ ],
+ "columns": 8,
+ "pivot": [
+  128,
+  128
+ ],
+ "loop": false,
+ "frame_ms": [
+  80.0,
+  80.0,
+  80.0,
+  80.0,
+  80.0,
+  80.0,
+  80.0,
+  80.0
+ ]
+}

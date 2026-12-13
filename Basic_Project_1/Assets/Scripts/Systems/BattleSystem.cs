@@ -9,6 +9,8 @@ public class BattleSystem : Singleton<BattleSystem>
     public event Action<WaveResult> OnWaveCleared;
     public event Action<WaveResult> OnWaveFailed;
     public event Action<EnemyView> OnEnemyKilled;
+    //적이 한 번 맞을 때마다 알린다(두 번째 값: 치명타 여부). 처치되는 타격도 포함
+    public event Action<EnemyView, bool> OnEnemyHit;
     public event Action<float> OnUnitDamaged;
     public WaveStateType State { get; private set; }
     public int WaveIndex { get; private set; }
@@ -113,6 +115,7 @@ public class BattleSystem : Singleton<BattleSystem>
     }
 
     //Privates
+    //적을 "/" 대각선으로 세운다: 오른쪽으로 SpawnSpacing씩, 위로 SpawnStepY씩(줄 가운데가 바닥선). 높이는 표시·그리기 순서에만 쓰이고 거리 판정은 x만 본다
     private void BuildEnemies()
     {
         for (int i = 0; i < wave.Count; i++)
@@ -120,6 +123,7 @@ public class BattleSystem : Singleton<BattleSystem>
             EnemyDataSO data = wave.Enemy;
             float x = enemyStartX + i * Balance.SpawnSpacing;
             CombatActor actor = new(wave.MaxHP, 0f, wave.Defense, 0f, 0f, 0f, 1f, x);
+            actor.SetFormation(new Vector2(0f, (i - (wave.Count - 1) * 0.5f) * Balance.SpawnStepY), 0f);
 
             EnemyView view = unitCreator.GetEnemy();
             view.Initialize(actor, data, squad.GroundY);
@@ -244,6 +248,7 @@ public class BattleSystem : Singleton<BattleSystem>
         EnemyView enemyView = enemyByActor[target];
         damageTextCreator.Show(enemyView.DamageTextPosition, Mathf.RoundToInt(result.Damage),
             CombatantView.GetDamageColor(buffed, result.IsCrit), result.IsCrit);
+        OnEnemyHit?.Invoke(enemyView, result.IsCrit);
         if (!result.TargetKilled) return;
 
         LastKillPosition = enemyView.transform.position;

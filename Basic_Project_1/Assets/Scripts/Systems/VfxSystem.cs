@@ -1,6 +1,6 @@
 using UnityEngine;
 
-//전투 이펙트 시스템(F24). 유닛 소환·적 처치·스테이지 클리어·실패 이벤트를 받아 VfxLibrarySO의 해당 이펙트를 VfxCreator로 재생한다. 소환은 새 유닛 위치, 처치는 쓰러진 적 위치, 클리어는 전투 중심, 실패는 선두 유닛 위치(없으면 전투 중심)에 띄운다. 라이브러리에서 비워 둔 항목은 조용히 넘어간다.
+//전투 이펙트 시스템(F24). 유닛 소환·적 피격(치명타 구분)·적 처치·스테이지 클리어·실패 이벤트를 받아 VfxLibrarySO의 해당 이펙트를 VfxCreator로 재생한다. 소환은 새 유닛 위치, 피격은 맞은 적 몸통 가운데, 처치는 쓰러진 적 위치, 클리어는 전투 중심, 실패는 선두 유닛 위치(없으면 전투 중심)에 띄운다. 라이브러리에서 비워 둔 항목은 조용히 넘어간다.
 public class VfxSystem : Singleton<VfxSystem>
 {
     [Header("데이터")]
@@ -25,7 +25,11 @@ public class VfxSystem : Singleton<VfxSystem>
         subscribedSquad = squad;
         subscribedStage = stage;
 
-        if (subscribedBattle != null) subscribedBattle.OnEnemyKilled += OnEnemyKilled;
+        if (subscribedBattle != null)
+        {
+            subscribedBattle.OnEnemyKilled += OnEnemyKilled;
+            subscribedBattle.OnEnemyHit += OnEnemyHit;
+        }
         if (subscribedSquad != null) subscribedSquad.OnUnitSpawned += OnUnitSpawned;
         if (subscribedStage != null)
         {
@@ -36,7 +40,11 @@ public class VfxSystem : Singleton<VfxSystem>
 
     private void OnDisable()
     {
-        if (subscribedBattle != null) subscribedBattle.OnEnemyKilled -= OnEnemyKilled;
+        if (subscribedBattle != null)
+        {
+            subscribedBattle.OnEnemyKilled -= OnEnemyKilled;
+            subscribedBattle.OnEnemyHit -= OnEnemyHit;
+        }
         if (subscribedSquad != null) subscribedSquad.OnUnitSpawned -= OnUnitSpawned;
         if (subscribedStage != null)
         {
@@ -57,6 +65,11 @@ public class VfxSystem : Singleton<VfxSystem>
     private void OnEnemyKilled(EnemyView enemy)
     {
         if (library != null && enemy != null) Play(library.EnemyDeath, enemy.transform.position);
+    }
+
+    private void OnEnemyHit(EnemyView enemy, bool isCrit)
+    {
+        if (library != null && enemy != null) Play(isCrit ? library.EnemyCritHit : library.EnemyHit, enemy.BodyCenter);
     }
 
     private void OnStageCleared()

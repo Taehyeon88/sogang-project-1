@@ -17,8 +17,15 @@ public class TestStage
     //Publics
     public static TestStage Make(List<GameObject> created, params StageSO[] stages)
     {
+        return Make(created, 0f, stages);
+    }
+
+    //궁수의 치명타 확률(%)을 정해 만든다(0 = 치명타 없음, 100 = 항상 치명타)
+    public static TestStage Make(List<GameObject> created, float critChance, params StageSO[] stages)
+    {
         TestStage rig = new();
         UnitClassSO archer = TestSoFactory.UnitClass(attackRange: 50f, className: "궁수");
+        if (critChance > 0f) TestSoFactory.WithCrit(archer, critChance, 100f);
         WeaponItemSO bow = TestSoFactory.Weapon(square2, archer, displayName: "활");
 
         rig.Inventory = Add<InventorySystem>(created, "InventoryForStage");

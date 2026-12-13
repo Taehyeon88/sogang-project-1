@@ -97,6 +97,24 @@ public class BattleSystemTests
     }
 
     [Test]
+    public void 적은_오른쪽으로_갈수록_위로_올라가는_대각선으로_서고_가운데가_바닥선이다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        GameBalanceSO balance = DataSystem.Instance.Balance;
+
+        battle.StartWave(wave);
+
+        for (int i = 0; i < 3; i++)
+        {
+            CombatActor actor = battle.Enemies[i].Actor;
+            Assert.AreEqual((i - 1) * balance.SpawnStepY, actor.Offset.y, delta, $"{i}번 적 높이");
+            Assert.AreEqual(0f, actor.Offset.x, delta);
+        }
+        Assert.AreEqual(balance.SpawnSpacing, battle.Enemies[1].Actor.X - battle.Enemies[0].Actor.X, delta);
+        Assert.Greater(balance.SpawnStepY, 0f, "기본값이 0이면 대각선이 아니다");
+    }
+
+    [Test]
     public void 인원이_0인_무기는_유닛을_만들지_않는다()
     {
         RelicItemSO minus = TestSoFactory.Relic(cell1, (new Vector2Int(1, 0), -1));
@@ -178,6 +196,49 @@ public class BattleSystemTests
         TickUntil(() => battle.State == WaveStateType.NEXT);
 
         Assert.AreEqual(3, killed);
+    }
+
+    [Test]
+    public void 적이_맞을_때마다_OnEnemyHit가_공격_한_번에_한_번씩_발행된다()
+    {
+        Setup((Bow(), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        battle.StartWave(wave);
+        int hits = 0;
+        int crits = 0;
+        int damaged = 0;
+        battle.OnEnemyHit += (enemy, isCrit) =>
+        {
+            Assert.IsNotNull(enemy);
+            hits++;
+            if (isCrit) crits++;
+        };
+        battle.OnUnitDamaged += _ => damaged++;
+
+        TickUntil(() => battle.State == WaveStateType.NEXT);
+
+        Assert.Greater(hits, 0);
+        Assert.AreEqual(damaged, hits);
+        Assert.AreEqual(0, crits);
+    }
+
+    [Test]
+    public void 치명타_확률이_100이면_OnEnemyHit의_치명타_값이_참이다()
+    {
+        UnitClassSO archer = TestSoFactory.WithCrit(TestSoFactory.UnitClass(attackRange: 50f, className: "궁수"), 100f, 100f);
+        Setup((TestSoFactory.Weapon(square2, archer, displayName: "활"), new Vector2Int(3, 3), 0), (PlusTwoRelic(), new Vector2Int(2, 3), 0));
+        battle.StartWave(wave);
+        int hits = 0;
+        int crits = 0;
+        battle.OnEnemyHit += (_, isCrit) =>
+        {
+            hits++;
+            if (isCrit) crits++;
+        };
+
+        TickUntil(() => battle.State == WaveStateType.NEXT);
+
+        Assert.Greater(hits, 0);
+        Assert.AreEqual(hits, crits);
     }
 
     [Test]

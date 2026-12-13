@@ -40,7 +40,7 @@ public static class TestVfx
         return cue;
     }
 
-    public static VfxLibrarySO Library(List<Object> created, VfxCue summon, VfxCue death, VfxCue clear, VfxCue fail)
+    public static VfxLibrarySO Library(List<Object> created, VfxCue summon, VfxCue death, VfxCue clear, VfxCue fail, VfxCue hit = null, VfxCue critHit = null)
     {
         VfxLibrarySO library = ScriptableObject.CreateInstance<VfxLibrarySO>();
         created.Add(library);
@@ -48,6 +48,8 @@ public static class TestVfx
         Set(library, "EnemyDeath", death);
         Set(library, "StageClear", clear);
         Set(library, "StageFail", fail);
+        Set(library, "EnemyHit", hit);
+        Set(library, "EnemyCritHit", critHit);
         return library;
     }
 

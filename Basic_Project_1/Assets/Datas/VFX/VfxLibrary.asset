@@ -22,6 +22,16 @@ MonoBehaviour:
     <Scale>k__BackingField: 1.5
     <Duration>k__BackingField: 0
     <Offset>k__BackingField: {x: 0, y: 0.4, z: 0}
+  <EnemyHit>k__BackingField:
+    <Clip>k__BackingField: {fileID: 11400000, guid: f40c2a3682bea0240a8be0bbf32edb95, type: 2}
+    <Scale>k__BackingField: 1
+    <Duration>k__BackingField: 0
+    <Offset>k__BackingField: {x: 0, y: 0, z: 0}
+  <EnemyCritHit>k__BackingField:
+    <Clip>k__BackingField: {fileID: 11400000, guid: c57ff270cfc0c7841b208243196b97d3, type: 2}
+    <Scale>k__BackingField: 1
+    <Duration>k__BackingField: 0
+    <Offset>k__BackingField: {x: 0, y: 0, z: 0}
   <StageClear>k__BackingField:
     <Clip>k__BackingField: {fileID: 11400000, guid: 635c23d349568244ab1390c8b2a67144, type: 2}
     <Scale>k__BackingField: 2

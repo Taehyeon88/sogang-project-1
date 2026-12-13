@@ -19,12 +19,13 @@
 | 강화 실패 | 강화 대상 칸 테두리가 빨간색으로 **즉시** 번쩍임 | 강화 창(UI) | 위와 같음. **구현됨: 씬 연결 전** |
 | 새 유닛 소환 | `arcane/teleport-in` | 전투 | 새로 생긴 유닛 위치에 재생. **구현됨: 프리팹·씬 연결 전** |
 | 드랍 아이템 등장 | `ui/loot-beam` (등급색 변형) | 전투 | 일반 = `common`(회색), 희귀 = `common`을 파랑으로 다시 칠한 시트(팩에 파랑 없음, 에디터에서 구움), 에픽 = `mythic`(빨강). 게임 등급색(베이지·파랑·빨강)에 맞춤(2026-12-13 사용자 확정) |
+| 적 피격 | 일반 `impacts/hit-spark`, 치명타 `impacts/crit-hit` | 전투 | 맞은 적 몸통 가운데(`BodyCenter`)에 재생. 근접·추가 대상·투사체 착탄 모두(`BattleSystem.OnEnemyHit`). 처치되는 타격도 피격 이펙트 후 처치 연기가 나온다(2026-12-13 사용자 결정으로 제외 철회) |
 | 적 처치 | `impacts/death-poof` | 전투 | 쓰러진 적 위치에 재생. **구현됨: 프리팹·씬 연결 전** |
 | 보스 등장 | 전투 범위 안에만 작게: 'WARNING' 글자 + 전투 범위 가장자리 붉은 빛 (`Canvas/BossWarning` 사각형 = 바닥 가로 12단위 × 바닥 아래변~닫힌 HUD 바 아래변, 1200×242 캔버스 단위, 2026-12-13 사용자 결정) | 전투(UI) | 팩 이펙트 안 씀. 보스 웨이브 직전 대기(`GameBalanceSO.WaveDelay` 5초)의 마지막 2초(3초 지난 뒤) 동안 2번 깜빡인다. 별도 일시정지 없음(2026-12-13 사용자 결정). **구현됨: Play 확인 전**(아래 구현 메모) |
 | 스테이지 클리어 | `ui/quest-complete` | 전투 | 마지막 웨이브를 클리어하는 즉시 전투 중심(`VfxSystem.battleCenter`)에 재생. **구현됨: 프리팹·씬 연결 전** |
 | 스테이지 실패 | `emotes/gloom-cloud` | 전투 | 판 실패 후 재시작 대기 2초(`FailRestartDelay`) 동안 선두 유닛 머리 위에 재생(위치는 컷 Offset). `gloom-cloud`는 반복 클립이라 컷 Duration을 대기 시간(2초)에 맞춘다. **구현됨: 프리팹·씬 연결 전** |
 
-- 제외(사용자 결정): 레벨업, 판매·분해, 아이템 배치, 웨이브 클리어(드랍 빛기둥과 겹침), 피격·치명타 타격 스파크, 잠긴 칸 해금(지금 연출 유지, 2026-12-13 사용자 결정).
+- 제외(사용자 결정): 레벨업, 판매·분해, 아이템 배치, 웨이브 클리어(드랍 빛기둥과 겹침), 잠긴 칸 해금(지금 연출 유지, 2026-12-13 사용자 결정). (피격·치명타 타격 스파크는 2026-12-13 사용자 결정으로 제외를 철회해 구현)
 
 ## 빙고 줄 테두리 빛
 - 마우스 판정은 `HighlightSystem`(호버 단일 발행자)에 "빙고 글자" 대상을 추가해서 한다. `SquadPanelUI`가 따로 판정하지 않는다.
@@ -33,13 +34,13 @@
 - 대각선 줄(빙고는 8×8이면 대각선 2줄 포함 최대 18줄, [06_bingo.md](06_bingo.md))도 직사각형 하나로, **45° 기울여** 줄의 칸 중심을 따라 놓는다. 폭은 한 칸 정도라 칸 모서리는 테두리 밖으로 조금 나온다(2026-12-13, 사용자 결정).
 
 ## 구현 메모
-- **시트 굽기 결과물**: `Assets/Art/VFX/<이름>.png`(4배 업스케일, 격자 배치) + 짝 `<이름>.json`(`cell` 프레임 크기, `columns`, `pivot` 셀 왼쪽 위 기준 px, `loop`, `frame_ms`). 11종: HappySparkles·CraftComplete·CraftFailPuff·TeleportIn·LootBeamCommon/Rare/Epic·DeathPoof·BossRoarWave·QuestComplete·GloomCloud.
+- **시트 굽기 결과물**: `Assets/Art/VFX/<이름>.png`(4배 업스케일, 격자 배치) + 짝 `<이름>.json`(`cell` 프레임 크기, `columns`, `pivot` 셀 왼쪽 위 기준 px, `loop`, `frame_ms`). 13종: HappySparkles·CraftComplete·CraftFailPuff·TeleportIn·LootBeamCommon/Rare/Epic·DeathPoof·BossRoarWave·QuestComplete·GloomCloud·HitSpark·CritHit.
 - **임포터**: 메뉴 `Tools/VFX 시트 임포트`(`Assets/Editor/VfxSheetImporter.cs`). 모든 시트를 Sprite·Multiple·Bilinear·무압축·밉맵 끔·Clamp, **PPU 320**(원본 1px = 0.0125 월드 단위 × 4배 업스케일, 크기는 프리팹 스케일로 조정)으로 설정하고 프레임을 `<이름>_<번호>`로 자른다(피벗 = JSON 피벗, 정규화 `(x/w, 1 - y/h)`). 이어서 `Assets/Datas/VFX/<이름>.asset`(`VfxClipSO`)을 만들거나 갱신한다(다시 실행해도 같은 에셋·프레임 ID 유지).
 - **`VfxClipSO`**(`Data/`): `Frames`·`FrameSeconds`(= frame_ms/1000)·`Loop`. 데이터만.
 - **`SpriteFrameAnimator`**(`Views/`): `Play(clip)`·`Stop()`·`Tick(dt)`(Update가 부름, 테스트용으로 공개). 반복 클립은 순환, 한 번짜리는 마지막 프레임 뒤 멈추고 렌더러를 숨긴다. 클립이 없으면 렌더러를 숨긴다.
 - **드랍 빛기둥**: `RarityEntry.DropBeam`(등급별 `VfxClipSO`) → `RarityLookup.GetDropBeam` → `LootSystem.CreateView`가 `DropView.Initialize`의 `beamClip`으로 전달. 클립과 `DropView.beam`이 모두 있으면 빛기둥을 재생하고 네모 아이콘 렌더러는 끈다(`IconColor`는 회수 점 색용으로 유지). 없으면 지금처럼 등급 색 네모. 대응: 일반 = LootBeamCommon, 희귀 = LootBeamRare, 에픽 = LootBeamEpic.
 - **보스 경고**: `StageSystem`이 다음 웨이브가 보스(`WaveRules.IsBoss`: `EnemyDataSO.Tier == BOSS`)이고 클리어부터의 간격 타이머가 `GameBalanceSO.BossWarningLead`(2초) 이하로 남았을 때 간격당 한 번 `OnBossWarning`을 발행한다(`COLLECT`·`NEXT` 모두, `WaveDelay`가 lead 이하이면 클리어 즉시). `BossWarningUI`(오버레이 Canvas)가 받아 lead초 동안 `|sin(π·blinkCount·t)|`로 가장자리 붉은 빛(`edgeGlow`, `Art/UI/BossWarningEdge.png` 9-slice 테두리 48)과 중앙 문구(`label`) 알파를 깜빡이고(기본 2회) 패널을 숨긴다. `OnProgressChanged`에서 `ENGAGE`가 되면(판 실패 재시작 포함) 바로 숨긴다. 문구 내용·색은 씬/프리팹에서 정한다. 전투는 멈추지 않는다.
-- **전투 이펙트 재생(2026-12-13)**: `VfxCue`(`Clip`·`Scale`·`Duration`·`Offset`, `[Serializable]`)·`VfxLibrarySO`(`UnitSummon`·`EnemyDeath`·`StageClear`·`StageFail`, 비운 항목은 재생 안 함, 데이터만, `Data/`). `VfxView`(`Views/`): `Play(cue, 위치, 완료콜백)`이 위치+Offset·크기를 적용해 `SpriteFrameAnimator`로 재생하고, `Duration == 0`이면 클립 한 번 재생(반복 클립은 한 바퀴)이 끝나면, `Duration > 0`이면 그 시간에 끝나 콜백을 한 번 부른다. `VfxCreator`(`Creators/`): `Play(cue, 위치)`, `ObjectPool<VfxView>`, 끝난 View를 `poolRoot`로 반납(`poolRoot`는 켜져 있고 크기 1), `ActiveViews`로 재생 중인 View 조회. `VfxSystem`(`Systems/`)은 `SquadSystem.OnUnitSpawned`(새 유닛만)·`BattleSystem.OnEnemyKilled`·`StageSystem.OnStageCleared`·`OnStageFailed`를 구독해 컷을 고른다(계산 없음). 실패는 `squad.Units[0]`(선두) 위치, 없으면 `battleCenter`. 렌더러 정렬 순서는 `VfxView` 프리팹에서 정한다.
+- **전투 이펙트 재생(2026-12-13)**: `VfxCue`(`Clip`·`Scale`·`Duration`·`Offset`, `[Serializable]`)·`VfxLibrarySO`(`UnitSummon`·`EnemyDeath`·`EnemyHit`·`EnemyCritHit`·`StageClear`·`StageFail`, 비운 항목은 재생 안 함, 데이터만, `Data/`). `VfxView`(`Views/`): `Play(cue, 위치, 완료콜백)`이 위치+Offset·크기를 적용해 `SpriteFrameAnimator`로 재생하고, `Duration == 0`이면 클립 한 번 재생(반복 클립은 한 바퀴)이 끝나면, `Duration > 0`이면 그 시간에 끝나 콜백을 한 번 부른다. `VfxCreator`(`Creators/`): `Play(cue, 위치)`, `ObjectPool<VfxView>`, 끝난 View를 `poolRoot`로 반납(`poolRoot`는 켜져 있고 크기 1), `ActiveViews`로 재생 중인 View 조회. `VfxSystem`(`Systems/`)은 `SquadSystem.OnUnitSpawned`(새 유닛만)·`BattleSystem.OnEnemyHit`(맞은 적 `BodyCenter`, 치명타면 `EnemyCritHit`)·`OnEnemyKilled`·`StageSystem.OnStageCleared`·`OnStageFailed`를 구독해 컷을 고른다(계산 없음). 실패는 `squad.Units[0]`(선두) 위치, 없으면 `battleCenter`. 렌더러 정렬 순서는 `VfxView` 프리팹에서 정한다.
 - **네모 임시 연출 삭제(2026-12-13, 사용자 결정)**: 배치 변경 후광(`UnitView.PlayChangeGlow`)·빙고 버프 후광(`UnitView.PlayBuffEffect`, `SquadSystem`의 `OnBingoCompleted` 구독 포함)·피격 깜빡임(`CombatantView.PlayHitFlash`)을 코드에서 삭제했다. 실제 VFX로 대체됐다. 이로써 호버 강조(`SetHighlighted`)와 체력 바만 남는다. `HitFlash.mat`·`SpriteFlash.shader` 에셋은 쓰는 곳이 없다.
 - 팩의 Unity 임포터(`importers/`)는 시트 + manifest를 AnimationClip으로 바꾼다. 업스케일 굽기를 임포터 앞단에 둘지는 팩을 연 뒤 정한다.
 - happy-sparkles·gloom-cloud는 팩에서 반복(loop) 클립이다. 정해진 시간만 틀고 끈다(시간은 결정 필요).

@@ -70,7 +70,7 @@
 | `LootSystem` | `StageSystem` 요청(`DropWave`)으로 웨이브 클리어 드랍을 한 번 굴림(미드랍 횟수·천장·직전 아이템 유지) → 아이콘을 `DropShowDuration` 동안 표시 → `Acquire`(반환값으로 도착지 확정) 후 `OnCollectStarted(CollectFlight 목록)` → `CollectDuration` 후 `OnCollectFinished`. `Clear`로 획득 전 드랍은 획득 없이 정리 | `DropRoller`, `DropView` |
 | `WindowSystem` | 창 계층, 부속 패널 상태 복원(창을 열어도 전투는 멈추지 않음), 강화 창이 열려 있는 동안 부대 패널 숨김 | — |
 | `DragDropSystem` | 입력 상태 머신(대기/드래그/놓기 판정/반영), 회전, 취소. 강화 창 칸에 놓으면 `EnhanceSystem`에 대상·재료 지정만 요청(F17) | — |
-| `VfxSystem` | 전투 이펙트 재생(F24, `Feedback` 그룹). `SquadSystem.OnUnitSpawned`·`BattleSystem.OnEnemyKilled`·`StageSystem.OnStageCleared`/`OnStageFailed`를 받아 `VfxLibrarySO`의 컷을 `VfxCreator`로 재생(소환=새 유닛 위치, 처치=적 위치, 클리어=`battleCenter`, 실패=선두 유닛 위치·없으면 `battleCenter`). 계산 없음. 구현됨: 씬 연결은 사용자, Play 확인 전 | `VfxLibrarySO`, `VfxCreator` |
+| `VfxSystem` | 전투 이펙트 재생(F24, `Feedback` 그룹). `SquadSystem.OnUnitSpawned`·`BattleSystem.OnEnemyHit`·`OnEnemyKilled`·`StageSystem.OnStageCleared`/`OnStageFailed`를 받아 `VfxLibrarySO`의 컷을 `VfxCreator`로 재생(소환=새 유닛 위치, 피격=맞은 적 몸통 가운데(치명타는 별도 컷), 처치=적 위치, 클리어=`battleCenter`, 실패=선두 유닛 위치·없으면 `battleCenter`). 계산 없음. 구현됨: 씬 연결은 사용자, Play 확인 전 | `VfxLibrarySO`, `VfxCreator` |
 | `SfxSystem` | 효과음 재생(F22, `Feedback` 그룹). 드래그·창 토글·판매·강화·빙고 알림과 씬의 모든 Button 클릭에 소리를 낸다. 볼륨(`Volume`)·백그라운드 재생(`IsBackgroundOn`)을 소유하고 `AudioListener.volume`으로 반영(저장 안 함). 빙고는 직접 놓을 때만 울림 | `SfxLibrarySO`, `SfxRules` |
 | `ItemMenuSystem` | 격자·대기 아이템 우클릭 메뉴(강화·판매) 열기·닫기, 선택을 `EnhanceSystem`에 요청(F17) | — |
 | `HighlightSystem` | 호버 판정의 단일 발행자(F12): 부대 줄 → 대기 슬롯 → 격자 아이템 → 유닛 우선순위로 `HoverTarget`을 판정해 격자·전투·부대 패널 3자 강조(`InstanceId` 기반)를 동기화하고, 새로 완성된 빙고 줄을 알림 | `HoverTarget`, `BingoDiff` |
@@ -186,6 +186,7 @@ DragDropSystem ──요청──▶ InventorySystem ──소유──▶ GridM
 | `StageSystem` | `OnStageCleared`(마지막 웨이브 클리어 즉시), `OnStageFailed`(판 실패 대기 시작) (F24) | `VfxSystem` → 클리어·실패 이펙트 |
 | `SquadSystem` | `OnUnitSpawned(UnitView)`(새로 생긴 유닛만, 초기화·배치 뒤) (F24) | `VfxSystem` → 소환 이펙트 |
 | `BattleSystem` | `OnEnemyKilled(EnemyView)` | `VfxSystem` → 처치 이펙트 (F24) |
+| `BattleSystem` | `OnEnemyHit(EnemyView, bool isCrit)`(적이 맞을 때마다, 처치 타격 포함) | `VfxSystem` → 피격·치명타 이펙트 |
 | `SfxSystem` | `OnVolumeChanged(float)`, `OnBackgroundChanged(bool)` (F22) | `SettingsWindowUI` → 슬라이더 값·백그라운드 라벨 색 동기화 |
 | `WindowSystem`·`EnhanceSystem`·`HighlightSystem` | `OnInventoryWindowToggled` / `OnEnhanced`·`OnSold` / `OnBingoCompleted` | `SfxSystem` → 창 토글·강화(성공/실패음)·판매·빙고(직접 놓을 때만, 줄 수 피치) 효과음 (F22) |
 
